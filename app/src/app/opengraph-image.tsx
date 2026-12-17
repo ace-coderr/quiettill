@@ -16,10 +16,14 @@ export default function Og() {
           <div style={{ height: 56, background: "#151822", borderLeft: "10px solid #c73a1f", width: "100%" }} />
           <div style={{ height: 24, background: "#c73a1f", width: "100%", marginTop: "auto" }} />
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 20, color: "#151822" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 20, color: "#151822", width: 630 }}>
           <div style={{ fontSize: 30, color: "#c73a1f", letterSpacing: 4 }}>QUIETTILL</div>
-          <div style={{ fontSize: 76, lineHeight: 1.05, fontWeight: 700 }}>Get paid. Borrow against it. Show no one.</div>
-          <div style={{ fontSize: 30, color: "#394050" }}>Private payments, books and credit on BNB Smart Chain.</div>
+          <div style={{ display: "flex", flexDirection: "column", fontSize: 66, lineHeight: 1.08, fontWeight: 700 }}>
+            <div>Get paid.</div>
+            <div>Borrow against it.</div>
+            <div>Show no one.</div>
+          </div>
+          <div style={{ fontSize: 28, color: "#394050", lineHeight: 1.3 }}>Private payments, books and credit on BNB Smart Chain.</div>
         </div>
       </div>
     ),
