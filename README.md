@@ -4,7 +4,7 @@ Confidential merchant credit on the Zama FHEVM, live on **BNB Smart Chain testne
 
 A merchant takes payments from customers in a confidential ERC-7984 token (cUSDCMock). Every amount stays encrypted on chain: invoices, payments, revenue, credit limit, debt. A lender advances money against the merchant's *encrypted* trailing revenue and is repaid automatically out of a share of every payment. The only things that become public are the lender's terms and, once per checkpoint, two yes/no flags (behind / fully repaid).
 
-Status: Phase 0 (FHE stack proven on BSC testnet), Phase 1 (core contracts, tests, live deployment, live smoke test) and Phase 2 (contract fixes and the full web app in `app/`) are done. The app, the contracts and the live smoke run below all point at the same deployment.
+Status: Phase 0 (FHE stack proven on BSC testnet), Phase 1 (core contracts, tests, live deployment, live smoke test), Phase 2 (contract fixes and the full web app in `app/`) and Phase 3 (realistic terms, ProofDesk revenue proofs, time-boxed auditor access, an MCP server) are done. The app, the contracts and the live smoke run below all point at the same deployment.
 
 ## How it works
 
@@ -47,6 +47,7 @@ flowchart LR
 | `TillBooks` | Encrypted gross / credit revenue buckets, per-payer counters, distinct payers | wire router and credit once |
 | `TillCredit` | Single lender: public terms, draw, debt, checkpoints, public flags | pause, wire router once |
 | `TillEscrow` | Holdback pool per settlement epoch, settlement to the lender | pause, wire router and credit once |
+| `ProofDesk` | Revenue proofs: a yes or no against a fixed ladder, rate limited | none (no owner, no admin) |
 
 Admin roles (all held by the deployer EOA on testnet; use a multisig on mainnet): pause / unpause, suspend a merchant, and the one-time wiring after deployment. The admin cannot move funds, change terms, change `PERIOD` or the per-payer cap, or decrypt anything. Pausing the router or suspending a merchant blocks new payments (the token reverts the transfer, so payers keep their money); it cannot touch money already settled.
 
@@ -71,29 +72,34 @@ The distinct-payer count is plaintext too: it is the gate that decides whether a
 Who can decrypt what. "nobody" means the value only exists as a ciphertext the contract itself computes with. This table is generated from the same data the web app renders on `/trust` (`npm run readme`).
 
 <!-- acl:start -->
-| Data item | Merchant | Payer | Lender | Anyone running a checkpoint | Public |
-|---|---|---|---|---|---|
-| Invoice amount | yes | designated payer only | no | no | no |
-| Invoice paid flag | yes | designated payer only | no | no | no |
-| Payment amount (token transfer) | payout address | sender | no | no | no |
-| Gross revenue per day | yes | no | no | no | no |
-| Credit revenue per day | yes | no | no | no | no |
-| Per-payer counted amount | nobody | nobody | nobody | nobody | nobody |
-| Distinct payers per day / window | yes | yes | yes | yes | **public** |
-| Lender terms | yes | yes | yes | yes | **public** |
-| Credit limit of a draw (and the preview) | yes | no | no | no | no |
-| Approved (advance paid out) | yes | no | yes | no | no |
-| Debt | yes | no | no | no | no |
-| Repaid by one payment (holdback) | yes | no | no | no | no |
-| Repaid since last checkpoint | yes | no | no | no | no |
-| Behind and repaid flags of a checkpoint | yes | yes | yes | yes | **public** |
-| Debt is zero (closing an advance early) | yes | yes | yes | yes | **public** |
-| Advance status | yes | yes | yes | yes | **public** |
-| Lender deposited total and free liquidity | no | no | yes | no | no |
-| Merchant escrow per settlement period | yes | no | no | no | no |
-| Pooled escrow of a period | nobody | nobody | nobody | nobody | nobody |
-| Settled amount paid to the lender | no | no | yes | no | no |
+| Data item | Merchant | Payer | Lender | Anyone running a checkpoint | Public | Verifier | Auditor (time-boxed) |
+|---|---|---|---|---|---|---|---|
+| Invoice amount | yes | designated payer only | no | no | no | no | yes |
+| Invoice paid flag | yes | designated payer only | no | no | no | no | yes |
+| Payment amount (token transfer) | payout address | sender | no | no | no | no | no |
+| Gross revenue per day | yes | no | no | no | no | no | yes |
+| Credit revenue per day | yes | no | no | no | no | no | yes |
+| Per-payer counted amount | nobody | nobody | nobody | nobody | nobody | nobody | nobody |
+| Distinct payers per day / window | yes | yes | yes | yes | **public** | yes | yes |
+| Lender terms | yes | yes | yes | yes | **public** | yes | yes |
+| Credit limit of a draw (and the preview) | yes | no | no | no | no | no | yes |
+| Approved (advance paid out) | yes | no | yes | no | no | no | yes |
+| Debt | yes | no | no | no | no | no | yes |
+| Repaid by one payment (holdback) | yes | no | no | no | no | no | yes |
+| Repaid since last checkpoint | yes | no | no | no | no | no | yes |
+| Behind and repaid flags of a checkpoint | yes | yes | yes | yes | **public** | yes | yes |
+| Debt is zero (closing an advance early) | yes | yes | yes | yes | **public** | yes | yes |
+| Advance status | yes | yes | yes | yes | **public** | yes | yes |
+| Lender deposited total and free liquidity | no | no | yes | no | no | no | no |
+| Merchant escrow per settlement period | yes | no | no | no | no | no | yes |
+| Pooled escrow of a period | nobody | nobody | nobody | nobody | nobody | nobody | nobody |
+| Revenue proof: who asked, which till, window, threshold, status | yes | yes | yes | yes | **public** | yes | yes |
+| Revenue proof answer (one yes or no) | yes | no | no | no | no | the asker only | no |
+| A daily credit total, as granted to ProofDesk | yes | no | no | no | no | no | yes |
+| Settled amount paid to the lender | no | no | yes | no | no | no | no |
 
+* ProofDesk is the one contract that is let in on a daily credit total, and only on the exact value the merchant approved that day. Its code can compare it with a fixed threshold and nothing else. The verifier is never allowed on it, and a new payment replaces the value, which ends that permission.
+* The auditor column is a time-boxed read grant made with the network's delegated decryption, on the books, invoices, advance and escrow contracts. It ends by itself and can be taken back at any time. It never covers the token, so balances stay private, and it cannot change anything.
 * A dash means nobody: the value only exists as a locked number the contract itself computes with.
 * The token itself lets the receiving and the sending address read every transfer it computes. That is why the payout address can read the advance amount and the lender can read a settlement payout.
 * Identical operations on identical inputs give identical locked values, which share the same permissions. This only ever shares equal values, and the tests pin down the multi-merchant case.
@@ -113,6 +119,9 @@ Measured by the Zama Foundry test stack on the full transactions (token transfer
 | register / postTerms / finalizeCheckpoint / closeZeroAdvance | 0 | 0 |  |
 | createInvoice | 32 | 32 |  |
 | requestClose | 83,000 | 83,000 |  |
+| ProofDesk request / decline | 0 | 0 |  |
+| ProofDesk approve (1 day of sales) | 179,000 | 160,000 |  |
+| ProofDesk approve (8 days of sales) | 1,313,000 | 646,000 |  |
 | checkpoint | 201,032 | 118,000 |  |
 | settle | 586,032 | 369,000 |  |
 | withdrawUnused | 967,032 | 588,000 |  |
@@ -137,6 +146,7 @@ Confidential does not mean invisible. With this design an observer, the lender, 
 * **That an advance is active**: the status is public, and a payment during an active advance causes an extra token transfer to the escrow, which shows on chain. A refunded underpayment shows as a transfer followed by a transfer back.
 * **One bit per checkpoint** (behind / not behind, repaid / not repaid), by design.
 * **The lender learns approximate revenue over the loan term.** The lender can read each settled amount, which is `holdbackBps` of the gross revenue collected during that settlement window (summed over all merchants with an advance, so with a single borrower it is exact up to rounding). Together with the public checkpoint flags this gives the lender a good estimate of the merchant's average revenue while the advance is open. It cannot read debt, limit, per-merchant escrow, invoices or revenue buckets.
+* **A coarse revenue bucket, by design.** Each approved ProofDesk answer tells one verifier whether revenue clears one rung of a public ladder. Over days and rungs a verifier can place revenue between two rungs, never closer, and only with the merchant's approval each time.
 * **Gas usage** of a transaction hints at which branch ran only weakly, because every branch executes the same homomorphic operations (everything runs through `select`).
 
 ## Known limitations of the MVP
@@ -146,8 +156,349 @@ Confidential does not mean invisible. With this design an observer, the lender, 
 * A draw above the limit yields 0 without reverting, which opens a zero-debt advance. The merchant can close it at once with `requestClose` and `closeZeroAdvance`; until then it cannot draw again.
 * An open invoice (no designated payer) cannot be read by the customer on chain; the amount travels in the pay link. The contract still enforces it: an underpayment or a second payment is refunded.
 * `TillBooks` keeps a plain 64-bit sum of gross revenue; it would wrap only after 2^64 base units in one period and is never used for credit decisions.
+* ProofDesk limits are per till per fixed 24 hour epoch: a fresh verifier address bypasses the per-verifier limit (not the per-till one), request spam costs only gas, and two answers can fall either side of an epoch boundary. The merchant approving each request is the real gate.
+* Auditor access is recorded per wallet and contract, so a grant covers every till the merchant wallet owns, lasts at least one hour, and cannot recall values an auditor already unlocked on screen.
+* The web app reads the 150 most recent ProofDesk requests, so heavy request spam on other tills could push an old request out of the inbox view (the contract still holds it).
 * Checkpoint finalization and early close depend on the Zama relayer / KMS for the public decryption.
 * Money sent to the router, escrow or credit contract with a plain `confidentialTransfer` (no hook) is not accounted for and cannot be recovered (and is not lendable: free liquidity counts deposits made through the hook only).
+
+## Terms: testnet timing and mainnet defaults
+
+The lender's terms are public and are snapshotted into every advance when it is drawn (`holdbackBps`, `termCheckpoints`, `checkpointLength`, `minRepayment`, and the repayment factor baked into the debt). Posting new terms changes only advances drawn afterwards; `test/TillTermsSnapshot.t.sol` pins that down.
+
+| Setting | Testnet (live now) | Mainnet default |
+|---|---|---|
+| Revenue bucket (`PERIOD`, immutable) | 1 day | 1 week |
+| Progress check every (`checkpointLength`) | 6 hours | 1 week |
+| Checks in a term (`termCheckpoints`) | 8, a 2 day term | 8 to 12, a 2 to 3 month term |
+| Least repayment per check | 1 cUSDC | a share of the expected weekly holdback |
+| Advance up to | 50% of the trailing 7 day credit sales, cap 100 cUSDC | set by the lender per market |
+
+The earlier demo terms (checks every 2 minutes) made a till drift into default minutes after a draw, which is a bad thing to show. The app also keeps the "Run the check" button off until the contract would accept it, with a live countdown.
+
+Tills on the testnet deployment and what state they are in:
+
+| Till | Terms | State |
+|---|---|---|
+| #5 QuietTill Demo Bakery | realistic terms (6 h checks, 8 checks) | **On schedule**, healthy, debt 14 after one holdback |
+| #2 | old 2-minute terms | Repaid |
+| #3 | old 2-minute terms, drawn before the realistic terms existed | On schedule, never checked (its third check would default it, so it is left alone) |
+| #4 | old 2-minute terms | Default (kept as the default example) |
+| #1 | n/a | no advance (one refunded underpayment on record) |
+
+## ProofDesk: prove your revenue without showing it
+
+A landlord, supplier or marketplace (the *verifier*) asks one question of a till: is its verified revenue over the last N days at least T? The merchant approves or declines. On approval the contract computes `ge(trailing credit revenue, T)` on ciphertexts and only the verifier and the merchant can decrypt that one boolean. Nobody learns the revenue.
+
+* **Fixed ladder.** T is one of 100, 250, 500, 1,000, 2,500, 5,000, 10,000 cUSDC (`ProofDesk.ladder(rung)`); the window is 1 to 8 days. There is no way to ask an arbitrary number, so a verifier cannot bisect to an exact figure.
+* **Credit revenue, not gross.** The sum is of `TillBooks.creditRevenue` buckets, which are capped per payer, so one buyer paying again and again cannot lift the answer.
+* **Anti binary search, enforced by the contract** (constants set at deploy, readable on chain):
+  * at most **1 approved proof per verifier per till per epoch** (epoch = 24 h, counted as `timestamp / 86400`);
+  * at most **3 approved proofs per till per epoch**, whoever asks (`maxPerEpoch`);
+  * a request that is not approved within **48 h** expires (`requestTtl`);
+  * the merchant approves every request; a decline costs no allowance.
+* **What is bounded and what is not.** A fresh verifier address gets round the per-verifier rule but never the per-till rule. Request spam is limited only by gas (and the merchant, who simply does not approve). Epochs are fixed calendar windows, so two answers can land either side of a boundary. Over several days a patient verifier, or several cooperating ones, can place revenue between two ladder rungs: that coarse bucket is disclosed by design.
+* **Each answer is a fresh handle.** The boolean is XOR-ed with a random bit twice so two approvals of the same question on unchanged books do not share a handle (which would have revealed "nothing changed" and shared permissions). This was found in the audit; the first deployment (`previousProofDesk` in the record) did not have it.
+* **How the contract reads the books without a new permission on TillBooks.** `TillBooks` only lets `TillCredit` sum buckets, and redeploying it would have wiped the live tills. A bucket's handle already has the merchant on its ACL, so the merchant's wallet calls `ACL.allow(handle, proofDesk)` for the current handle of each non-empty day in the window (`ProofDesk.missingGrants(merchantId, window)` lists them) and then `approve`. The desk requires every non-empty bucket to be granted (`NotGranted(period)`), and its code can only compare the sum with the ladder value. A new payment replaces a bucket's handle, so a stale permission simply fails and the app asks again. The web app does these steps in one click.
+
+Pages: `/proofs` (merchant inbox: who asked, which threshold and window, approve or decline, history), `/verify` (verifier: pick a till, window and threshold, send, track, decrypt) and `/verify/[proofId]` (a shareable receipt: the question and the public status for everybody, a decrypt button that only works for the verifier and the merchant).
+
+Tests (`test/TillProofDesk.t.sol`, 26): approve, decline, expiry (and the last second still works), the fixed ladder and window bounds, credit-versus-gross, window sums, inclusive threshold, ACL (verifier and merchant can read the bit; lender, payer, outsider and the public cannot; the verifier never gets the revenue handle), grants (missing, stale after another payment, only the merchant can grant), per-verifier and per-till limits per epoch (a new address does not escape the per-till limit, declines cost nothing), unique handles, and HCU.
+
+## Auditor access: let my accountant see my books for 7 days
+
+`/merchant/access` gives an address time-boxed, read-only access (1, 7 or 30 days), lists active grants with the time left, and revokes any of them. `/audit` lists the tills that granted your wallet access and decrypts the books (daily totals, invoices, advance and debt, escrow) in your own browser, with a CSV export that never leaves the device. Expired or revoked grants show "Access ended".
+
+This is the network's **delegated user decryption** (`sdk.delegations.delegateDecryption` with an expiry, `revokeDelegation`, `sdk.decryption.delegatedDecryptValues`), not a permanent `FHE.allow`. A delegation is recorded in the ACL per (delegator, delegate, contract), so one grant is four transactions: books, invoices (router), advance and debt (credit) and escrow. The token is deliberately not covered, so cUSDC balances stay private. Things to know:
+
+* The network requires an expiry at least **one hour** ahead, so the shortest possible grant is one hour.
+* A grant covers every till the merchant wallet owns (the ACL records wallets, not tills).
+* Values an auditor already unlocked stay on their screen until they close the page; access ends for new reads.
+* `scripts/phase3.ts delegation` and `delegation-after` prove it live: the auditor decrypts within the grant, is refused after a revoke, and is refused after expiry (see the Phase 3 run below).
+
+## Use QuietTill from any MCP client
+
+`mcp/` is a [Model Context Protocol](https://modelcontextprotocol.io) server over stdio, built on the official TypeScript SDK and the Zama SDK's node transport. Any MCP client can start it and call its tools.
+
+**Setup**
+
+```powershell
+cd mcp
+npm install
+npm run build        # writes dist/index.js
+```
+
+**Environment** (set in the client's server definition; nothing is stored or logged by the server, and no tool ever returns the key)
+
+| Variable | Meaning |
+|---|---|
+| `QUIETTILL_PRIVATE_KEY` | The key of the wallet acting: the merchant, a verifier or an auditor. Optional for the public tools. Use a throwaway testnet key. |
+| `QUIETTILL_RPC` | BNB Smart Chain testnet RPC (default: a public endpoint) |
+| `QUIETTILL_APP_URL` | Base of the pay links (default: `https://quiettill.vercel.app`) |
+
+**Example client configuration** (the exact file name and location depend on the client)
+
+```json
+{
+  "mcpServers": {
+    "quiettill": {
+      "command": "node",
+      "args": ["C:/path/to/quiettill/mcp/dist/index.js"],
+      "env": {
+        "QUIETTILL_PRIVATE_KEY": "0x… your testnet key, from your own environment",
+        "QUIETTILL_RPC": "https://bsc-testnet-rpc.publicnode.com"
+      }
+    }
+  }
+}
+```
+
+**Tools**
+
+| Tool | What it does | Key needed |
+|---|---|---|
+| `get_lender_terms` | The public advance terms | no |
+| `get_till_status(merchantId)` | Owner, payout, advance status and schedule; public flags only | no |
+| `create_pay_link(merchantId, amount, payer?)` | Locks the amount, records the invoice, returns the real pay link | the till owner's |
+| `list_invoices(merchantId)` | Public status; amounts and paid flags only for the owner (or a valid delegate) | optional |
+| `request_revenue_proof(merchantId, windowDays, thresholdCUSDC)` | Sends a ProofDesk request; the threshold must be on the ladder | a verifier's |
+| `check_revenue_proof(proofId)` | Status; the yes or no only for the verifier or the merchant | optional |
+| `summarize_books(merchantId)` | Totals per day; only with the owner's key or a valid delegated auditor key | the owner's or an auditor's |
+
+Every tool returns a plain error instead of failing: no key, wrong key ("No access"), an expired or revoked grant ("Access ended"), a wrong network, a threshold off the ladder, an unknown till.
+
+**Example conversation**
+
+> **You:** What is the lender offering, and is the Bakery till healthy?
+> **Assistant:** *(calls `get_lender_terms` and `get_till_status` with merchantId 5)* The lender advances up to 50% of recent credit sales, up to 100 cUSDC, repaid with 20% of each sale. The Bakery's advance is on schedule: 0 of 8 checks done, the next one due in a few hours.
+> **You:** Make a pay link for 12.5 for a customer.
+> **Assistant:** *(calls `create_pay_link`)* Here is the link: `https://quiettill.vercel.app/pay/5/5#amount=12.5`. The invoice is on chain with the amount locked.
+> **You:** A landlord wants to know if we make at least 100 a week. Ask through ProofDesk.
+> **Assistant:** *(with the landlord's key: `request_revenue_proof`, then later `check_revenue_proof`)* Request 10 is sent. Once the merchant approves it the answer is "Yes, at or above the threshold", and only that wallet can read it.
+> **You:** My accountant has a 7 day grant. Summarise the books.
+> **Assistant:** *(with the accountant's key: `summarize_books`)* Totals per day and in all, read through the grant. After the grant ends the same call returns "Access ended".
+
+**Real outputs.** Every tool run once against the live contracts (keys come from local environment variables and are not shown; amounts shown are the user's own data):
+
+<!-- mcprun:start -->
+```text
+> no key calls get_lender_terms {}
+{
+  "posted": true,
+  "borrowUpTo": "50% of recent credit sales",
+  "lookbackDays": 7,
+  "biggestAdvance": "100 cUSDC",
+  "repayTotal": "110% of what is drawn",
+  "takenFromEachSale": "20%",
+  "progressCheckEverySeconds": 21600,
+  "checksInTerm": 8,
+  "leastToRepayPerCheck": "1 cUSDC",
+  "differentPayersNeeded": 3
+}
+
+> no key calls get_till_status {"merchantId":5}
+{
+  "merchantId": 5,
+  "name": "QuietTill Demo Bakery",
+  "owner": "0x10eA64bE1a8f4575c935D227296314288B3663aE",
+  "payout": "0x5c13E321bE3d653e05ff1332Ecb0d631A1e2319a",
+  "active": true,
+  "differentPayersToday": 3,
+  "advance": {
+    "status": "OnSchedule",
+    "checkInProgress": false,
+    "checksDone": 0,
+    "checksInTerm": 8,
+    "nextCheckAt": "2026-12-18T03:03:05.000Z",
+    "nextCheckDue": false,
+    "checkEverySeconds": 21600
+  }
+}
+
+> no key calls get_till_status {"merchantId":2}
+{
+  "merchantId": 2,
+  "name": "QuietTill Demo Coffee",
+  "owner": "0x10eA64bE1a8f4575c935D227296314288B3663aE",
+  "payout": "0x5c13E321bE3d653e05ff1332Ecb0d631A1e2319a",
+  "active": true,
+  "differentPayersToday": 3,
+  "advance": {
+    "status": "Repaid",
+    "checksDone": 1,
+    "checksInTerm": 3
+  }
+}
+
+> no key calls get_till_status {"merchantId":99}
+ERROR: There is no till 99. Valid ids are 1 to 5.
+
+> no key calls list_invoices {"merchantId":5,"limit":2}
+{
+  "merchantId": 5,
+  "totalInvoices": 7,
+  "decrypted": false,
+  "note": "Amounts and paid flags are private. Use the till owner's key (or a key with a valid delegation from the owner) to read them.",
+  "invoices": [
+    {
+      "invoiceId": 7,
+      "payer": "anyone",
+      "amount": "private",
+      "paid": "private"
+    },
+    {
+      "invoiceId": 6,
+      "payer": "anyone",
+      "amount": "private",
+      "paid": "private"
+    }
+  ]
+}
+
+> no key calls summarize_books {"merchantId":5,"days":1}
+ERROR: No key configured. Set QUIETTILL_PRIVATE_KEY in the environment of this server to read books (the owner's key, or an auditor key with a valid grant).
+
+> merchant calls create_pay_link {"merchantId":5,"amount":"12.5"}
+{
+  "merchantId": 5,
+  "invoiceId": 8,
+  "payLink": "https://quiettill.vercel.app/pay/5/8#amount=12.5",
+  "onlyPayer": "anyone with the link (the amount rides in the part of the link after #, which browsers never send to a server)",
+  "tx": "0x014121b9901f4c93cf729ba26e308639a947318fbc08f4e4b5cca672d0bf37b8"
+}
+
+> merchant calls list_invoices {"merchantId":5,"limit":3}
+{
+  "merchantId": 5,
+  "totalInvoices": 8,
+  "decrypted": true,
+  "note": "Amounts and paid flags decrypted with the configured key.",
+  "invoices": [
+    {
+      "invoiceId": 8,
+      "payer": "anyone",
+      "amount": "12.5 cUSDC",
+      "paid": false
+    },
+    {
+      "invoiceId": 7,
+      "payer": "anyone",
+      "amount": "12.5 cUSDC",
+      "paid": false
+    },
+    {
+      "invoiceId": 6,
+      "payer": "anyone",
+      "amount": "12.5 cUSDC",
+      "paid": false
+    }
+  ]
+}
+
+> merchant calls summarize_books {"merchantId":5,"days":2}
+{
+  "merchantId": 5,
+  "readAs": "owner",
+  "perDay": [
+    {
+      "day": "2026-12-17",
+      "differentPayers": 3,
+      "allSales": "160 cUSDC",
+      "creditSales": "160 cUSDC"
+    },
+    {
+      "day": "2026-12-16",
+      "differentPayers": 0,
+      "allSales": "0 cUSDC",
+      "creditSales": "0 cUSDC"
+    }
+  ],
+  "totalAllSales": "160 cUSDC",
+  "totalCreditSales": "160 cUSDC"
+}
+
+> verifier calls create_pay_link {"merchantId":5,"amount":"10"}
+ERROR: No access: the configured key is not the owner of this till, so it cannot create invoices for it.
+
+> verifier calls request_revenue_proof {"merchantId":3,"windowDays":7,"thresholdCUSDC":123}
+ERROR: The threshold must be one of 100, 250, 500, 1000, 2500, 5000, 10000 cUSDC.
+
+> payer2 calls request_revenue_proof {"merchantId":3,"windowDays":7,"thresholdCUSDC":250}
+{
+  "proofId": 10,
+  "question": "Is verified revenue over the last 7 day(s) at least 250 cUSDC?",
+  "status": "Pending: waiting for the merchant to approve",
+  "receipt": "https://quiettill.vercel.app/verify/10",
+  "tx": "0xe97db75ed94e94771199be4586651b773b3e290dcd1f677af2be2ba4241a4726"
+}
+
+> payer2 calls check_revenue_proof {"proofId":10}
+{
+  "proofId": 10,
+  "merchantId": 3,
+  "verifier": "0x6827dD3F1a9Fc83FA38aDFacF6f84661996c03f0",
+  "question": "Is verified revenue over the last 7 day(s) at least 250 cUSDC?",
+  "status": "Pending",
+  "receipt": "https://quiettill.vercel.app/verify/10"
+}
+
+(the merchant approves request 10 in the web app; here the same step is run from a script)
+approve-proof 10: 0x7ca46e7f7a660e720050b54a3f11aa260bc82d682fe625a2cb94a648a04b7958 (gas 318937)
+(node:28012) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+
+> payer2 calls check_revenue_proof {"proofId":10}
+{
+  "proofId": 10,
+  "merchantId": 3,
+  "verifier": "0x6827dD3F1a9Fc83FA38aDFacF6f84661996c03f0",
+  "question": "Is verified revenue over the last 7 day(s) at least 250 cUSDC?",
+  "status": "Approved",
+  "receipt": "https://quiettill.vercel.app/verify/10",
+  "answer": "No, below the threshold"
+}
+
+> payer3 calls check_revenue_proof {"proofId":10}
+{
+  "proofId": 10,
+  "merchantId": 3,
+  "verifier": "0x6827dD3F1a9Fc83FA38aDFacF6f84661996c03f0",
+  "question": "Is verified revenue over the last 7 day(s) at least 250 cUSDC?",
+  "status": "Approved",
+  "receipt": "https://quiettill.vercel.app/verify/10",
+  "answer": "private: only the verifier and the merchant can read it"
+}
+
+> auditor calls summarize_books {"merchantId":5,"days":2}
+{
+  "merchantId": 5,
+  "readAs": "auditor (delegated, read only)",
+  "perDay": [
+    {
+      "day": "2026-12-17",
+      "differentPayers": 3,
+      "allSales": "160 cUSDC",
+      "creditSales": "160 cUSDC"
+    },
+    {
+      "day": "2026-12-16",
+      "differentPayers": 0,
+      "allSales": "0 cUSDC",
+      "creditSales": "0 cUSDC"
+    }
+  ],
+  "totalAllSales": "160 cUSDC",
+  "totalCreditSales": "160 cUSDC"
+}
+
+> payer3 calls summarize_books {"merchantId":5,"days":1}
+ERROR: No access: this key is not the merchant's and holds no delegated read access to the merchant's books.
+
+# After the 1 hour grant expired (same key, same call):
+
+> auditor calls summarize_books {"merchantId":5,"days":2}
+ERROR: Access ended: the grant from the merchant to this key expired or was revoked (it ran until 2026-12-17T22:10:12.000Z).
+```
+<!-- mcprun:end -->
 
 ## Deployed addresses (BNB Smart Chain testnet, chain id 97)
 
@@ -161,12 +512,38 @@ See `deployments/bscTestnet.json` for the machine-readable record (addresses, de
 | TillBooks | [`0xf742390F8FA63A61ffb89Af0A795BDaA0982ad4C`](https://testnet.bscscan.com/address/0xf742390F8FA63A61ffb89Af0A795BDaA0982ad4C) | [exact match](https://sourcify.dev/#/lookup/0xf742390F8FA63A61ffb89Af0A795BDaA0982ad4C) | [verified](https://testnet.bscscan.com/address/0xf742390F8FA63A61ffb89Af0A795BDaA0982ad4C#code) |
 | TillEscrow | [`0x013c3D9FC010dE3fd2906db7DE803F8293456814`](https://testnet.bscscan.com/address/0x013c3D9FC010dE3fd2906db7DE803F8293456814) | [exact match](https://sourcify.dev/#/lookup/0x013c3D9FC010dE3fd2906db7DE803F8293456814) | [verified](https://testnet.bscscan.com/address/0x013c3D9FC010dE3fd2906db7DE803F8293456814#code) |
 | TillRegistry | [`0x6767eD069Dd130A8E200a54D8426DD54630676F9`](https://testnet.bscscan.com/address/0x6767eD069Dd130A8E200a54D8426DD54630676F9) | [exact match](https://sourcify.dev/#/lookup/0x6767eD069Dd130A8E200a54D8426DD54630676F9) | [verified](https://testnet.bscscan.com/address/0x6767eD069Dd130A8E200a54D8426DD54630676F9#code) |
+| ProofDesk | [`0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4`](https://testnet.bscscan.com/address/0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4) | [exact match](https://sourcify.dev/#/lookup/0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4) | [verified](https://testnet.bscscan.com/address/0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4#code) |
 | TillProbe | [`0x86EDe3aeaA169c1C35220CDE7E97F523E4d12129`](https://testnet.bscscan.com/address/0x86EDe3aeaA169c1C35220CDE7E97F523E4d12129) | [exact match](https://sourcify.dev/#/lookup/0x86EDe3aeaA169c1C35220CDE7E97F523E4d12129) | [verified](https://testnet.bscscan.com/address/0x86EDe3aeaA169c1C35220CDE7E97F523E4d12129#code) |
 
 Token used: cUSDCMock `0xbD875FBC6048461f703691793049Da082CeF9e78`. Admin and lender (testnet): `0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C`. Parameters: PERIOD 86400s (1 day), per-payer cap 100 cUSDC, settlement window 300s.
 
 `TillRegistry` is reused from the first deployment, so merchants registered earlier survive. 2 earlier set(s) of Books, Credit, Escrow and Router are archived under `previous` in `deployments/bscTestnet.json`; they are still live and verified, and the app does not use them.
 <!-- deployed:end -->
+
+### Phase 3 live run (scripts/phase3.ts)
+
+<!-- phase3:start -->
+| What | Result | Transaction |
+|---|---|---|
+| New public terms | checkpoint every 21600 s (6 h), 8 checks, least repayment 1 cUSDC | [`0xdbc6b716…`](https://testnet.bscscan.com/tx/0xdbc6b716f5f3e5efbab6f47b3e464ef038daf5e7dc1f7ea4b28c27c9d30572c3) |
+| New till #5 registered | QuietTill Demo Bakery | [`0x9140d948…`](https://testnet.bscscan.com/tx/0x9140d948212f47564557be2cb8db0355336023b254ff2c1898dc0890f3932b68) |
+| Three different payers, 40 each | [`0x62895158…`](https://testnet.bscscan.com/tx/0x62895158ca264c782f7a6d3196b20f5d47fe1e04342aa8f876ebb247f6a7d68d), [`0x7a2d0d18…`](https://testnet.bscscan.com/tx/0x7a2d0d181cc414b2f3162c441d5035e760e5c583d607ee1fd2914debccba9cea), [`0x482777e8…`](https://testnet.bscscan.com/tx/0x482777e8c184a08be265abb4ec43d160b2464c73d74aebad6f4a800386c07964) | |
+| `previewLimit` | limit 60 cUSDC | [`0xb878b1c8…`](https://testnet.bscscan.com/tx/0xb878b1c83f42791524381857caca4662ce292a42692b848615b7c761ee05de73) |
+| Draw of 20 | status OnSchedule, debt 22, 8 checks of 21600 s | [`0xba36be66…`](https://testnet.bscscan.com/tx/0xba36be661d681a3d49bc0424d15cd82f34081a1b78955c171a7f8a5b3bec80e6) |
+| 4th sale of 40 with holdback | debt 22 -> 14 | [`0x83218919…`](https://testnet.bscscan.com/tx/0x832189196eee4aee50647d2633c110277bb459a61be4feb5aac8be11eafbb08f) |
+| ProofDesk: >= 100 asked and approved | verifier and merchant both decrypt **yes**; lender, an unrelated wallet and the public are refused | [`0xe88ce72e…`](https://testnet.bscscan.com/tx/0xe88ce72e4389bd51228f4f5ad59950118b9e6fdd593db2401a942103bab3fb1d) |
+| ProofDesk: >= 250 asked by a second verifier | decrypts **no** (160 of credit sales) | [`0xf0ee69d9…`](https://testnet.bscscan.com/tx/0xf0ee69d98f6355cbe457f71a9cf483d8dfd9d7af44a613c438a5b05e3e03e9ee) |
+| ProofDesk: a request is declined | the merchant spends none of the day's allowance | [`0x0c1c5c5a…`](https://testnet.bscscan.com/tx/0x0c1c5c5afe6a5261663c5cdf20b871d217ee1cb325ea4298827e704b2d3e3daa) |
+| ProofDesk: same verifier again the same day | refused by the contract (1 per verifier per till per day) | n/a |
+| ProofDesk: 4th answer of the day, new address | refused by the contract (3 per till per day) | n/a |
+| ProofDesk: a threshold off the ladder, or a 9 day window | refused by the contract | n/a |
+| Auditor access, before any grant | refused: no active delegation | n/a |
+| Auditor access, grant on 4 contracts | decrypts today's credit sales: **160 cUSDC** | [`0x01b5c659…`](https://testnet.bscscan.com/tx/0x01b5c65991721a1b83a5724e7a241098d69dca587cfa5d76e76054cc6e3fb581) |
+| Auditor access, after the merchant revokes | refused | [`0x9239c85c…`](https://testnet.bscscan.com/tx/0x9239c85c686a7e72dd8c71c5e1ee2fb50a9a8c9516a60dde1408005b2193eeb2) |
+| Auditor access, after a 1 hour grant expires | refused: Delegation from 0x10eA64bE1a8f4575c935D227296314288B3663aE to 0xf21550E0bF2049ba1361b8329E | n/a |
+
+Delegated decryption needs an expiry at least one hour ahead, so the expiry check is a real one-hour wait, not a simulated clock.
+<!-- phase3:end -->
 
 ### Live smoke test (scripts/phase1.ts), result: GREEN
 
@@ -222,7 +599,7 @@ Transactions:
 
 ## The web app (`app/`)
 
-Next.js (App Router, TypeScript), wagmi + viem with an injected wallet connector, `@zama-fhe/react-sdk` / `@zama-fhe/sdk` for encryption, user decryption and public decryption. No backend, no database, no analytics. Pages: `/` (live split view), `/pay/[merchantId]/[invoiceId]` (checkout), `/merchant` (till), `/merchant/books`, `/merchant/advance`, `/lender`, `/trust`.
+Next.js (App Router, TypeScript), wagmi + viem with an injected wallet connector, `@zama-fhe/react-sdk` / `@zama-fhe/sdk` for encryption, user decryption and public decryption. No backend, no database, no analytics. Pages: `/` (live split view), `/pay/[merchantId]/[invoiceId]` (checkout), `/merchant` (till), `/merchant/books`, `/merchant/advance`, `/merchant/access` (time-boxed auditor access), `/proofs` (ProofDesk inbox), `/verify` and `/verify/[proofId]` (ask and receipt), `/audit` (read shared books), `/lender`, `/trust`.
 
 * Every encrypted value is rendered through one component: everybody sees the real handle as a redacted strip, and only a wallet that the contracts have allowed can unlock it. The unlock happens in that browser; the number prints out of the strip.
 * Events are read with `eth_getLogs` from public RPCs and cached in `localStorage`; a snapshot (`app/src/lib/events-seed.json`, public logs only) means a fresh browser only scans the blocks after it. Refresh it with `node scripts/export-events-seed.mjs` before deploying.
@@ -249,6 +626,9 @@ forge test --match-contract TillHCUTest -vv     # prints the HCU table
 npm run deploy             # deploys, wires, writes deployments/bscTestnet.json (1 gwei)
 bash scripts/verify.sh     # Sourcify + BscScan
 npm run phase1             # live smoke test (real transactions through the Zama relayer)
+npx tsx --env-file=.env scripts/deploy-proofdesk.ts   # ProofDesk, next to the existing contracts
+npx tsx --env-file=.env scripts/phase3.ts proofs      # also: fund, terms, till, delegation, delegation-after, approve-proof <id>
+cd mcp && npm install && npm run build && node scripts/demo.mjs all   # the MCP server and its live demo
 node scripts/export-abis.mjs   # refresh app/src/lib/abi.ts and deployments.ts after a redeploy
 npm run readme             # regenerate the ACL, HCU, address and live-run sections of this file
 cd app && npm install && npm run dev     # the web app
