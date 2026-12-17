@@ -1,0 +1,47 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { WagmiProvider, createConfig, http, fallback } from "wagmi";
+import { injected } from "wagmi/connectors";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ZamaProvider } from "@zama-fhe/react-sdk";
+import { createConfig as createZamaConfig } from "@zama-fhe/react-sdk/wagmi";
+import { web } from "@zama-fhe/sdk/web";
+import { bscTestnet as zamaBscTestnet, type FheChain } from "@zama-fhe/sdk/chains";
+import { memoryStorage } from "@zama-fhe/sdk";
+import { bscTestnet, RPC_FALLBACK, RPC_PRIMARY } from "@/lib/chain";
+import { RevealProvider } from "@/lib/reveal";
+import { HowDrawerProvider } from "@/components/HowDrawer";
+
+const wagmiConfig = createConfig({
+  chains: [bscTestnet],
+  connectors: [injected()],
+  transports: { [bscTestnet.id]: fallback([http(RPC_PRIMARY), http(RPC_FALLBACK)]) },
+  ssr: true,
+});
+
+// The Zama bscTestnet preset, with its FHE-side chain reads pointed at the same public RPC.
+const fheChain = { ...zamaBscTestnet, network: RPC_PRIMARY } as const satisfies FheChain;
+const zamaConfig = createZamaConfig({
+  chains: [fheChain],
+  wagmiConfig,
+  storage: memoryStorage, // permits live in memory only: closing the tab forgets them
+  relayers: { [fheChain.id]: web() },
+});
+
+export function Providers({ children }: { children: ReactNode }) {
+  const [queryClient] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { staleTime: 8_000, refetchOnWindowFocus: false, retry: 1 } } }),
+  );
+  return (
+    <WagmiProvider config={wagmiConfig}>
+      <QueryClientProvider client={queryClient}>
+        <ZamaProvider config={zamaConfig}>
+          <RevealProvider>
+            <HowDrawerProvider>{children}</HowDrawerProvider>
+          </RevealProvider>
+        </ZamaProvider>
+      </QueryClientProvider>
+    </WagmiProvider>
+  );
+}

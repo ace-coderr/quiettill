@@ -1,0 +1,95 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { STATUS_LABEL, type StatusName } from "@/lib/format";
+
+export function Pill({ tone, children, pulse }: { tone: "ok" | "warn" | "bad" | "seal" | "idle"; children: ReactNode; pulse?: boolean }) {
+  return (
+    <span className={`pill ${tone}${pulse ? " pulse" : ""}`}>
+      <i />
+      {children}
+    </span>
+  );
+}
+
+export function StatusPill({ status }: { status: StatusName }) {
+  const tone = status === "OnSchedule" ? "ok" : status === "Behind" ? "warn" : status === "Default" ? "bad" : status === "Repaid" ? "seal" : "idle";
+  return (
+    <Pill tone={tone} pulse={status === "OnSchedule" || status === "Behind"}>
+      {STATUS_LABEL[status]}
+    </Pill>
+  );
+}
+
+export function KV({ k, hint, children, i = 0 }: { k: ReactNode; hint?: ReactNode; children: ReactNode; i?: number }) {
+  return (
+    <div className="kv line" style={{ ["--i" as string]: i }}>
+      <div className="k">
+        {k}
+        {hint && <small>{hint}</small>}
+      </div>
+      <div className="v">{children}</div>
+    </div>
+  );
+}
+
+export function Receipt({ title, tag, children, className = "" }: { title: string; tag?: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={`receipt-wrap print ${className}`}>
+      <section className="receipt">
+        <div className="head">
+          <span>{title}</span>
+          {tag && <span>{tag}</span>}
+        </div>
+        {children}
+      </section>
+    </div>
+  );
+}
+
+export function Steps({ items }: { items: { title: string; detail?: string; state: "todo" | "now" | "done" | "fail" }[] }) {
+  return (
+    <ol className="steps">
+      {items.map((s, i) => (
+        <li key={s.title} className={s.state}>
+          <span className="n">{s.state === "done" ? "✓" : s.state === "fail" ? "!" : i + 1}</span>
+          <span>
+            <span className="t">{s.title}</span>
+            {s.detail && <span className="d" style={{ display: "block" }}>{s.detail}</span>}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function Loading({ label }: { label: string }) {
+  return (
+    <div role="status" aria-live="polite" className="stack">
+      <div className="bar" />
+      <p className="muted small">{label}</p>
+    </div>
+  );
+}
+
+export function ErrorNote({ text }: { text: string | null | undefined }) {
+  if (!text) return null;
+  return (
+    <div className="callout bad" role="alert">
+      <p>{text}</p>
+    </div>
+  );
+}
+
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="plain" style={{ textAlign: "center", padding: "30px 18px" }}>
+      <h3>{title}</h3>
+      <div className="muted">{children}</div>
+    </div>
+  );
+}
+
+export function copy(text: string) {
+  return navigator.clipboard?.writeText(text);
+}
