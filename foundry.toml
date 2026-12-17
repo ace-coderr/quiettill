@@ -4,7 +4,20 @@ test = "test"
 script = "script"
 out = "out"
 libs = []
-solc_version = "0.8.24"
+auto_detect_solc = true
 evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
+# Pin 1 gwei: some public BSC testnet RPCs report a 1 wei estimate and transactions then never get mined.
+gas_price = 1000000000
+
+# Everything we ship and test is built with 0.8.24 (what the Zama docs and TillProbe use).
+# Only test/helpers/TestToken.sol, which pulls in OpenZeppelin's ERC7984 (pragma ^0.8.27), builds with a newer solc.
+compilation_restrictions = [
+  { paths = "src/**", version = "=0.8.24" },
+  { paths = "script/**", version = "=0.8.24" },
+  { paths = "test/*.t.sol", version = "=0.8.24" },
+]
+
+[fuzz]
+runs = 48

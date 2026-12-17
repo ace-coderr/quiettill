@@ -17,9 +17,11 @@ dist/
 *.tsbuildinfo
 
 # local tooling / editor / OS
-.claude/
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
 *.log
+
+# throwaway demo wallets created by scripts/phase1.ts (testnet only)
+.demo-wallets.json
