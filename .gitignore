@@ -1,0 +1,25 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.keystore
+keystore/
+secrets/
+
+# dependencies and build output
+node_modules/
+out/
+cache/
+broadcast/
+dist/
+*.tsbuildinfo
+
+# local tooling / editor / OS
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
