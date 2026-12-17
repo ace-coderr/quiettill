@@ -1,0 +1,217 @@
+
+> no key calls get_lender_terms {}
+{
+  "posted": true,
+  "borrowUpTo": "50% of recent credit sales",
+  "lookbackDays": 7,
+  "biggestAdvance": "100 cUSDC",
+  "repayTotal": "110% of what is drawn",
+  "takenFromEachSale": "20%",
+  "progressCheckEverySeconds": 21600,
+  "checksInTerm": 8,
+  "leastToRepayPerCheck": "1 cUSDC",
+  "differentPayersNeeded": 3
+}
+
+> no key calls get_till_status {"merchantId":5}
+{
+  "merchantId": 5,
+  "name": "QuietTill Demo Bakery",
+  "owner": "0x10eA64bE1a8f4575c935D227296314288B3663aE",
+  "payout": "0x5c13E321bE3d653e05ff1332Ecb0d631A1e2319a",
+  "active": true,
+  "differentPayersToday": 3,
+  "advance": {
+    "status": "OnSchedule",
+    "checkInProgress": false,
+    "checksDone": 0,
+    "checksInTerm": 8,
+    "nextCheckAt": "2026-12-18T03:03:05.000Z",
+    "nextCheckDue": false,
+    "checkEverySeconds": 21600
+  }
+}
+
+> no key calls get_till_status {"merchantId":2}
+{
+  "merchantId": 2,
+  "name": "QuietTill Demo Coffee",
+  "owner": "0x10eA64bE1a8f4575c935D227296314288B3663aE",
+  "payout": "0x5c13E321bE3d653e05ff1332Ecb0d631A1e2319a",
+  "active": true,
+  "differentPayersToday": 3,
+  "advance": {
+    "status": "Repaid",
+    "checksDone": 1,
+    "checksInTerm": 3
+  }
+}
+
+> no key calls get_till_status {"merchantId":99}
+ERROR: There is no till 99. Valid ids are 1 to 5.
+
+> no key calls list_invoices {"merchantId":5,"limit":2}
+{
+  "merchantId": 5,
+  "totalInvoices": 7,
+  "decrypted": false,
+  "note": "Amounts and paid flags are private. Use the till owner's key (or a key with a valid delegation from the owner) to read them.",
+  "invoices": [
+    {
+      "invoiceId": 7,
+      "payer": "anyone",
+      "amount": "private",
+      "paid": "private"
+    },
+    {
+      "invoiceId": 6,
+      "payer": "anyone",
+      "amount": "private",
+      "paid": "private"
+    }
+  ]
+}
+
+> no key calls summarize_books {"merchantId":5,"days":1}
+ERROR: No key configured. Set QUIETTILL_PRIVATE_KEY in the environment of this server to read books (the owner's key, or an auditor key with a valid grant).
+
+> merchant calls create_pay_link {"merchantId":5,"amount":"12.5"}
+{
+  "merchantId": 5,
+  "invoiceId": 8,
+  "payLink": "https://quiettill.vercel.app/pay/5/8#amount=12.5",
+  "onlyPayer": "anyone with the link (the amount rides in the part of the link after #, which browsers never send to a server)",
+  "tx": "0x014121b9901f4c93cf729ba26e308639a947318fbc08f4e4b5cca672d0bf37b8"
+}
+
+> merchant calls list_invoices {"merchantId":5,"limit":3}
+{
+  "merchantId": 5,
+  "totalInvoices": 8,
+  "decrypted": true,
+  "note": "Amounts and paid flags decrypted with the configured key.",
+  "invoices": [
+    {
+      "invoiceId": 8,
+      "payer": "anyone",
+      "amount": "12.5 cUSDC",
+      "paid": false
+    },
+    {
+      "invoiceId": 7,
+      "payer": "anyone",
+      "amount": "12.5 cUSDC",
+      "paid": false
+    },
+    {
+      "invoiceId": 6,
+      "payer": "anyone",
+      "amount": "12.5 cUSDC",
+      "paid": false
+    }
+  ]
+}
+
+> merchant calls summarize_books {"merchantId":5,"days":2}
+{
+  "merchantId": 5,
+  "readAs": "owner",
+  "perDay": [
+    {
+      "day": "2026-12-17",
+      "differentPayers": 3,
+      "allSales": "160 cUSDC",
+      "creditSales": "160 cUSDC"
+    },
+    {
+      "day": "2026-12-16",
+      "differentPayers": 0,
+      "allSales": "0 cUSDC",
+      "creditSales": "0 cUSDC"
+    }
+  ],
+  "totalAllSales": "160 cUSDC",
+  "totalCreditSales": "160 cUSDC"
+}
+
+> verifier calls create_pay_link {"merchantId":5,"amount":"10"}
+ERROR: No access: the configured key is not the owner of this till, so it cannot create invoices for it.
+
+> verifier calls request_revenue_proof {"merchantId":3,"windowDays":7,"thresholdCUSDC":123}
+ERROR: The threshold must be one of 100, 250, 500, 1000, 2500, 5000, 10000 cUSDC.
+
+> payer2 calls request_revenue_proof {"merchantId":3,"windowDays":7,"thresholdCUSDC":250}
+{
+  "proofId": 10,
+  "question": "Is verified revenue over the last 7 day(s) at least 250 cUSDC?",
+  "status": "Pending: waiting for the merchant to approve",
+  "receipt": "https://quiettill.vercel.app/verify/10",
+  "tx": "0xe97db75ed94e94771199be4586651b773b3e290dcd1f677af2be2ba4241a4726"
+}
+
+> payer2 calls check_revenue_proof {"proofId":10}
+{
+  "proofId": 10,
+  "merchantId": 3,
+  "verifier": "0x6827dD3F1a9Fc83FA38aDFacF6f84661996c03f0",
+  "question": "Is verified revenue over the last 7 day(s) at least 250 cUSDC?",
+  "status": "Pending",
+  "receipt": "https://quiettill.vercel.app/verify/10"
+}
+
+(the merchant approves request 10 in the web app; here the same step is run from a script)
+approve-proof 10: 0x7ca46e7f7a660e720050b54a3f11aa260bc82d682fe625a2cb94a648a04b7958 (gas 318937)
+(node:28012) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+> payer2 calls check_revenue_proof {"proofId":10}
+{
+  "proofId": 10,
+  "merchantId": 3,
+  "verifier": "0x6827dD3F1a9Fc83FA38aDFacF6f84661996c03f0",
+  "question": "Is verified revenue over the last 7 day(s) at least 250 cUSDC?",
+  "status": "Approved",
+  "receipt": "https://quiettill.vercel.app/verify/10",
+  "answer": "No, below the threshold"
+}
+
+> payer3 calls check_revenue_proof {"proofId":10}
+{
+  "proofId": 10,
+  "merchantId": 3,
+  "verifier": "0x6827dD3F1a9Fc83FA38aDFacF6f84661996c03f0",
+  "question": "Is verified revenue over the last 7 day(s) at least 250 cUSDC?",
+  "status": "Approved",
+  "receipt": "https://quiettill.vercel.app/verify/10",
+  "answer": "private: only the verifier and the merchant can read it"
+}
+
+> auditor calls summarize_books {"merchantId":5,"days":2}
+{
+  "merchantId": 5,
+  "readAs": "auditor (delegated, read only)",
+  "perDay": [
+    {
+      "day": "2026-12-17",
+      "differentPayers": 3,
+      "allSales": "160 cUSDC",
+      "creditSales": "160 cUSDC"
+    },
+    {
+      "day": "2026-12-16",
+      "differentPayers": 0,
+      "allSales": "0 cUSDC",
+      "creditSales": "0 cUSDC"
+    }
+  ],
+  "totalAllSales": "160 cUSDC",
+  "totalCreditSales": "160 cUSDC"
+}
+
+> payer3 calls summarize_books {"merchantId":5,"days":1}
+ERROR: No access: this key is not the merchant's and holds no delegated read access to the merchant's books.
+
+# After the 1 hour grant expired (same key, same call):
+
+> auditor calls summarize_books {"merchantId":5,"days":2}
+ERROR: Access ended: the grant from the merchant to this key expired or was revoked (it ran until 2026-12-17T22:10:12.000Z).

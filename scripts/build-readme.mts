@@ -36,7 +36,7 @@ section(
 );
 
 const bsc = "https://testnet.bscscan.com";
-const rows = ["TillRouter", "TillCredit", "TillBooks", "TillEscrow", "TillRegistry", "TillProbe"].map((n) => {
+const rows = ["TillRouter", "TillCredit", "TillBooks", "TillEscrow", "TillRegistry", "ProofDesk", "TillProbe"].map((n) => {
   const a = getAddress(dep[n]);
   return `| ${n} | [\`${a}\`](${bsc}/address/${a}) | [exact match](https://sourcify.dev/#/lookup/${a}) | [verified](${bsc}/address/${a}#code) |`;
 });
@@ -82,6 +82,38 @@ section(
     txs,
   ].join("\n"),
 );
+
+const p3 = JSON.parse(readFileSync("deployments/phase3-run.json", "utf8"));
+const mcpRun = readFileSync("deployments/mcp-run.txt", "utf8").replace(/\r/g, "").replace(/\(Use `node --trace-deprecation[^\n]*\n/g, "").trim();
+const tx = (k: string) => (p3.txs[k] ? `[\`${p3.txs[k].slice(0, 10)}…\`](${bsc}/tx/${p3.txs[k]})` : "n/a");
+const d = p3.values.delegation ?? {};
+section(
+  "phase3",
+  [
+    "| What | Result | Transaction |",
+    "|---|---|---|",
+    `| New public terms | checkpoint every ${p3.values.termsPosted.checkpointLength} s (6 h), ${p3.values.termsPosted.termCheckpoints} checks, least repayment ${Number(p3.values.termsPosted.minRepayment) / 1e6} cUSDC | ${tx("postTermsRealistic")} |`,
+    `| New till #${p3.values.bakeryMerchantId} registered | QuietTill Demo Bakery | ${tx("registerBakery")} |`,
+    `| Three different payers, 40 each | ${["bakery:pay1", "bakery:pay2", "bakery:pay3"].map(tx).join(", ")} | |`,
+    `| \`previewLimit\` | limit ${Number(p3.values.bakeryLimit) / 1e6} cUSDC | ${tx("bakery:previewLimit")} |`,
+    `| Draw of 20 | status ${p3.values.bakeryAfterDraw.status}, debt ${Number(p3.values.bakeryAfterDraw.debt) / 1e6}, ${p3.values.bakeryAfterDraw.termCheckpoints} checks of ${p3.values.bakeryAfterDraw.checkpointLength} s | ${tx("bakery:requestDraw")} |`,
+    `| 4th sale of 40 with holdback | debt ${Number(p3.values.bakeryAfterDraw.debt) / 1e6} -> ${Number(p3.values.bakeryDebtAfterSale) / 1e6} | ${tx("bakery:pay4")} |`,
+    `| ProofDesk: >= 100 asked and approved | verifier and merchant both decrypt **yes**; lender, an unrelated wallet and the public are refused | ${tx("proofs:approve100")} |`,
+    `| ProofDesk: >= 250 asked by a second verifier | decrypts **no** (160 of credit sales) | ${tx("proofs:approve250b")} |`,
+    "| ProofDesk: a request is declined | the merchant spends none of the day's allowance | " + tx("proofs:decline") + " |",
+    "| ProofDesk: same verifier again the same day | refused by the contract (1 per verifier per till per day) | n/a |",
+    "| ProofDesk: 4th answer of the day, new address | refused by the contract (3 per till per day) | n/a |",
+    "| ProofDesk: a threshold off the ladder, or a 9 day window | refused by the contract | n/a |",
+    `| Auditor access, before any grant | refused: no active delegation | n/a |`,
+    `| Auditor access, grant on 4 contracts | decrypts today's credit sales: **${d.readWithinGrant} cUSDC** | ${tx("delegate:0xf74239")} |`,
+    `| Auditor access, after the merchant revokes | refused | ${tx("revoke:0xf74239")} |`,
+    `| Auditor access, after a 1 hour grant expires | ${d.afterExpiry ? "refused: " + d.afterExpiry.slice(0, 90) : "pending"} | n/a |`,
+    "",
+    "Delegated decryption needs an expiry at least one hour ahead, so the expiry check is a real one-hour wait, not a simulated clock.",
+  ].join("\n"),
+);
+
+section("mcprun", "```text\n" + mcpRun + "\n```");
 
 writeFileSync("README.md", md);
 console.log("README.md rebuilt");
