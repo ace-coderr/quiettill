@@ -1111,3 +1111,20 @@ table.t.acl th:first-child {
     min-height: 40px;
   }
 }
+
+/* All six nav links fit on a 375px phone */
+@media (max-width: 460px) {
+  .navlinks {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .navlinks a {
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    padding: 10px 6px;
+  }
+  .navlinks a[aria-current="page"]::after {
+    left: 6px;
+    right: 6px;
+  }
+}
