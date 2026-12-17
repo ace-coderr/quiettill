@@ -1,0 +1,21 @@
+{
+  "chainId": 97,
+  "account": "0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C",
+  "TillProbe": "0x86ede3aeaa169c1c35220cde7e97f523e4d12129",
+  "cUSDCMock": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "USDCMock": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+  "startedAt": "2026-12-17T10:05:04.922Z",
+  "mintTx": "0xc5e66f98f9c037a7bb7680ad75878aed15b8248f1314a30d6b5e11cd76dca1e9",
+  "tBNB": "0.199307147",
+  "shieldTx": "0xc909df18dea216d12a7b75795466b927593db7c2ddc88f4caba9bb1450481eb8",
+  "shieldAmount": "10000000",
+  "transferTx": "0xc7738698f98441ed33d31f7c98793cf24ebc71663330d1ab43ea14f488be594c",
+  "transferAmount": "2500000",
+  "decryptedBalance": "7500000",
+  "storedBefore": "0",
+  "storedAfter": "2500000",
+  "storedHandle": "0x13f0c954aa2aff2d52be2582c7cbc5420323460d90ff00000000000000610500",
+  "decryptedTotal": "2500000",
+  "finishedAt": "2026-12-17T10:06:31.367Z",
+  "result": "GREEN"
+}
