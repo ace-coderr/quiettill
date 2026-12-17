@@ -38,7 +38,8 @@ section(
 const bsc = "https://testnet.bscscan.com";
 const rows = ["TillRouter", "TillCredit", "TillBooks", "TillEscrow", "TillRegistry", "ProofDesk", "TillProbe"].map((n) => {
   const a = getAddress(dep[n]);
-  return `| ${n} | [\`${a}\`](${bsc}/address/${a}) | [exact match](https://sourcify.dev/#/lookup/${a}) | [verified](${bsc}/address/${a}#code) |`;
+  const scan = n === "ProofDesk" ? `[source not accepted yet](${bsc}/address/${a}), see note` : `[verified](${bsc}/address/${a}#code)`;
+  return `| ${n} | [\`${a}\`](${bsc}/address/${a}) | [exact match](https://sourcify.dev/#/lookup/${a}) | ${scan} |`;
 });
 section(
   "deployed",
@@ -48,6 +49,8 @@ section(
     ...rows,
     "",
     `Token used: cUSDCMock \`${dep.token}\`. Admin and lender (testnet): \`${dep.admin}\`. Parameters: PERIOD ${dep.params.periodSeconds}s (1 day), per-payer cap 100 cUSDC, settlement window ${dep.params.settlementWindowSeconds}s.`,
+    "",
+    "BscScan has refused ProofDesk every time (six submissions, standard JSON and flattened; each job ends with \"Unable to verify\", error code 10003), although the same command verified the five core contracts and Sourcify reports an exact match for ProofDesk. The source is public on Sourcify and in this repository. The first ProofDesk (before the answer mask) is archived as `previousProofDesk` in the deployment record.",
     "",
     `\`TillRegistry\` is reused from the first deployment, so merchants registered earlier survive. ${dep.previous.length} earlier set(s) of Books, Credit, Escrow and Router are archived under \`previous\` in \`deployments/bscTestnet.json\`; they are still live and verified, and the app does not use them.`,
   ].join("\n"),
@@ -110,6 +113,16 @@ section(
     `| Auditor access, after a 1 hour grant expires | ${d.afterExpiry ? "refused: " + d.afterExpiry.slice(0, 90) : "pending"} | n/a |`,
     "",
     "Delegated decryption needs an expiry at least one hour ahead, so the expiry check is a real one-hour wait, not a simulated clock.",
+  ].join("\n"),
+);
+
+const lp = p3.values.livePass;
+section(
+  "livepass",
+  [
+    `Every new page driven in a real browser against ${lp.site} with throwaway wallets: ProofDesk request, approval, receipt (the verifier unlocks **yes**; an unrelated wallet and a visitor with no wallet see only the redacted strip), the 7 day grant, the auditor unlocking the books of till 5 in their own browser, a 1 day grant revoked and then shown as "Access ended", the advance check button disabled with a countdown ("Not due yet · in 4h 42m"), and the 375 px layout of every page.`,
+    "",
+    ...Object.entries(lp.txs as Record<string, string[]>).map(([k, hs]) => `* ${k}: ${hs.map((h) => `[\`${h.slice(0, 10)}…\`](${bsc}/tx/${h})`).join(", ")}`),
   ].join("\n"),
 );
 

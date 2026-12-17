@@ -512,10 +512,12 @@ See `deployments/bscTestnet.json` for the machine-readable record (addresses, de
 | TillBooks | [`0xf742390F8FA63A61ffb89Af0A795BDaA0982ad4C`](https://testnet.bscscan.com/address/0xf742390F8FA63A61ffb89Af0A795BDaA0982ad4C) | [exact match](https://sourcify.dev/#/lookup/0xf742390F8FA63A61ffb89Af0A795BDaA0982ad4C) | [verified](https://testnet.bscscan.com/address/0xf742390F8FA63A61ffb89Af0A795BDaA0982ad4C#code) |
 | TillEscrow | [`0x013c3D9FC010dE3fd2906db7DE803F8293456814`](https://testnet.bscscan.com/address/0x013c3D9FC010dE3fd2906db7DE803F8293456814) | [exact match](https://sourcify.dev/#/lookup/0x013c3D9FC010dE3fd2906db7DE803F8293456814) | [verified](https://testnet.bscscan.com/address/0x013c3D9FC010dE3fd2906db7DE803F8293456814#code) |
 | TillRegistry | [`0x6767eD069Dd130A8E200a54D8426DD54630676F9`](https://testnet.bscscan.com/address/0x6767eD069Dd130A8E200a54D8426DD54630676F9) | [exact match](https://sourcify.dev/#/lookup/0x6767eD069Dd130A8E200a54D8426DD54630676F9) | [verified](https://testnet.bscscan.com/address/0x6767eD069Dd130A8E200a54D8426DD54630676F9#code) |
-| ProofDesk | [`0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4`](https://testnet.bscscan.com/address/0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4) | [exact match](https://sourcify.dev/#/lookup/0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4) | [verified](https://testnet.bscscan.com/address/0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4#code) |
+| ProofDesk | [`0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4`](https://testnet.bscscan.com/address/0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4) | [exact match](https://sourcify.dev/#/lookup/0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4) | [source not accepted yet](https://testnet.bscscan.com/address/0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4), see note |
 | TillProbe | [`0x86EDe3aeaA169c1C35220CDE7E97F523E4d12129`](https://testnet.bscscan.com/address/0x86EDe3aeaA169c1C35220CDE7E97F523E4d12129) | [exact match](https://sourcify.dev/#/lookup/0x86EDe3aeaA169c1C35220CDE7E97F523E4d12129) | [verified](https://testnet.bscscan.com/address/0x86EDe3aeaA169c1C35220CDE7E97F523E4d12129#code) |
 
 Token used: cUSDCMock `0xbD875FBC6048461f703691793049Da082CeF9e78`. Admin and lender (testnet): `0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C`. Parameters: PERIOD 86400s (1 day), per-payer cap 100 cUSDC, settlement window 300s.
+
+BscScan has refused ProofDesk every time (six submissions, standard JSON and flattened; each job ends with "Unable to verify", error code 10003), although the same command verified the five core contracts and Sourcify reports an exact match for ProofDesk. The source is public on Sourcify and in this repository. The first ProofDesk (before the answer mask) is archived as `previousProofDesk` in the deployment record.
 
 `TillRegistry` is reused from the first deployment, so merchants registered earlier survive. 2 earlier set(s) of Books, Credit, Escrow and Router are archived under `previous` in `deployments/bscTestnet.json`; they are still live and verified, and the app does not use them.
 <!-- deployed:end -->
@@ -544,6 +546,18 @@ Token used: cUSDCMock `0xbD875FBC6048461f703691793049Da082CeF9e78`. Admin and le
 
 Delegated decryption needs an expiry at least one hour ahead, so the expiry check is a real one-hour wait, not a simulated clock.
 <!-- phase3:end -->
+
+#### Live pass of the web pages
+
+<!-- livepass:start -->
+Every new page driven in a real browser against https://quiettill.vercel.app with throwaway wallets: ProofDesk request, approval, receipt (the verifier unlocks **yes**; an unrelated wallet and a visitor with no wallet see only the redacted strip), the 7 day grant, the auditor unlocking the books of till 5 in their own browser, a 1 day grant revoked and then shown as "Access ended", the advance check button disabled with a countdown ("Not due yet · in 4h 42m"), and the 375 px layout of every page.
+
+* ProofDesk request from /verify (till 2, 7 days, >= 100): [`0xe7ba5422…`](https://testnet.bscscan.com/tx/0xe7ba54224ed6bd31a3a0e3edfa8fa5afcfed7f61a58e7864e40dd49104f20437)
+* ProofDesk approve from /proofs: [`0xef7df480…`](https://testnet.bscscan.com/tx/0xef7df4808facebf92cd8847434d8735d065bc374d48cb36e736b8689eb54a202)
+* Grant 7 days to the auditor from /merchant/access (books, invoices, advance, escrow): [`0x8dcc3fb5…`](https://testnet.bscscan.com/tx/0x8dcc3fb5d85cbe02279e6cda126fa25ed73dd5e66e144ec584cc0a4e1927248b), [`0x3995aa96…`](https://testnet.bscscan.com/tx/0x3995aa963007b3865bbf1738a33f6c2e3bbaf5179fba8795b37bc9ea83f45978), [`0xe214e4df…`](https://testnet.bscscan.com/tx/0xe214e4df43d604bbf2a41122c73f17d9a29306e66809ca1aaa7cc9aec039a7b5), [`0x5f519ae3…`](https://testnet.bscscan.com/tx/0x5f519ae306713a59df2c5bc8e13184eadcd4f5e08c953707c16cae9af7e8ab07)
+* Grant 1 day to a second wallet: [`0x45f30fd4…`](https://testnet.bscscan.com/tx/0x45f30fd4667592a9263ac18e1569f50aa2916671e04e4ed42757597f513610d8), [`0x016a0b3b…`](https://testnet.bscscan.com/tx/0x016a0b3b9ba801f82fdd48cf7471ab1394a2ad2cc24c2d457b9bf48e76852b83), [`0x5b374510…`](https://testnet.bscscan.com/tx/0x5b374510ff302e671f3a6cf69095138029300bd09df7dd0c8b8571444610c6d8), [`0xae1f6889…`](https://testnet.bscscan.com/tx/0xae1f6889b470cabed022df1ae33c76f4032b80c74e3427521fba3e788f55a8e6)
+* Revoke that grant: [`0x44838998…`](https://testnet.bscscan.com/tx/0x44838998962560cce7fa2850f02ed2469442d7a874b66eb43f4e91ff26a50067), [`0xb3e72af9…`](https://testnet.bscscan.com/tx/0xb3e72af9b61ad1f4fa985c1f661bcd6a0e3c760c138303eceb711f4263471cec), [`0x388e07ca…`](https://testnet.bscscan.com/tx/0x388e07ca5cd408e82f32e67248af11e4382612e2c4ee26d406ed52da5e88831c), [`0xf4aa4c7d…`](https://testnet.bscscan.com/tx/0xf4aa4c7dec0bbd1b146c0c2b814179eba98641ce7cbb6b5c34f406eaadfea647)
+<!-- livepass:end -->
 
 ### Live smoke test (scripts/phase1.ts), result: GREEN
 

@@ -96,6 +96,36 @@
       "noAnswer": false,
       "merchantLimit": "The contract function \"approve\" reverted.",
       "approvedToday": 3
+    },
+    "livePass": {
+      "site": "https://quiettill.vercel.app",
+      "at": "2026-12-17T22:23:06.803Z",
+      "txs": {
+        "ProofDesk request from /verify (till 2, 7 days, >= 100)": [
+          "0xe7ba54224ed6bd31a3a0e3edfa8fa5afcfed7f61a58e7864e40dd49104f20437"
+        ],
+        "ProofDesk approve from /proofs": [
+          "0xef7df4808facebf92cd8847434d8735d065bc374d48cb36e736b8689eb54a202"
+        ],
+        "Grant 7 days to the auditor from /merchant/access (books, invoices, advance, escrow)": [
+          "0x8dcc3fb5d85cbe02279e6cda126fa25ed73dd5e66e144ec584cc0a4e1927248b",
+          "0x3995aa963007b3865bbf1738a33f6c2e3bbaf5179fba8795b37bc9ea83f45978",
+          "0xe214e4df43d604bbf2a41122c73f17d9a29306e66809ca1aaa7cc9aec039a7b5",
+          "0x5f519ae306713a59df2c5bc8e13184eadcd4f5e08c953707c16cae9af7e8ab07"
+        ],
+        "Grant 1 day to a second wallet": [
+          "0x45f30fd4667592a9263ac18e1569f50aa2916671e04e4ed42757597f513610d8",
+          "0x016a0b3b9ba801f82fdd48cf7471ab1394a2ad2cc24c2d457b9bf48e76852b83",
+          "0x5b374510ff302e671f3a6cf69095138029300bd09df7dd0c8b8571444610c6d8",
+          "0xae1f6889b470cabed022df1ae33c76f4032b80c74e3427521fba3e788f55a8e6"
+        ],
+        "Revoke that grant": [
+          "0x44838998962560cce7fa2850f02ed2469442d7a874b66eb43f4e91ff26a50067",
+          "0xb3e72af9b61ad1f4fa985c1f661bcd6a0e3c760c138303eceb711f4263471cec",
+          "0x388e07ca5cd408e82f32e67248af11e4382612e2c4ee26d406ed52da5e88831c",
+          "0xf4aa4c7dec0bbd1b146c0c2b814179eba98641ce7cbb6b5c34f406eaadfea647"
+        ]
+      }
     }
   },
   "previousDeskRun": {
