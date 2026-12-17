@@ -3,11 +3,13 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "description": "QuietTill - Phase 0: Zama FHE stack on BNB Smart Chain testnet",
+  "description": "QuietTill: confidential merchant credit on the Zama FHEVM, BNB Smart Chain testnet",
   "scripts": {
     "build": "forge build",
     "test": "forge test",
-    "phase0": "tsx scripts/phase0.ts"
+    "phase0": "tsx --env-file=.env scripts/phase0.ts",
+    "deploy": "tsx --env-file=.env scripts/deploy.ts",
+    "phase1": "tsx --env-file=.env scripts/phase1.ts"
   },
   "overrides": {
     "@openzeppelin/confidential-contracts": {

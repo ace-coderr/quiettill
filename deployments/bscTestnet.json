@@ -4,5 +4,70 @@
   "owner": "0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C",
   "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
   "deployTx": "0xecd798b71f7684112bf4037896e8fdfad5849662d17d376f97338583164eb910",
-  "block": 148983096
+  "block": 148983096,
+  "admin": "0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C",
+  "lender": "0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C",
+  "TillRegistry": "0x6767ed069dd130a8e200a54d8426dd54630676f9",
+  "TillBooks": "0x1271141c10145da96089e85ffbdbe3aaadccbd57",
+  "TillCredit": "0x903f28875ba79dc9da352878d1d58eaba9541710",
+  "TillEscrow": "0x6a7ef2fc05051a128c1aba0cc071a87803f2873e",
+  "TillRouter": "0x9e0920d290f76778f88dac405d30113f5517fbf4",
+  "params": {
+    "periodSeconds": "86400",
+    "perPayerCap": "100000000",
+    "settlementWindowSeconds": "300"
+  },
+  "deployTxs": {
+    "TillRegistry": "0x01a95fef2b5dac0d5a34ce936a7b33896675637334885e75b1f03fbc2bd0a0cf",
+    "TillBooks": "0x09feb209a239e3650782f77cbdd6888aa25c3ea373372d079f87f52e00e50a72",
+    "TillCredit": "0xc00dfdfc52b84ae4d98382429865ab23dd080fcaa961658be2a2c49b1e3ec757",
+    "TillEscrow": "0x86ca4d8f2b8392b9c9b2c18fa1ae361af8d088dbf96396d7a9ce11228a9dd1be",
+    "TillRouter": "0xb5774f134b791da404a40dda4bac27dd6011f8d2b783de01c73dd9969eff17ac"
+  },
+  "wireTxs": {
+    "books": "0x4dc31ce291c0132e319e8e8f29549333345429ee073af33a2a7601ed2f4383a3",
+    "credit": "0x6966be37af028f600e3591b4a542b75ab2a90b09d07fab4710e035a46ba913b6",
+    "escrow": "0x8723d9699e1178fcb17bb5ec3b6c1be5197d39ce949c4b5a5932809bcf263019"
+  },
+  "blocks": {
+    "TillRegistry": 149008169,
+    "TillBooks": 149008224,
+    "TillCredit": 149008240,
+    "TillEscrow": 149008286,
+    "TillRouter": 149008294
+  },
+  "deployedAt": "2026-12-17T13:13:27.002Z",
+  "verification": {
+    "sourcify": {
+      "TillRouter": "exact_match",
+      "TillCredit": "exact_match",
+      "TillBooks": "exact_match",
+      "TillEscrow": "exact_match",
+      "TillRegistry": "exact_match",
+      "TillProbe": "exact_match"
+    },
+    "bscscan": {
+      "TillProbe": "verified",
+      "TillRegistry": {
+        "guid": "gkjpzmjdq2p9ezsaatiu74dsthpfcgkqluuffteacvrezyhquv",
+        "status": "submitted, pending in queue at the time of writing"
+      },
+      "TillBooks": {
+        "guid": "dbyzfditwhxer8gzplfcvhezsbcysw1ybhdarcngxlxwdx5jxz",
+        "status": "submitted, pending in queue at the time of writing"
+      },
+      "TillCredit": {
+        "guid": "awbhawxrg52jtshztjwx9bxyf9jhwuxu2su5nu7hdsxjfnjvf5",
+        "status": "submitted, pending in queue at the time of writing"
+      },
+      "TillEscrow": {
+        "guid": "wmesrqycdscfwlzyi1yckzcniifdjrqecsrafaav6bhgwywkb8",
+        "status": "submitted, pending in queue at the time of writing"
+      },
+      "TillRouter": {
+        "guid": "6ixujwjr89jltlcx4dmpi8r37agwjllv2clxh9ywsqtsljhx4x",
+        "status": "submitted, pending in queue at the time of writing"
+      }
+    }
+  }
 }
