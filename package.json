@@ -9,7 +9,8 @@
     "test": "forge test",
     "phase0": "tsx --env-file=.env scripts/phase0.ts",
     "deploy": "tsx --env-file=.env scripts/deploy.ts",
-    "phase1": "tsx --env-file=.env scripts/phase1.ts"
+    "phase1": "tsx --env-file=.env scripts/phase1.ts",
+    "readme": "tsx scripts/build-readme.mts"
   },
   "overrides": {
     "@openzeppelin/confidential-contracts": {

@@ -25,3 +25,8 @@ Thumbs.db
 
 # throwaway demo wallets created by scripts/phase1.ts (testnet only)
 .demo-wallets.json
+
+# web app build output
+.next/
+next-env.d.ts
+*.tsbuildinfo
