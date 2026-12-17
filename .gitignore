@@ -31,4 +31,3 @@ Thumbs.db
 next-env.d.ts
 *.tsbuildinfo
 app/AGENTS.md
-app/CLAUDE.md
