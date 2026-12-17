@@ -31,10 +31,32 @@ export function parseUnits6(s: string): bigint | undefined {
 export const addrUrl = (a: string) => `${EXPLORER}/address/${a}`;
 export const txUrl = (h: string) => `${EXPLORER}/tx/${h}`;
 
+const REVERTS: Record<string, string> = {
+  AdvanceNotAllowed: "An advance is already running for this till, or the last one defaulted, so a new one cannot be requested.",
+  NotEnoughDistinctPayers: "Not enough different customers have paid this till yet.",
+  TermsNotPosted: "The lender has not posted terms yet.",
+  CheckpointNotDue: "The next progress check is not due yet.",
+  CheckpointPending: "A progress check is already waiting for its result.",
+  NoCheckpointPending: "There is no progress check waiting.",
+  NoActiveAdvance: "There is no running advance on this till.",
+  ClosePending: "A close request is already waiting for its result.",
+  NoClosePending: "There is no close request waiting.",
+  OnlyMerchantOwner: "Only the wallet that owns this till can do that.",
+  OnlyLender: "Only the lender wallet can do that.",
+  MerchantInactive: "This till is switched off.",
+  BadTerms: "Those terms are not allowed. Check each number.",
+  EnforcedPause: "The contracts are paused.",
+};
+
+/** Plain-English text for anything that can go wrong. Never includes amounts. */
 export function errorText(e: unknown): string {
-  const err = e as { shortMessage?: string; message?: string; name?: string; cause?: { shortMessage?: string; message?: string } };
+  const err = e as { shortMessage?: string; message?: string; name?: string; cause?: { shortMessage?: string; message?: string }; walk?: (f: (x: unknown) => boolean) => unknown };
   const m = err?.shortMessage ?? err?.cause?.shortMessage ?? err?.message ?? String(e);
   if (/user rejected|denied|rejected the request/i.test(m)) return "You cancelled the request in your wallet.";
+  const found = typeof err?.walk === "function" ? (err.walk((x) => typeof (x as { data?: { errorName?: string } })?.data?.errorName === "string") as { data?: { errorName?: string } } | null) : null;
+  const name = found?.data?.errorName ?? Object.keys(REVERTS).find((k) => m.includes(k));
+  if (name && REVERTS[name]) return REVERTS[name];
+  if (/insufficient funds/i.test(m)) return "Your wallet does not have enough BNB for the network fee. The faucet link above can top it up.";
   return m.length > 220 ? m.slice(0, 220) + "…" : m;
 }
 

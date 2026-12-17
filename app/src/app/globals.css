@@ -1075,3 +1075,39 @@ table.t.acl th:first-child {
     flex: 1;
   }
 }
+
+/* Background warm-up chip */
+.warm {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ink);
+  color: #d8d4c6;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  padding: 6px 10px;
+  border-radius: 99px;
+  opacity: 0.88;
+  animation: fade 0.3s both;
+  pointer-events: none;
+}
+.warm.warming .dot-live {
+  background: #e0a13a;
+}
+.warm.warming .dot-live::after {
+  border-color: #e0a13a;
+}
+
+/* Text buttons get a proper tap area on phones */
+@media (max-width: 640px) {
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+}

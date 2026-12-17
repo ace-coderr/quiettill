@@ -12,6 +12,7 @@ import { memoryStorage } from "@zama-fhe/sdk";
 import { bscTestnet, RPC_FALLBACK, RPC_PRIMARY } from "@/lib/chain";
 import { RevealProvider } from "@/lib/reveal";
 import { HowDrawerProvider } from "@/components/HowDrawer";
+import { Warmup } from "@/components/Warmup";
 
 const wagmiConfig = createConfig({
   chains: [bscTestnet],
@@ -39,6 +40,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <ZamaProvider config={zamaConfig}>
           <RevealProvider>
             <HowDrawerProvider>{children}</HowDrawerProvider>
+            <Warmup />
           </RevealProvider>
         </ZamaProvider>
       </QueryClientProvider>

@@ -121,7 +121,7 @@ function CreateInvoice({ merchantId }: { merchantId: bigint }) {
           onClick={async () => {
             setLink(null);
             await act.run(async () => {
-              setPhase("Locking the amount… the first time takes about 30 seconds");
+              setPhase("Locking the amount… a few seconds");
               const enc = await sdk.encrypt({ values: [{ value: units!, type: "euint64" }], contractAddress: A.router, userAddress: w.address! });
               setPhase("Confirm in your wallet…");
               const { receipt } = await send({

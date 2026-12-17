@@ -233,6 +233,14 @@ Deploy on Vercel: import the repository and set **Root Directory** to `app`. The
 
 ## Develop
 
+### Before every deploy (runbook)
+
+1. `forge test` and `npm run phase1` against the live deployment, then `node scripts/export-abis.mjs` (refreshes the ABIs and addresses in `app/src/lib`).
+2. **Re-run `node scripts/export-events-seed.mjs`** so the baked-in event snapshot (`app/src/lib/events-seed.json`, public logs only) is current. Without it a fresh browser has to scan more blocks on first load.
+3. `cd app && npx tsc --noEmit && npm run build`, then commit and push. Vercel builds from root directory `app`.
+4. `npm run readme` to refresh the generated sections of this file.
+
+
 ```powershell
 npm install
 forge build

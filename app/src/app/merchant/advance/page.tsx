@@ -112,11 +112,11 @@ function Advance() {
             </>
           )}
           {a?.status === "Repaid" && <p className="callout ok">This advance is repaid. You can borrow again.</p>}
-          {a?.status === "Default" && <p className="callout bad">This advance defaulted.</p>}
+          {a?.status === "Default" && <p className="callout bad">This advance defaulted, so this till cannot borrow again. Another till can.</p>}
         </Receipt>
       </div>
 
-      {t?.posted && !active && (
+      {t?.posted && !active && a?.status !== "Default" && (
         <div className="grid2">
           <div className="plain stack">
             <h3>1. See what you can borrow</h3>
@@ -157,7 +157,7 @@ function Advance() {
               disabled={draw.pending || !units || units === 0n}
               onClick={() =>
                 draw.run(async () => {
-                  setPhase("Locking the amount… the first time takes about 30 seconds");
+                  setPhase("Locking the amount… a few seconds");
                   const enc = await sdk.encrypt({ values: [{ value: units!, type: "euint64" }], contractAddress: A.credit, userAddress: w.address! });
                   setPhase("Confirm in your wallet…");
                   await send({ address: A.credit, abi: creditAbi, functionName: "requestDraw", args: [id, enc.encryptedValues[0] as Hex, enc.inputProof as Hex] });
