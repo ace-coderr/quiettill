@@ -19,6 +19,9 @@ interface ITestToken {
         bytes calldata inputProof,
         bytes calldata data
     ) external returns (euint64 transferred);
+    function confidentialTransfer(address to, externalEuint64 encryptedAmount, bytes calldata inputProof)
+        external
+        returns (euint64 transferred);
     function confidentialBalanceOf(address account) external view returns (euint64);
 }
 

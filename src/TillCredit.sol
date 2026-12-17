@@ -54,6 +54,7 @@ contract TillCredit is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
         uint64 nextCheckpointAt;
         bytes32 pendingBehind;
         bytes32 pendingRepaid;
+        bytes32 pendingClose; // handle of eq(debt, 0) while a close check is open
     }
 
     uint256 private constant BPS = 10_000;
@@ -70,10 +71,16 @@ contract TillCredit is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
     mapping(uint256 merchantId => euint64) private _repaid; // repaid since the last checkpoint
     mapping(uint256 merchantId => euint64) private _limit;
     mapping(uint256 merchantId => euint64) private _approved;
-    euint64 private _deposited;
+    euint64 private _deposited; // everything the lender ever deposited
+    euint64 private _free; // liquidity not lent out: deposits - advances paid - withdrawals
 
     event TermsPosted(uint16 rateBps, uint16 factorBps, uint16 holdbackBps, uint64 cap, uint16 windowPeriods, uint32 minDistinctPayers, uint32 checkpointLength, uint16 termCheckpoints, uint64 minRepayment);
     event Deposited(address indexed lender);
+    event Withdrawn(address indexed lender, bytes32 movedHandle);
+    event LimitPreviewed(uint256 indexed merchantId, bytes32 limitHandle);
+    event Holdback(uint256 indexed merchantId, bytes32 holdbackHandle);
+    event CloseRequested(uint256 indexed merchantId, bytes32 zeroHandle);
+    event AdvanceClosed(uint256 indexed merchantId, bool wasZero);
     event DrawRequested(uint256 indexed merchantId);
     event CheckpointOpened(uint256 indexed merchantId, uint16 index, bytes32 behindHandle, bytes32 repaidHandle);
     event CheckpointFinalized(uint256 indexed merchantId, uint16 index, Status status, bool behind, bool repaid);
@@ -94,6 +101,8 @@ contract TillCredit is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
     error CheckpointNotDue(uint256 merchantId, uint64 nextCheckpointAt);
     error CheckpointPending(uint256 merchantId);
     error NoCheckpointPending(uint256 merchantId);
+    error ClosePending(uint256 merchantId);
+    error NoClosePending(uint256 merchantId);
 
     constructor(address token_, address registry_, address books_, address lender_, address admin) Ownable(admin) {
         if (token_ == address(0) || registry_ == address(0) || books_ == address(0) || lender_ == address(0)) {
@@ -130,6 +139,11 @@ contract TillCredit is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
         FHE.allowThis(total);
         FHE.allow(total, lender);
 
+        euint64 free = FHE.add(_free, amount);
+        _free = free;
+        FHE.allowThis(free);
+        FHE.allow(free, lender);
+
         ebool accepted = FHE.asEbool(true);
         FHE.allowTransient(accepted, msg.sender);
         emit Deposited(from);
@@ -151,7 +165,43 @@ contract TillCredit is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
         emit TermsPosted(t.rateBps, t.factorBps, t.holdbackBps, t.cap, t.windowPeriods, t.minDistinctPayers, t.checkpointLength, t.termCheckpoints, t.minRepayment);
     }
 
+    /// @notice Lender takes back liquidity that is not lent out. `amountInput` is encrypted for this contract and the lender.
+    /// @dev moved = min(amount, free): asking for more than is free simply moves the free amount, and it can never
+    ///      touch money owed to merchants' advances in flight because those left the pool when they were drawn.
+    function withdrawUnused(externalEuint64 amountInput, bytes calldata proof) external nonReentrant whenNotPaused {
+        if (msg.sender != lender) revert OnlyLender(msg.sender);
+
+        euint64 amount = FHE.fromExternal(amountInput, proof);
+        euint64 free = _free;
+        euint64 wanted = FHE.min(amount, free);
+
+        FHE.allowTransient(wanted, address(token));
+        euint64 moved = token.confidentialTransfer(lender, wanted);
+
+        euint64 newFree = FHE.sub(free, moved); // moved <= wanted <= free, so this cannot underflow
+        _free = newFree;
+        FHE.allowThis(newFree);
+        FHE.allow(newFree, lender);
+
+        emit Withdrawn(lender, FHE.toBytes32(moved));
+    }
+
+    /// @notice Liquidity not lent out. Decryptable by the lender only.
+    function freeLiquidity() external view returns (euint64) {
+        return _free;
+    }
+
     // ----------------------------------------------------------------- merchant
+
+    /// @notice Computes what a draw could be right now and lets the merchant (only) decrypt it. Same gates as
+    ///         requestDraw: terms posted, caller is the merchant owner, no open advance, enough distinct payers.
+    function previewLimit(uint256 merchantId) external nonReentrant whenNotPaused {
+        Terms memory t = _terms;
+        _checkDrawAllowed(merchantId, t);
+        euint64 limit = _limitFor(merchantId, t);
+        _storeLimit(merchantId, limit);
+        emit LimitPreviewed(merchantId, FHE.toBytes32(limit));
+    }
 
     /// @notice Draw an advance. `drawInput` is the encrypted amount wanted, encrypted for this contract and the caller.
     /// @dev limit = min(trailing * rateBps / 10000, cap); approved = draw <= limit ? draw : 0 (an oversize draw
@@ -184,33 +234,55 @@ contract TillCredit is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
         if (payers < t.minDistinctPayers) revert NotEnoughDistinctPayers(payers, t.minDistinctPayers);
     }
 
+    /// @dev limit = min(trailing * rateBps / 10000, cap)
+    function _limitFor(uint256 merchantId, Terms memory t) private returns (euint64) {
+        euint64 trailing = books.trailingCreditRevenue(merchantId, t.windowPeriods);
+        return FHE.min(FHE.mulDiv(trailing, uint64(t.rateBps), uint64(BPS)), t.cap);
+    }
+
+    function _storeLimit(uint256 merchantId, euint64 limit) private {
+        _limit[merchantId] = limit;
+        FHE.allowThis(limit);
+        FHE.allow(limit, msg.sender);
+    }
+
     /// @dev Computes limit and approved, pays the merchant and returns the resulting debt.
-    ///      The debt is computed from `approved` next to the transfer (not after it) to keep the sequential HCU
-    ///      depth of this transaction low, then zeroed if the token could not move the money (lender short).
     function _payOut(uint256 merchantId, externalEuint64 drawInput, bytes calldata proof, Terms memory t)
         private
         returns (euint64 debt)
     {
         euint64 draw = FHE.fromExternal(drawInput, proof);
-        euint64 trailing = books.trailingCreditRevenue(merchantId, t.windowPeriods);
+        euint64 limit = _limitFor(merchantId, t);
+        _storeLimit(merchantId, limit);
+        euint64 approved = _approve(draw, limit);
+        debt = _transferAndDebt(merchantId, approved, t);
+    }
 
-        euint64 limit = FHE.min(FHE.mulDiv(trailing, uint64(t.rateBps), uint64(BPS)), t.cap);
-        euint64 approved = FHE.select(FHE.le(draw, limit), draw, FHE.asEuint64(0));
+    /// @dev approved = draw if draw <= limit and draw <= free liquidity, else 0. The two comparisons run side by side.
+    function _approve(euint64 draw, euint64 limit) private returns (euint64) {
+        ebool fits = FHE.and(FHE.le(draw, limit), FHE.le(draw, _free));
+        return FHE.select(fits, draw, FHE.asEuint64(0));
+    }
 
+    /// @dev The debt is computed from `approved` next to the transfer (not after it) to keep the sequential HCU
+    ///      depth low, then zeroed if the token could not move the money.
+    function _transferAndDebt(uint256 merchantId, euint64 approved, Terms memory t) private returns (euint64 debt) {
         FHE.allowTransient(approved, address(token));
         euint64 debtIfPaid = FHE.mulDiv(approved, uint64(t.factorBps), uint64(BPS));
         euint64 paid = token.confidentialTransfer(registry.payoutOf(merchantId), approved);
         // A transfer moves all of it or nothing, so "short" is exactly paid < approved.
         debt = FHE.select(FHE.lt(paid, approved), FHE.asEuint64(0), debtIfPaid);
 
-        _limit[merchantId] = limit;
-        FHE.allowThis(limit);
-        FHE.allow(limit, msg.sender);
-
         _approved[merchantId] = paid;
         FHE.allowThis(paid);
         FHE.allow(paid, msg.sender);
         FHE.allow(paid, lender);
+
+        // approved <= free (see _approve) and paid <= approved, so this cannot underflow.
+        euint64 newFree = FHE.sub(_free, paid);
+        _free = newFree;
+        FHE.allowThis(newFree);
+        FHE.allow(newFree, lender);
     }
 
     function _openAdvance(uint256 merchantId, euint64 debt, Terms memory t) private {
@@ -236,6 +308,7 @@ contract TillCredit is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
         a.nextCheckpointAt = uint64(block.timestamp) + t.checkpointLength;
         a.pendingBehind = bytes32(0);
         a.pendingRepaid = bytes32(0);
+        a.pendingClose = bytes32(0);
     }
 
     // ------------------------------------------------------------------- router
@@ -269,6 +342,9 @@ contract TillCredit is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
         FHE.allow(newRepaid, merchantOwner);
 
         FHE.allowTransient(holdback, msg.sender);
+        FHE.allowThis(holdback);
+        FHE.allow(holdback, merchantOwner); // the merchant can read its own repayment history from the Holdback events
+        emit Holdback(merchantId, FHE.toBytes32(holdback));
     }
 
     // -------------------------------------------------------------- checkpoints
@@ -315,6 +391,7 @@ contract TillCredit is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
     {
         Advance storage a = _advances[merchantId];
         if (!a.pending) revert NoCheckpointPending(merchantId);
+        if (a.status != Status.OnSchedule && a.status != Status.Behind) revert NoActiveAdvance(merchantId);
 
         bytes32[] memory handles = new bytes32[](2);
         handles[0] = a.pendingBehind;
@@ -341,6 +418,48 @@ contract TillCredit is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
 
         a.status = next;
         emit CheckpointFinalized(merchantId, a.checkpointIndex, next, behind, repaid);
+    }
+
+    // ------------------------------------------------------------ closing an advance
+
+    /// @notice Merchant asks to close an advance that owes nothing (for example a draw that resolved to 0, or one that
+    ///         was repaid early). Only the one boolean eq(debt, 0) becomes publicly decryptable.
+    function requestClose(uint256 merchantId) external nonReentrant whenNotPaused {
+        if (registry.merchantOwner(merchantId) != msg.sender) revert OnlyMerchantOwner(merchantId, msg.sender);
+        Advance storage a = _advances[merchantId];
+        if (a.status != Status.OnSchedule && a.status != Status.Behind) revert NoActiveAdvance(merchantId);
+        if (a.pendingClose != bytes32(0)) revert ClosePending(merchantId);
+
+        ebool isZero = FHE.eq(_debt[merchantId], uint64(0));
+        FHE.makePubliclyDecryptable(isZero);
+        a.pendingClose = FHE.toBytes32(isZero);
+        emit CloseRequested(merchantId, a.pendingClose);
+    }
+
+    /// @notice Anyone finishes the close with the public decryption proof. A true result marks the advance Repaid so
+    ///         the merchant can draw again at once; a false result just clears the request.
+    function closeZeroAdvance(uint256 merchantId, bool isZero, bytes calldata decryptionProof)
+        external
+        nonReentrant
+        whenNotPaused
+    {
+        Advance storage a = _advances[merchantId];
+        bytes32 handle = a.pendingClose;
+        if (handle == bytes32(0)) revert NoClosePending(merchantId);
+
+        bytes32[] memory handles = new bytes32[](1);
+        handles[0] = handle;
+        FHE.checkSignatures(handles, abi.encode(isZero), decryptionProof);
+
+        a.pendingClose = bytes32(0); // no replays
+        if (isZero && (a.status == Status.OnSchedule || a.status == Status.Behind)) {
+            a.status = Status.Repaid;
+            a.pending = false; // a checkpoint opened meanwhile is void
+            a.pendingBehind = bytes32(0);
+            a.pendingRepaid = bytes32(0);
+            a.behindStreak = 0;
+        }
+        emit AdvanceClosed(merchantId, isZero);
     }
 
     // -------------------------------------------------------------------- views

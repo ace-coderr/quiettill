@@ -76,6 +76,12 @@ contract TillHCUTest is TillBase {
         _pay(p2, id2, 40 * UNIT);
         _invoiceAndPay(p3, 40 * UNIT);
 
+        // ---- preview of the limit (same computation as the draw, up to the limit)
+        resetHCU();
+        vm.prank(merchant);
+        credit.previewLimit(mid);
+        _record("TillCredit.previewLimit");
+
         // ---- draw, with every bucket of the 7-period window holding revenue (worst case for the trailing sum)
         for (uint256 i = 0; i < 6; i++) {
             vm.warp(block.timestamp + 1 days);
@@ -95,6 +101,25 @@ contract TillHCUTest is TillBase {
         vm.prank(p4);
         token.confidentialTransferAndCall(address(router), ext, proof, abi.encode(mid, id4));
         _record("pay invoice, active advance (holdback path)");
+
+        // ---- close check and lender withdrawal
+        resetHCU();
+        vm.prank(merchant);
+        credit.requestClose(mid);
+        _record("TillCredit.requestClose");
+        {
+            bytes32[] memory hs = new bytes32[](1);
+            hs[0] = credit.advanceOf(mid).pendingClose;
+            (Plaintexts memory cpt, bytes memory cproof) = decryptPublicWithSignatures(hs);
+            resetHCU();
+            credit.closeZeroAdvance(mid, cpt.boolAt(0), cproof);
+            _record("TillCredit.closeZeroAdvance");
+        }
+        (ext, proof) = encryptUint64(5 * UNIT, address(credit), lender);
+        resetHCU();
+        vm.prank(lender);
+        credit.withdrawUnused(ext, proof);
+        _record("TillCredit.withdrawUnused");
 
         // ---- checkpoint and finalize
         vm.warp(block.timestamp + 1 days);

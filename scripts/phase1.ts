@@ -6,9 +6,10 @@
  *   2. register a merchant, lender deposits and posts terms
  *   3. three payers get cUSDCMock; the merchant creates encrypted invoices; payers pay them (one underpayment is
  *      refunded; one payer pays above the per-payer cap)
- *   4. merchant decrypts the books, requests a draw, one more invoice is paid and the debt drops through the holdback
+ *   4. merchant decrypts the books, previews the limit, a too-big draw resolves to 0 and is closed at once, then a real
+ *      draw is taken, one more invoice is paid and the debt drops through the holdback
  *   5. a checkpoint is opened, publicly decrypted through the relayer and finalized on-chain
- *   6. the escrow settles the held-back money to the lender
+ *   6. the escrow settles the held-back money to the lender, who then withdraws part of the unused liquidity
  *   7. negative checks: the lender cannot decrypt the merchant's debt or limit
  *
  * Run: npm run phase1   (needs .env; deployments/bscTestnet.json from `npm run deploy`)
@@ -234,6 +235,7 @@ async function main() {
       console.log(`invoice ids ${inv1}, ${inv2}, ${inv3}`);
       run.invoices = { payer1: inv1.toString(), payer2: inv2.toString(), payer3: inv3.toString() };
 
+      const payoutBase = await cBalance(payout); // the payout wallet is reused between runs
       const before2 = await cBalance(payers[1]!);
       await pay(payers[1]!, inv2, 10n * UNIT, "payer2UnderpaysInvoice");
       const after2 = await cBalance(payers[1]!);
@@ -250,9 +252,9 @@ async function main() {
         console.log(`invoice ${id} (${n}) paid flag: ${ok}`);
         if (!ok) throw new Error(`invoice ${id} not marked paid`);
       }
-      const payoutBal = await cBalance(payout);
-      console.log(`payout balance (decrypted by payout): ${formatUnits(payoutBal, 6)} cUSDC`);
-      if (payoutBal !== 180n * UNIT) throw new Error(`payout holds ${payoutBal}, expected 180 cUSDC`);
+      const payoutBal = (await cBalance(payout)) - payoutBase;
+      console.log(`payout received (decrypted by payout): ${formatUnits(payoutBal, 6)} cUSDC`);
+      if (payoutBal !== 180n * UNIT) throw new Error(`payout received ${payoutBal}, expected 180 cUSDC`);
       run.values.payoutAfterInvoices = payoutBal.toString();
     });
 
@@ -279,6 +281,35 @@ async function main() {
       run.values.gross = gross.toString();
       run.values.creditRevenue = credit.toString();
       run.values.distinctPayers = Number(distinct);
+    });
+
+    await step("4b0. merchant previews what it can borrow (previewLimit)", async () => {
+      await write(merchant, A.credit, abis.credit, "previewLimit", [merchantId], "previewLimit");
+      const limit = (await decrypt(merchant, await read<Hex>(merchant, A.credit, abis.credit, "limitOf", [merchantId]), A.credit)) as bigint;
+      console.log(`merchant decrypts the previewed limit: ${formatUnits(limit, 6)} cUSDC`);
+      if (limit !== 75n * UNIT) throw new Error(`previewed limit ${limit}, expected 75`);
+      run.values.previewedLimit = limit.toString();
+    });
+
+    await step("4b1. a draw above the limit resolves to 0 and the empty advance is closed at once", async () => {
+      const { handle, proof } = await encrypt(merchant, 100n * UNIT, A.credit);
+      await write(merchant, A.credit, abis.credit, "requestDraw", [merchantId, handle, proof], "requestDrawTooBig");
+      const approved = (await decrypt(merchant, await read<Hex>(merchant, A.credit, abis.credit, "approvedOf", [merchantId]), A.credit)) as bigint;
+      const debt = (await decrypt(merchant, await read<Hex>(merchant, A.credit, abis.credit, "debtOf", [merchantId]), A.credit)) as bigint;
+      const before = STATUS[Number((await read<any>(merchant, A.credit, abis.credit, "advanceOf", [merchantId])).status)];
+      console.log(`draw of 100: approved ${approved}, debt ${debt}, status ${before}`);
+      if (approved !== 0n || debt !== 0n || before !== "OnSchedule") throw new Error("oversize draw did not resolve to a zero advance");
+
+      await write(merchant, A.credit, abis.credit, "requestClose", [merchantId], "requestClose");
+      const zeroH = (await read<any>(merchant, A.credit, abis.credit, "advanceOf", [merchantId])).pendingClose as Hex;
+      const pub = await payers[0]!.sdk.decryption.decryptPublicValues([zeroH]);
+      const isZero = Boolean(pub.clearValues[zeroH]);
+      console.log(`public decryption of eq(debt, 0): ${isZero}`);
+      await write(payers[1]!, A.credit, abis.credit, "closeZeroAdvance", [merchantId, isZero, pub.decryptionProof], "closeZeroAdvance(by payer2: anyone can)");
+      const after = STATUS[Number((await read<any>(merchant, A.credit, abis.credit, "advanceOf", [merchantId])).status)];
+      console.log(`status after closing: ${after}`);
+      if (!isZero || after !== "Repaid") throw new Error(`close failed: isZero ${isZero}, status ${after}`);
+      run.values.zeroAdvanceClosed = true;
     });
 
     await step("4b. merchant requests a draw of 60 cUSDC", async () => {
@@ -359,6 +390,18 @@ async function main() {
       console.log(`lender decrypts settled amount for epoch ${epoch}: ${formatUnits(settled, 6)} cUSDC (balance ${formatUnits(before, 6)} -> ${formatUnits(after, 6)})`);
       if (settled < 8n * UNIT || after - before !== settled) throw new Error(`settlement mismatch: settled ${settled}, balance moved ${after - before}`);
       Object.assign(run.values, { settledEpoch: epoch.toString(), settledToLender: settled.toString() });
+    });
+
+    await step("6b. lender withdraws unused liquidity", async () => {
+      const free0 = (await decrypt(lender, await read<Hex>(lender, A.credit, abis.credit, "freeLiquidity"), A.credit)) as bigint;
+      const bal0 = await cBalance(lender);
+      const { handle, proof } = await encrypt(lender, 40n * UNIT, A.credit);
+      await write(lender, A.credit, abis.credit, "withdrawUnused", [handle, proof], "withdrawUnused");
+      const free1 = (await decrypt(lender, await read<Hex>(lender, A.credit, abis.credit, "freeLiquidity"), A.credit)) as bigint;
+      const bal1 = await cBalance(lender);
+      console.log(`free liquidity ${formatUnits(free0, 6)} -> ${formatUnits(free1, 6)}; lender balance ${formatUnits(bal0, 6)} -> ${formatUnits(bal1, 6)}`);
+      if (free0 - free1 !== 40n * UNIT || bal1 - bal0 !== 40n * UNIT) throw new Error("withdrawal did not move exactly 40");
+      Object.assign(run.values, { freeBeforeWithdraw: free0.toString(), freeAfterWithdraw: free1.toString() });
     });
 
     // ----------------------------------------------------- 7. negative ACL

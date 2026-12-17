@@ -6,7 +6,8 @@
  *
  * Settings (all optional):  TILL_PERIOD seconds (default 86400 = 1 day), TILL_PER_PAYER_CAP base units (default
  * 100000000 = 100 cUSDC), TILL_SETTLEMENT_WINDOW seconds (default 300), TILL_LENDER address (default: deployer).
- * Refuses to run twice unless TILL_REDEPLOY=1.
+ * Refuses to run twice unless TILL_REDEPLOY=1. With TILL_REUSE_REGISTRY=1 the existing TillRegistry is kept (merchants
+ * survive) and only Books, Credit, Escrow and Router are deployed again; the old set is archived under `previous`.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { formatEther, type Address, type Hex } from "viem";
@@ -71,7 +72,12 @@ async function main() {
     });
   }
 
-  const registry = await deploy("TillRegistry", [admin, period, cap]);
+  const reuse = process.env.TILL_REUSE_REGISTRY === "1";
+  if (reuse && !record.TillRegistry) throw new Error("TILL_REUSE_REGISTRY=1 but no TillRegistry in the record");
+  const registry = reuse
+    ? { address: record.TillRegistry as Address, tx: record.deployTxs.TillRegistry as Hex, block: BigInt(record.blocks.TillRegistry) }
+    : await deploy("TillRegistry", [admin, period, cap]);
+  if (reuse) console.log(`reusing TillRegistry ${registry.address}`);
   const books = await deploy("TillBooks", [registry.address, admin]);
   const credit = await deploy("TillCredit", [CUSDC_MOCK, registry.address, books.address, lender, admin]);
   const escrow = await deploy("TillEscrow", [CUSDC_MOCK, registry.address, admin, settlementWindow]);
@@ -83,8 +89,12 @@ async function main() {
     escrow: await send("TillEscrow.wire(router, credit)", escrow.address, "TillEscrow", "wire", [router.address, credit.address]),
   };
 
+  const archived = record.TillRouter
+    ? [...(record.previous ?? []), { archivedAt: new Date().toISOString(), TillRegistry: record.TillRegistry, TillBooks: record.TillBooks, TillCredit: record.TillCredit, TillEscrow: record.TillEscrow, TillRouter: record.TillRouter, deployTxs: record.deployTxs }]
+    : record.previous;
   const out = {
     ...record,
+    previous: archived,
     chainId: 97,
     token: CUSDC_MOCK,
     admin,

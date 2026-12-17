@@ -161,11 +161,42 @@ contract TillRouterTest is TillBase {
         router.createInvoice(mid, p1, ext, proof);
     }
 
-    function test_invoiceNeedsAPayer() public {
+    function test_openInvoiceAnyoneCanPayAndOnlyTheMerchantReadsIt() public {
+        _fund(p2, 40 * UNIT);
         (externalEuint64 ext, bytes memory proof) = encryptUint64(40 * UNIT, address(router), merchant);
         vm.prank(merchant);
-        vm.expectRevert(TillRouter.ZeroAddress.selector);
-        router.createInvoice(mid, address(0), ext, proof);
+        uint256 id = router.createInvoice(mid, address(0), ext, proof);
+
+        (address payer,, euint64 amountH, ebool paidH) = router.invoiceOf(mid, id);
+        assertEq(payer, address(0));
+        assertTrue(allowed(amountH, merchant));
+        assertFalse(allowed(amountH, p2), "an open invoice amount is not shared with anyone else");
+
+        vm.recordLogs();
+        _pay(p2, id, 40 * UNIT);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        bytes32 okHandle;
+        for (uint256 k = 0; k < logs.length; k++) {
+            if (logs[k].emitter == address(router) && logs[k].topics[0] == TillRouter.InvoicePaid.selector) {
+                okHandle = abi.decode(logs[k].data, (bytes32));
+            }
+        }
+        assertTrue(okHandle != bytes32(0));
+        assertTrue(decB(ebool.wrap(okHandle), address(router), k2), "the payer reads its own result");
+        (,,, paidH) = router.invoiceOf(mid, id);
+        assertTrue(decB(paidH, address(router), merchantKey), "the merchant reads the paid flag");
+        assertEq(balanceOf(p2, k2), 0, "paid");
+    }
+
+    function test_openInvoiceSecondPaymentIsRefunded() public {
+        _fund(p1, 40 * UNIT);
+        _fund(p2, 40 * UNIT);
+        (externalEuint64 ext, bytes memory proof) = encryptUint64(40 * UNIT, address(router), merchant);
+        vm.prank(merchant);
+        uint256 id = router.createInvoice(mid, address(0), ext, proof);
+        _pay(p1, id, 40 * UNIT);
+        _pay(p2, id, 40 * UNIT);
+        assertEq(balanceOf(p2, k2), 40 * UNIT, "the second payer is refunded");
     }
 
     function test_invoiceIdsCountUpPerMerchant() public {
@@ -222,13 +253,13 @@ contract TillRouterTest is TillBase {
         uint256 id = _invoice(p1, 40 * UNIT);
         vm.recordLogs();
         _pay(p1, id, 40 * UNIT);
-        // The only Till event on the router is PaymentReceived(merchantId, invoiceId, payer): three indexed topics, no data.
+        // The only Till event on the router is InvoicePaid(merchantId, invoiceId, payer, paidHandle): the data is one ciphertext handle.
         Vm.Log[] memory logs = vm.getRecordedLogs();
         bool found;
         for (uint256 i = 0; i < logs.length; i++) {
-            if (logs[i].emitter == address(router) && logs[i].topics[0] == TillRouter.PaymentReceived.selector) {
+            if (logs[i].emitter == address(router) && logs[i].topics[0] == TillRouter.InvoicePaid.selector) {
                 found = true;
-                assertEq(logs[i].data.length, 0, "no payload");
+                assertEq(logs[i].data.length, 32, "only the encrypted paid-flag handle");
             }
         }
         assertTrue(found);

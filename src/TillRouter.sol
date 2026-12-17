@@ -44,7 +44,9 @@ contract TillRouter is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
     mapping(uint256 merchantId => mapping(uint256 invoiceId => Invoice)) private _invoices;
 
     event InvoiceCreated(uint256 indexed merchantId, uint256 indexed invoiceId, address indexed payer);
-    event PaymentReceived(uint256 indexed merchantId, uint256 indexed invoiceId, address indexed payer);
+    /// @dev Emitted for every payment attempt. `paidHandle` is the encrypted paid flag: only its holders (merchant and
+    ///      payer) can tell whether the attempt succeeded or was refunded.
+    event InvoicePaid(uint256 indexed merchantId, uint256 indexed invoiceId, address indexed payer, bytes32 paidHandle);
 
     error ZeroAddress();
     error OnlyToken(address caller);
@@ -69,7 +71,9 @@ contract TillRouter is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
 
     // ------------------------------------------------------------------ invoices
 
-    /// @notice Merchant creates an invoice with an encrypted amount for a designated payer.
+    /// @notice Merchant creates an invoice with an encrypted amount. `payer` is optional: a designated payer can read the
+    ///         amount and the paid flag and is the only wallet allowed to pay; with `address(0)` the invoice is open, anyone
+    ///         can pay it, and only the merchant can read it (the merchant shares the amount with the customer itself).
     /// @dev `amountInput` must be encrypted for this contract and the caller.
     function createInvoice(uint256 merchantId, address payer, externalEuint64 amountInput, bytes calldata proof)
         external
@@ -78,8 +82,6 @@ contract TillRouter is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
     {
         if (registry.merchantOwner(merchantId) != msg.sender) revert OnlyMerchantOwner(merchantId, msg.sender);
         if (!registry.isActive(merchantId)) revert MerchantInactive(merchantId);
-        if (payer == address(0)) revert ZeroAddress();
-
         euint64 amount = FHE.fromExternal(amountInput, proof);
         ebool paid = FHE.asEbool(false);
 
@@ -88,11 +90,11 @@ contract TillRouter is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
 
         FHE.allowThis(amount);
         FHE.allow(amount, msg.sender);
-        FHE.allow(amount, payer);
+        if (payer != address(0)) FHE.allow(amount, payer);
 
         FHE.allowThis(paid);
         FHE.allow(paid, msg.sender);
-        FHE.allow(paid, payer);
+        if (payer != address(0)) FHE.allow(paid, payer);
 
         emit InvoiceCreated(merchantId, invoiceId, payer);
     }
@@ -111,12 +113,12 @@ contract TillRouter is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
         (uint256 merchantId, uint256 invoiceId) = abi.decode(data, (uint256, uint256));
         Invoice storage inv = _invoices[merchantId][invoiceId];
         if (!inv.exists) revert UnknownInvoice(merchantId, invoiceId);
-        if (from != inv.payer) revert WrongPayer(inv.payer, from);
+        if (inv.payer != address(0) && from != inv.payer) revert WrongPayer(inv.payer, from);
         if (!registry.isActive(merchantId)) revert MerchantInactive(merchantId);
 
         ok = FHE.and(FHE.ge(amount, inv.amount), FHE.not(inv.paid));
 
-        _markPaid(inv, ok, registry.merchantOwner(merchantId));
+        bytes32 paidHandle = _markPaid(inv, ok, registry.merchantOwner(merchantId), from);
         _forward(merchantId, amount, ok);
 
         FHE.allowTransient(amount, address(books));
@@ -124,7 +126,7 @@ contract TillRouter is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
         books.book(merchantId, from, amount, ok);
 
         FHE.allowTransient(ok, msg.sender);
-        emit PaymentReceived(merchantId, invoiceId, from);
+        emit InvoicePaid(merchantId, invoiceId, from, paidHandle);
     }
 
     // --------------------------------------------------------------------- views
@@ -150,12 +152,22 @@ contract TillRouter is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
 
     // ------------------------------------------------------------------- private
 
-    function _markPaid(Invoice storage inv, ebool ok, address merchantOwner) private {
+    /// @dev Returns the handle the payer reads to learn the outcome. For a designated payer that is the invoice paid flag.
+    ///      For an open invoice the paid flag may already be true because of someone else, so the payer gets this
+    ///      attempt's own `ok` flag instead (the merchant can read both).
+    function _markPaid(Invoice storage inv, ebool ok, address merchantOwner, address from) private returns (bytes32) {
         ebool paid = FHE.or(inv.paid, ok);
         inv.paid = paid;
         FHE.allowThis(paid);
         FHE.allow(paid, merchantOwner);
-        FHE.allow(paid, inv.payer);
+        if (inv.payer != address(0)) {
+            FHE.allow(paid, inv.payer);
+            return FHE.toBytes32(paid);
+        }
+        FHE.allowThis(ok);
+        FHE.allow(ok, merchantOwner);
+        FHE.allow(ok, from);
+        return FHE.toBytes32(ok);
     }
 
     /// @dev Splits a payment into holdback (to escrow) and net (to the merchant payout), all gated by `ok`.
