@@ -1,0 +1,158 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Gate } from "@/components/Wallet";
+import { Secret } from "@/components/Secret";
+import { Empty, ErrorNote, KV, Loading, Pill, Receipt } from "@/components/ui";
+import { useAction, useEvents, useSend, useWallet } from "@/lib/hooks";
+import { A, deskAbi, merchantsFrom, useRefreshAll } from "@/lib/till";
+import { LADDER, MAX_WINDOW, PROOF_MAX_PER_EPOCH, PROOF_TTL, question, useProofs, type ProofRow } from "@/lib/proofs";
+import { errorText, shortAddr } from "@/lib/format";
+import { decodeEventLog } from "viem";
+
+const stateTone = (s: ProofRow["state"]) => (s === "Approved" ? "ok" : s === "Pending" ? "warn" : "idle");
+
+function Verify() {
+  const w = useWallet();
+  const router = useRouter();
+  const events = useEvents();
+  const proofs = useProofs();
+  const send = useSend();
+  const refresh = useRefreshAll();
+  const act = useAction();
+  const [till, setTill] = useState("");
+  const [window, setWindow] = useState(7);
+  const [rung, setRung] = useState(2);
+
+  if (events.isLoading || proofs.isLoading) return <Loading label="Finding tills…" />;
+  if (events.isError) return <ErrorNote text="Could not read the chain right now. Check your connection and reload the page." />;
+  const tills = merchantsFrom(events.data);
+  const mine = (proofs.data ?? []).filter((r) => r.verifier.toLowerCase() === w.address?.toLowerCase());
+  const chosen = till === "" ? tills[tills.length - 1]?.id : BigInt(till);
+
+  return (
+    <div className="stack">
+      <div className="grid2">
+        <Receipt title="Ask a question" tag="one yes or no">
+          {tills.length === 0 ? (
+            <p className="muted">No tills exist yet.</p>
+          ) : (
+            <div className="stack">
+              <label className="field">
+                Which till
+                <select className="input" value={chosen === undefined ? "" : String(chosen)} onChange={(e) => setTill(e.target.value)}>
+                  {tills.map((t) => (
+                    <option key={String(t.id)} value={String(t.id)}>
+                      {t.name} (#{String(t.id)})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                Look back over
+                <select className="input" value={window} onChange={(e) => setWindow(Number(e.target.value))}>
+                  {Array.from({ length: MAX_WINDOW }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>
+                      the last {n} day{n === 1 ? "" : "s"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                Is it at least
+                <select className="input" value={rung} onChange={(e) => setRung(Number(e.target.value))}>
+                  {LADDER.map((n, i) => (
+                    <option key={n} value={i}>
+                      {n.toLocaleString("en-US")} cUSDC
+                    </option>
+                  ))}
+                </select>
+                <span className="hint">Only these levels can be asked, so nobody can narrow a till&apos;s revenue down by guessing numbers.</span>
+              </label>
+              <p className="callout" style={{ margin: 0 }}>
+                <b>{question({ window, rung })}</b>
+              </p>
+              <ErrorNote text={act.error} />
+              <button
+                className="btn seal"
+                type="button"
+                disabled={act.pending || chosen === undefined}
+                onClick={() =>
+                  act.run(async () => {
+                    const { receipt } = await send({ address: A.desk, abi: deskAbi, functionName: "request", args: [chosen!, window, rung] });
+                    let id: bigint | undefined;
+                    for (const l of receipt.logs) {
+                      try {
+                        const d = decodeEventLog({ abi: deskAbi, data: l.data, topics: l.topics as [`0x${string}`, ...`0x${string}`[]] });
+                        if (d.eventName === "ProofRequested") id = (d.args as unknown as { id: bigint }).id;
+                      } catch {
+                        /* not ours */
+                      }
+                    }
+                    await refresh();
+                    if (id !== undefined) router.push(`/verify/${id}`);
+                  }, errorText)
+                }
+              >
+                {act.pending ? "Sending…" : "Send the request"}
+              </button>
+              <p className="small muted" style={{ margin: 0 }}>
+                The merchant decides. They get {PROOF_TTL / 3600} hours to answer and give at most {PROOF_MAX_PER_EPOCH} answers a day.
+              </p>
+            </div>
+          )}
+        </Receipt>
+        <Receipt title="What you will and will not learn" tag="public rules">
+          <KV k="You learn">One yes or no per request</KV>
+          <KV k="You never learn">The revenue, a day&apos;s total, or any invoice</KV>
+          <KV k="Who can read the answer">You and the merchant</KV>
+          <KV k="Counts" hint="Credit sales only">One customer cannot pad it past the per-customer cap</KV>
+        </Receipt>
+      </div>
+
+      <Receipt title="Your requests" tag={w.address ? shortAddr(w.address) : ""}>
+        {mine.length === 0 ? (
+          <Empty title="Nothing sent yet">Your questions and their answers appear here.</Empty>
+        ) : (
+          <div className="stack">
+            {mine.map((r) => (
+              <div className="plain stack" style={{ gap: 8 }} key={String(r.id)}>
+                <div className="spread">
+                  <b>{question(r)}</b>
+                  <Pill tone={stateTone(r.state)} pulse={r.state === "Pending"}>
+                    {r.state === "Pending" ? "Waiting for the merchant" : r.state}
+                  </Pill>
+                </div>
+                <KV k="Till">{tills.find((t) => t.id === r.merchantId)?.name ?? "Till"} <span className="muted mono">#{String(r.merchantId)}</span></KV>
+                {r.state === "Approved" && (
+                  <KV k="The answer">
+                    <Secret handle={r.answer} contract={A.desk} kind="bool" labels={["Yes, at or above", "No, below"]} who="the verifier and the merchant" />
+                  </KV>
+                )}
+                <p className="small muted" style={{ margin: 0 }}>
+                  <a href={`/verify/${r.id}`}>Receipt #{String(r.id)}</a> · share it to show the question and its status
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </Receipt>
+    </div>
+  );
+}
+
+export default function VerifyPage() {
+  return (
+    <div className="wrap page">
+      <div className="stack" style={{ marginBottom: 22 }}>
+        <span className="eyebrow">Verifier · ProofDesk</span>
+        <h1>Check a till&apos;s revenue, privately</h1>
+        <p className="lede">Landlords, suppliers and marketplaces can ask one question: does this till clear a level? The answer is a yes or no only you can read.</p>
+      </div>
+      <Gate>
+        <Verify />
+      </Gate>
+    </div>
+  );
+}

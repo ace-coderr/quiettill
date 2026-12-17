@@ -191,9 +191,8 @@ main {
   display: flex;
   gap: 4px;
   margin-left: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
   flex: 1;
+  position: relative;
 }
 .navlinks::-webkit-scrollbar {
   display: none;
@@ -209,6 +208,75 @@ main {
   color: var(--ink-2);
   white-space: nowrap;
   position: relative;
+}
+.navgroup {
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  border-radius: var(--radius);
+  color: var(--ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+  position: relative;
+}
+.navgroup:hover,
+.navgroup[aria-expanded="true"] {
+  background: var(--paper-2);
+}
+.navgroup[aria-current="page"] {
+  color: var(--ink);
+}
+.navgroup[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 2px;
+  height: 2px;
+  background: var(--seal);
+}
+.navmenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  width: min(300px, calc(100vw - 32px));
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--rule);
+  padding: 6px;
+  display: grid;
+}
+.navlinks .navmenu a {
+  display: grid;
+  gap: 0;
+  padding: 10px 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  white-space: normal;
+}
+.navlinks .navmenu a b {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.navlinks .navmenu a small {
+  color: var(--ink-3);
+  font-size: 0.8rem;
+}
+.navlinks .navmenu a[aria-current="page"]::after {
+  display: none;
+}
+.navlinks .navmenu a[aria-current="page"] {
+  background: var(--paper-2);
 }
 .navlinks a:hover {
   background: var(--paper-2);
@@ -1112,11 +1180,21 @@ table.t.acl th:first-child {
   }
 }
 
-/* All six nav links fit on a 375px phone */
+/* Merchant menu plus four links fit on a 375px phone */
 @media (max-width: 460px) {
   .navlinks {
     gap: 0;
     justify-content: space-between;
+  }
+  .navgroup,
+  .navlinks > a {
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    padding: 10px 6px;
+  }
+  .navgroup[aria-current="page"]::after {
+    left: 6px;
+    right: 6px;
   }
   .navlinks a {
     font-size: 0.7rem;

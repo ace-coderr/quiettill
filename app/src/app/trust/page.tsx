@@ -1,4 +1,4 @@
-import { ACL_COLUMNS, ACL_NOTES, ACL_ROWS, HCU, LEAKS, LIMITS, type Cell } from "@/lib/trust-data";
+import { ACL_COLUMNS, ACL_NOTES, ACL_ROWS, HCU, LEAKS, LIMITS, PROOF_RULES, type Cell } from "@/lib/trust-data";
 import { deployments as D } from "@/lib/deployments";
 import { addrUrl } from "@/lib/format";
 import { SOURCIFY } from "@/lib/chain";
@@ -19,6 +19,7 @@ const CONTRACTS: [string, string, string][] = [
   ["TillBooks", D.books, "Locked daily totals"],
   ["TillCredit", D.credit, "Terms, advances, debt and checkpoints"],
   ["TillEscrow", D.escrow, "Pooled repayments"],
+  ["ProofDesk", D.desk, "Revenue proofs: a yes or no, never a number"],
   ["cUSDCMock (token)", D.token, "The locked dollar everything is paid in"],
   ["USDCMock (test dollars)", D.usdc, "Public test token, free to mint"],
 ];
@@ -67,6 +68,19 @@ export default function TrustPage() {
             <li key={n}>{n}</li>
           ))}
         </ul>
+      </section>
+
+      <section className="stack" style={{ marginTop: 44 }}>
+        <h2>ProofDesk: the rules that stop guessing</h2>
+        <p className="lede">A yes or no sounds harmless until someone asks a hundred of them. These rules are enforced by the contract, not the page.</p>
+        <div className="grid3">
+          {PROOF_RULES.map((l, i) => (
+            <div key={l.title} className="plain line" style={{ ["--i" as string]: i }}>
+              <h3>{l.title}</h3>
+              <p className="muted" style={{ marginBottom: 0 }}>{l.body}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="stack" style={{ marginTop: 44 }}>

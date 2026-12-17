@@ -45,6 +45,16 @@ const REVERTS: Record<string, string> = {
   OnlyLender: "Only the lender wallet can do that.",
   MerchantInactive: "This till is switched off.",
   BadTerms: "Those terms are not allowed. Check each number.",
+  NotGranted: "The books changed since the last permission step. Run it again and the answer will be computed.",
+  VerifierLimit: "This verifier already got an answer from this till today. Another can be approved tomorrow.",
+  MerchantLimit: "This till has reached today's limit of approved proofs. Try again tomorrow.",
+  RequestExpired: "This request ran out of time. Ask the verifier to send a new one.",
+  NotPending: "This request has already been answered.",
+  BadWindow: "Pick between 1 and 8 days.",
+  BadRung: "Pick one of the listed thresholds.",
+  DelegationExpirationTooSoon: "Access has to last at least one hour.",
+  DelegationSelfNotAllowed: "You cannot give access to your own wallet.",
+  DelegationNotFoundError: "There is no access to remove for that address.",
   EnforcedPause: "The contracts are paused.",
 };
 
@@ -56,6 +66,7 @@ export function errorText(e: unknown): string {
   const found = typeof err?.walk === "function" ? (err.walk((x) => typeof (x as { data?: { errorName?: string } })?.data?.errorName === "string") as { data?: { errorName?: string } } | null) : null;
   const name = found?.data?.errorName ?? Object.keys(REVERTS).find((k) => m.includes(k));
   if (name && REVERTS[name]) return REVERTS[name];
+  if (/DelegationExpired|delegation.*(expired|not found|inactive)|not (allowed|authorized) to decrypt/i.test(m)) return "Access has ended or was taken back, so this cannot be unlocked any more.";
   if (/insufficient funds/i.test(m)) return "Your wallet does not have enough BNB for the network fee. The faucet link above can top it up.";
   return m.length > 220 ? m.slice(0, 220) + "…" : m;
 }

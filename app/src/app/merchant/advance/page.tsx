@@ -14,6 +14,14 @@ import { ZERO_HANDLE, errorText, fmtUnits, parseUnits6, txUrl } from "@/lib/form
 const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 1)}%`;
 const days = (s: number) => (s >= 86400 ? `${(s / 86400).toFixed(s % 86400 ? 1 : 0)} days` : s >= 3600 ? `${(s / 3600).toFixed(1)} hours` : `${s} seconds`);
 
+/** 1h 02m 09s, 4m 03s, 12s: a live countdown that ticks every second. */
+const clock = (secs: number) => {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const sec = secs % 60;
+  return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m ${String(sec).padStart(2, "0")}s` : m > 0 ? `${m}m ${String(sec).padStart(2, "0")}s` : `${sec}s`;
+};
+
 function useNow() {
   const [n, setN] = useState(() => Math.floor(Date.now() / 1000));
   useEffect(() => {
@@ -104,7 +112,7 @@ function Advance() {
                 <Secret handle={debt.data} contract={A.credit} who="you" />
               </KV>
               <KV k="Next progress check">
-                {a.pending ? <Pill tone="seal" pulse>Being confirmed</Pill> : due ? <Pill tone="warn" pulse>Due now</Pill> : <span className="mono">in {days(Math.max(0, secondsLeft))}</span>}
+                {a.pending ? <Pill tone="seal" pulse>Being confirmed</Pill> : due ? <Pill tone="warn" pulse>Due now</Pill> : <span className="mono">in {clock(Math.max(0, secondsLeft))}</span>}
               </KV>
               <KV k="Checks done">
                 <span className="mono">{a.checkpointIndex} of {a.termCheckpoints}</span>
@@ -196,10 +204,10 @@ function Advance() {
           </div>
           <div className="plain stack">
             <h3>Progress check</h3>
-            <p className="muted">Every so often anyone can run the check. It reveals only whether you are on schedule, never an amount.</p>
+            <p className="muted">Every {days(a.checkpointLength)} anyone can run the check, and the button stays off until it is due. It reveals only whether you are on schedule, never an amount.</p>
             <ErrorNote text={cp.error} />
             <button className="btn" type="button" disabled={!due || cp.pending} onClick={runCheckpoint}>
-              {cp.pending ? phase || "Working…" : due ? "Run the check" : a.pending ? "Check in progress" : "Not due yet"}
+              {cp.pending ? phase || "Working…" : due ? "Run the check" : a.pending ? "Check in progress" : `Not due yet · in ${clock(Math.max(0, secondsLeft))}`}
             </button>
             {cp.pending && <div className="bar" />}
             <hr className="divider" />

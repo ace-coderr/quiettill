@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Address, Hex } from "viem";
 import { deployments as D } from "./deployments";
-import { booksAbi, creditAbi, registryAbi, routerAbi, escrowAbi } from "./abi";
+import { booksAbi, creditAbi, registryAbi, routerAbi, escrowAbi, deskAbi } from "./abi";
 import { useEvents, usePc } from "./hooks";
 import type { TillEvent } from "./events";
 import { STATUS_NAMES, type StatusName } from "./format";
@@ -15,10 +15,11 @@ export const A = {
   books: D.books as Address,
   credit: D.credit as Address,
   escrow: D.escrow as Address,
+  desk: D.desk as Address,
   token: D.token as Address,
   usdc: D.usdc as Address,
 };
-export { registryAbi, routerAbi, booksAbi, creditAbi, escrowAbi };
+export { registryAbi, routerAbi, booksAbi, creditAbi, escrowAbi, deskAbi };
 
 export interface MerchantInfo {
   id: bigint;
