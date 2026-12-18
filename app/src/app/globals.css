@@ -109,7 +109,8 @@ main {
   flex: 1;
 }
 .page {
-  padding: 28px 0 64px;
+  padding-top: 28px;
+  padding-bottom: 64px;
   animation: pageIn 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .stack > * + * {
@@ -1255,6 +1256,9 @@ table.t.acl th:first-child {
   font-size: 1.5rem;
   font-weight: 700;
   min-height: 2.2rem;
+  overflow-wrap: anywhere;
+}
+.seat .small {
   overflow-wrap: anywhere;
 }
 .seat.no .value {

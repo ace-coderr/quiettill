@@ -7,7 +7,7 @@ import { Secret } from "@/components/Secret";
 import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor } from "@/components/ui";
 import { useAction, useEvents, useSend, useWallet } from "@/lib/hooks";
 import { A, deskAbi, merchantsFrom, useRefreshAll } from "@/lib/till";
-import { LADDER, MAX_WINDOW, PROOF_MAX_PER_EPOCH, PROOF_TTL, PROOF_WINDOW, question, useVerifierProofs, type ProofRow } from "@/lib/proofs";
+import { LADDER, MAX_WINDOW, PROOF_MAX_PER_EPOCH, PROOF_TTL, PROOF_WINDOW, question, useQuota, useVerifierProofs, type ProofRow } from "@/lib/proofs";
 import { errorText, shortAddr } from "@/lib/format";
 import { decodeEventLog } from "viem";
 
@@ -24,6 +24,21 @@ function Verify() {
   const [till, setTill] = useState("");
   const [window, setWindow] = useState(7);
   const [rung, setRung] = useState(2);
+
+  const early = events.data ? merchantsFrom(events.data) : [];
+  const chosenEarly = till === "" ? early[early.length - 1]?.id : BigInt(till);
+  const quota = useQuota(chosenEarly, w.address);
+  const openMine = (proofs.data ?? []).some((p) => chosenEarly !== undefined && p.merchantId === chosenEarly && p.state === "Pending");
+  const when = (t: number) => new Date(t * 1000).toLocaleString();
+  const block = quota.data?.closed
+    ? "This till has closed its inbox to new requests for now."
+    : openMine
+      ? "You already have an open request on this till. Wait for the merchant to answer it."
+      : quota.data?.verifierBlocked
+        ? `This till answered you recently. You can ask again after ${when(quota.data.verifierAt)}.`
+        : quota.data?.merchantBlocked
+          ? `This till has given its answers for now. It can answer again after ${when(quota.data.merchantAt)}.`
+          : null;
 
   if (events.isLoading || proofs.isLoading) return <Loading label="Finding tills…" />;
   if (events.isError) return <ErrorNote text="Could not read the chain right now. Check your connection and reload the page." />;
@@ -74,10 +89,15 @@ function Verify() {
                 <b>{question({ window, rung })}</b>
               </p>
               <ErrorNote text={act.error} />
+              {block && (
+                <div className="callout warn" role="status">
+                  <p>{block}</p>
+                </div>
+              )}
               <button
                 className="btn seal"
                 type="button"
-                disabled={act.pending || chosen === undefined}
+                disabled={act.pending || chosen === undefined || !!block}
                 onClick={() =>
                   act.run(async () => {
                     const { receipt } = await send({ address: A.desk, abi: deskAbi, functionName: "request", args: [chosen!, window, rung] });

@@ -58,6 +58,7 @@ function useStillCurrent(step: TourStep) {
     queryKey: ["tour-current", step.handle],
     staleTime: 60_000,
     retry: 1,
+    enabled: step.read.fn !== "__event",
     queryFn: async (): Promise<"current" | "changed"> => {
       if (step.read.fn === "__event") {
         const r = await pc.getTransactionReceipt({ hash: step.tx });
@@ -72,6 +73,11 @@ function useStillCurrent(step: TourStep) {
   });
 }
 
+/** The real refusal, with the two long hex values left out so it reads on a phone. */
+function refusalText(r: string) {
+  return r.replace(/0x[0-9a-fA-F]{40,}/g, (m) => `${m.slice(0, 8)}…${m.slice(-4)}`);
+}
+
 function SeatCard({ who, subtitle, handle, seat, kind, revealed, hiddenText }: { who: string; subtitle: string; handle: Hex; seat?: Seat; kind: "usdc" | "bool"; revealed: boolean; hiddenText: string }) {
   const can = !!seat && seat.value !== null;
   return (
@@ -81,7 +87,7 @@ function SeatCard({ who, subtitle, handle, seat, kind, revealed, hiddenText }: {
       <div className="value" aria-live="polite">
         {!revealed ? <Cipher handle={handle} /> : can ? <PrintOut text={formatClear(BigInt(seat!.value!), kind)} /> : <span>{hiddenText}</span>}
       </div>
-      {revealed && !can && seat?.refused && <p className="small muted" style={{ margin: 0 }}>Key service: {seat.refused}</p>}
+      {revealed && !can && seat?.refused && <p className="small muted" style={{ margin: 0 }}>The key service answered: {refusalText(seat.refused)}</p>}
     </div>
   );
 }
@@ -115,7 +121,7 @@ function StepView({ f, total, onPrev, onNext }: { f: Flat; total: number; onPrev
           </a>
         </div>
         <p className="small muted" style={{ margin: 0 }}>
-          {live.isLoading ? "Checking the chain…" : live.data === "current" ? <><Pill tone="ok">live</Pill> This is the value the chain holds for this till right now.</> : live.isError ? "Could not reach the chain to double-check." : <><Pill tone="warn">older</Pill> A later payment has replaced this value. What you see is what it was when recorded.</>}
+          {step.read.fn === "__event" ? "This value was written by the payment on BscScan above, not read from the chain now." : live.isLoading ? "Checking the chain…" : live.data === "current" ? <><Pill tone="ok">live</Pill> This is the value the chain holds for this till right now.</> : live.isError ? "Could not reach the chain to double-check." : <><Pill tone="warn">older</Pill> A later payment has replaced this value. What you see is what it was when recorded.</>}
         </p>
         <div className="spread">
           <button className="btn ghost small" type="button" onClick={onPrev} disabled={f.n === 0}>
