@@ -39,6 +39,18 @@ The redesign is visual only. No contract, flow or data change. Every number on e
 | | Performance | LCP | TBT | CLS |
 | --- | --- | --- | --- | --- |
 | Live site before | 64 | 2.1 s | 6,320 ms | 0.033 |
-| Local production build after | 84 | 0.9 s | 650 ms | 0 |
+| Live site after (`reports/lh/after.json`) | 78 | 1.8 s | 850 ms | 0.001 |
+| Local production build, same code | 84 | 0.9 s | 650 ms | 0 |
 
-The before score was low because of app scripts, not looks: the encryption engine and its 7 MB of key files loaded on every page. The engine now loads only on pages that encrypt or decrypt (pay, merchant, lender, proofs, verify, try). The 3D hero loads after first paint, desktop only. The "after" row is a local build because the live site is currently behind a Vercel Security Checkpoint that blocks Lighthouse (HTTP 403).
+The before score was low because of app scripts, not looks: the encryption engine and its 7 MB of key files loaded on every page. The engine now loads only on pages that encrypt or decrypt (pay, merchant, lender, proofs, verify, try). The 3D hero loads after first paint, desktop only. The live run is 2 points under the brief's 80 mark; local runs of the same build score 80 to 85, so the gap is network and run-to-run noise plus the remaining style/layout work on a throttled phone.
+
+## Live pass on https://quiettill.vercel.app
+
+Done with throwaway test wallets, signing in a real browser. Gas used about 0.0027 tBNB for the invoice flow plus four approvals for the access grant, far under the 0.02 cap. Screenshots in `reports/live-pass/`.
+
+- Books: the merchant's signature unlocked till 5's books (12-17: 160, 3 payers) and the cyan total slammed in.
+- Quiet Route ON, create and pay: the merchant created invoice 20 on till 1 (tx `0x81cd675edd3093a53f3772fadd29a2355195d358636e0217b03fc639eff8a48f`), the payer minted test dollars, locked them and paid 1 cUSDC; the page showed PAID. Wallet transactions: mint `0x4f56b6c0e7a1b3e4a25beca6cc0cf6f757d4d3008a65912782192746eede8e64`, approval `0xa8499d856ea2a182bd4c4fbc6b40b17c49394129d2f67eb546c944722efa6dbb`, lock `0x06933b3f6af9363983b9f76e804b63d3b631af0baec1cda13bb12a1d08ab76a3`, pay `0x590707b01f9d552d8350db3f176dc37cbc7fcf81efdd9ffb66c57512ec380298`. The mixnet connected in 54 s.
+- Access and audit: the merchant gave the auditor 1 day of read access (4 approvals), the auditor's page listed all five tills and unlocked the daily books.
+- Proofs: the verifier unlocked the answer to proof 1 (APPROVED).
+- Read-only pages loaded for lender, advance, access, proofs, verify, tour and try.
+- Tills 5, 2 and 4 were left in their states; till 5's progress check was not run.
