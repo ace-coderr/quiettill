@@ -33,12 +33,13 @@ Prefer to look first? The [tour](https://quiettill.vercel.app/tour) needs no wal
 
 ## Tests
 
-Run `forge test` for the contracts (**216 tests**, including fuzz tests, a red-team suite and a legacy-contract regression) and `cd mcp && npm test` for the MCP safety tests (3). The Zama test tools run the real encrypted operations locally and measure the HCU costs shown below. `npm run phase1` and `scripts/phase3.ts` run the same flows against the live testnet through the real relayer and key service.
+Run `forge test` for the contracts (**216 tests**, including fuzz tests, a red-team suite and a legacy-contract regression) `cd mcp && npm test` for the MCP safety and routing tests (5) and `npm run test:route` for the Quiet Route unit tests (11: on, off, failure asks the user, retries stay on the mixnet, the single documented exception, bring-up). The Zama test tools run the real encrypted operations locally and measure the HCU costs shown below. `npm run phase1` and `scripts/phase3.ts` run the same flows against the live testnet through the real relayer and key service.
 
 ```powershell
 npm install
 forge test
 cd mcp; npm install; npm test
+cd ..; npm run test:route
 ```
 
 ## How it works
@@ -182,6 +183,7 @@ Confidential does not mean invisible. With this design an observer, the lender, 
 * **One bit per checkpoint** (behind / not behind, repaid / not repaid), by design.
 * **The lender learns approximate revenue over the loan term.** The lender can read each settled amount, which is `holdbackBps` of the gross revenue collected during that settlement window (summed over all merchants with an advance, so with a single borrower it is exact up to rounding). Together with the public checkpoint flags this gives the lender a good estimate of the merchant's average revenue while the advance is open. It cannot read debt, limit, per-merchant escrow, invoices or revenue buckets.
 * **A coarse revenue bucket, by design.** Each approved ProofDesk answer tells one verifier whether revenue clears one rung of a public ladder. Over days and rungs a verifier can place revenue between two rungs, never closer, and only with the merchant's approval each time.
+* **Your network address.** Without Quiet Route, the RPC provider and the Zama relayer see your IP address next to your wallet address. With Quiet Route on, the app's reads, unlocks and encryption and all traffic of the MCP server go through the Nym mixnet, so they see a mixnet exit. Not covered: the transaction your browser wallet broadcasts through its own RPC, the public Zama key files (a plain GET with nothing about you in it), and the page itself. See [Quiet Route (Nym)](#quiet-route-nym).
 * **Gas usage** of a transaction hints at which branch ran only weakly, because every branch executes the same homomorphic operations (everything runs through `select`).
 
 ### Every channel we checked
@@ -197,8 +199,54 @@ Confidential does not mean invisible. With this design an observer, the lender, 
 | Handle reuse | The same operation on the same inputs gives the same handle. Zero totals share one empty handle, so an empty day looks the same everywhere. Each approved proof gets a masked, unique handle, so two answers cannot be compared. | Tested for ProofDesk and the multi-merchant case. |
 | Approve, decline, ignore | The merchant's choice on a request is public. Declining only when the answer is no leaks the answer. | Documented. Advice on this page and in the app. |
 | Gas | Gas hints only weakly at the branch because every branch runs the same locked operations. | Documented. |
-| Network address | Your wallet's RPC provider and the Zama relayer see your IP address next to your wallet address. | Addressed for routed flows by Quiet Route, see below. Your wallet still sends its own transaction. |
+| Network address | Your wallet's RPC provider and the Zama relayer see your IP address next to your wallet address. | Addressed for routed flows by Quiet Route (see the Quiet Route section). Your wallet still sends its own transaction. |
 <!-- inference:end -->
+
+## Quiet Route (Nym)
+
+On a public chain, the servers you talk to see your internet address next to your wallet address: the RPC provider that answers every read, and the Zama relayer that helps you lock and unlock numbers. **Quiet Route** sends that traffic through the [Nym mixnet](https://nym.com/docs/developers/mix-fetch), so those servers see a mixnet exit and not you. It is a switch in the top bar of every page of the app (status chip: off, connecting, routed, not connected; median latency; a plain explainer; the choice is remembered in the browser), and an environment variable for the MCP server.
+
+**What is routed.** With Quiet Route on, the app's reads of the chain (contract reads, event logs, receipts), the history indexer, the unlock round trip with the relayer (keys, signed permit, user decrypt) and the encryption round trip (input proof) go through the mixnet. Every viem transport takes `fetchFn` from one switch, and the app also diverts the page's own `fetch`, which the Zama SDK uses for the relayer. Encryption runs on the page's main thread while the switch is on, because a worker has its own network stack that the page cannot reach. The MCP server does the same for **all** its traffic (`QUIET_ROUTE=1`): RPC reads, `eth_sendRawTransaction`, and the relayer.
+
+**What is not, and why** (every one is also on the privacy page and in the report):
+
+| Flow | Route | Why |
+|---|---|---|
+| Your browser wallet's broadcast of a transaction | clearnet | Your wallet (MetaMask or another) sends it with its own connection, which no web page can change. The app says so next to every action while Quiet Route is on. Choose a private RPC in your wallet if it matters to you. |
+| Public Zama key files (`zama-*.s3.*.amazonaws.com`, a plain GET) | clearnet | Two static files, the same for everybody (33 KB and 4.5 MB). The request has no address, wallet or amount in it. The mixnet could not carry the 4.5 MB inside a request time limit (measured: not finished after 150 s). Counted separately. |
+| The page and its scripts (`quiettill.vercel.app`) | clearnet | The page has to load before it can route anything. |
+| Mixnet topology (`validator.nymtech.net`) and the entry gateway (wss, port 9001) | clearnet | This is the tunnel itself. The gateway sees your address, not where your requests go. |
+
+**It never falls back silently.** If the mixnet cannot be reached, nothing is sent: the chip turns to "Not connected" and a panel offers **Try again** or **Turn it off and continue directly**, with a sentence saying what going direct reveals. A routed request that fails is tried again through the mixnet and, failing that, refused with a plain message. It is never retried over the clearnet. (`app/src/lib/route-core.ts` holds this logic with no browser or Nym code in it; the unit tests in `app/test/route-core.test.ts` cover on, off, failure, retry and the single exception.)
+
+**Detecting an accidental bypass.**
+1. In the browser a page policy (`Content-Security-Policy: connect-src 'self' wss: https://validator.nymtech.net <the key host>`, set only while Quiet Route is on) makes the browser itself refuse any direct request to an RPC or relayer host. A request that goes around the route fails instead of leaking. A guard also counts requests it cannot divert (XHR).
+2. In Node (the MCP server and the report script) every new TCP connection is observed on the `net.client.socket` diagnostics channel. Anything after the tunnel is up that is not the tunnel's own host is reported as a bypass. Limits: it sees new connections only (not reused sockets, UDP or other threads), and it detects, it cannot stop.
+3. `scripts/quiet-route-audit.mjs` opens the app in a real browser with Quiet Route on and off and lists every host the browser contacted (page, workers, websockets): `reports/quiet-route-audit.md`.
+
+**The routing report** (`npm run quiet-route:report`) runs three real flows against BNB Smart Chain testnet, each directly and through the mixnet: reading the books with `getLogs`, unlocking a ProofDesk answer through the relayer, and the MCP server creating a pay link and broadcasting the transaction. It records the address an echo service saw through each route (our own address is masked), p50 and p95 latency, success rate, and routed against not routed calls. Output: `reports/quiet-route.md` and `reports/quiet-route.json`. The latest numbers are on the [privacy page](https://quiettill.vercel.app/trust#quiet-route) and below.
+
+<!-- route:start -->
+Latest run (2026-12-18, Node 24.20.0, tunnel setup 26.0 s, bypass check **PASS**, detector self-test: a deliberate direct request while the tunnel was up was detected). Our own address is masked (first two parts only); mixnet exit addresses belong to Nym and are shown in full.
+
+| Flow | Address the echo service saw (mixnet / direct) | Mixnet p50 / p95 | Direct p50 / p95 | Success (mixnet / direct) | Requests routed / key GETs direct / bypassed |
+|---|---|---|---|---|---|
+| Read the books and the logs | 185.246.188.218 / 102.90.x.x | 6.0 s / 16.9 s | 0.9 s / 2.9 s | 5/5 / 4/5 | 20 / 0 / 0 |
+| Unlock a ProofDesk answer through the relayer | 185.246.188.218 / 102.90.x.x | 3.1 s / 24.4 s | 0.7 s / 0.7 s | 3/3 / 3/3 | 16 / 0 / 0 |
+| MCP: create a pay link and broadcast it | 132.243.172.123 / 102.90.x.x | 25.2 s / 86.5 s | 9.2 s / 17.3 s | 3/3 / 3/3 | 61 / 2 / 0 |
+
+Reports: [`reports/quiet-route.md`](reports/quiet-route.md), [`reports/quiet-route.json`](reports/quiet-route.json), [`reports/quiet-route-audit.md`](reports/quiet-route-audit.md).
+<!-- route:end -->
+
+**Use it with the MCP server**
+
+```json
+{ "mcpServers": { "quiettill": { "command": "node", "args": ["mcp/dist/index.js"], "env": { "QUIET_ROUTE": "1", "QUIETTILL_PRIVATE_KEY": "0x..." } } } }
+```
+
+It starts the tunnel when the server starts and refuses every call until it is up (needs Node 22.17+ or 24.2+ and an https RPC address). The tool `quiet_route_status` reports hosts and counts (never keys or amounts) and, with `echo: true`, the address a public echo service sees for this server. `npm run quiet:check` in `mcp/` is the live check: it reads a till and decrypts through the relayer and fails if anything went direct.
+
+**Honest costs.** The mixnet is slow: the first connection takes 10 to 60 seconds, a request takes seconds, and about one connection in a few picks an exit that does not carry traffic (the app then shows "Not connected" and Try again reloads the page, which picks another route). That is the price of an address that cannot be traced.
 
 ## Red-team results
 

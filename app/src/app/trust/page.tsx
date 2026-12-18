@@ -1,5 +1,6 @@
 import { PageFor } from "@/components/ui";
-import { ACL_COLUMNS, ACL_NOTES, ACL_ROWS, ADMIN, FINDINGS, HCU, INFERENCE, LEAKS, LIMITS, MAINNET, PROOF_RULES, RUNBOOK, type Cell } from "@/lib/trust-data";
+import { ACL_COLUMNS, ACL_NOTES, ACL_ROWS, ADMIN, FINDINGS, HCU, INFERENCE, LEAKS, LIMITS, MAINNET, PROOF_RULES, ROUTE_FLOWS, RUNBOOK, type Cell } from "@/lib/trust-data";
+import routeReport from "@/lib/route-report.json";
 import { deployments as D } from "@/lib/deployments";
 import { addrUrl } from "@/lib/format";
 import { SOURCIFY } from "@/lib/chain";
@@ -24,6 +25,97 @@ const CONTRACTS: [string, string, string][] = [
   ["cUSDCMock (token)", D.token, "The locked dollar everything is paid in"],
   ["USDCMock (test dollars)", D.usdc, "Public test token, free to mint"],
 ];
+
+const sec = (ms: number | null) => (ms === null ? "n/a" : `${(ms / 1000).toFixed(1)} s`);
+
+function QuietRouteSection() {
+  return (
+    <section className="stack" id="quiet-route" style={{ marginTop: 44 }}>
+      <h2>Quiet Route: hiding your network address</h2>
+      <p className="lede">
+        On a public chain the servers you talk to see your internet address next to your wallet address. Quiet Route sends the web app&apos;s reads and unlocks, and everything the MCP server does, through the Nym mixnet, so those servers see a mixnet exit instead of you. It is a switch in the top bar and it is off until you turn it on.
+      </p>
+      <div className="receipt-wrap">
+        <div className="receipt">
+          <div className="tablewrap">
+            <table className="t">
+              <thead>
+                <tr>
+                  <th>Flow</th>
+                  <th>Goes to</th>
+                  <th>Route</th>
+                  <th>Why, if not the mixnet</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ROUTE_FLOWS.map((f) => (
+                  <tr key={f.flow}>
+                    <td>{f.flow}</td>
+                    <td className="small">{f.to}</td>
+                    <td>{f.route === "mixnet" ? <span className="yes">mixnet</span> : <span className="no">clearnet</span>}</td>
+                    <td className="small">{f.why}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <h3>Measured on BNB Smart Chain testnet</h3>
+      <p className="small muted">
+        Run on {routeReport.generatedAt.slice(0, 10)}; tunnel setup took {sec(routeReport.tunnelSetupMs)}. Bypass check: <b>{routeReport.bypassCheck}</b>. {routeReport.ipMasking}
+      </p>
+      <div className="receipt-wrap">
+        <div className="receipt">
+          <div className="tablewrap">
+            <table className="t">
+              <thead>
+                <tr>
+                  <th>Flow</th>
+                  <th>Address the echo service saw (mixnet / direct)</th>
+                  <th>Mixnet p50 / p95</th>
+                  <th>Direct p50 / p95</th>
+                  <th>Success (mixnet / direct)</th>
+                  <th>Requests routed / key GETs direct / bypassed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {routeReport.flows.map((f) => (
+                  <tr key={f.key}>
+                    <td>{f.title}</td>
+                    <td className="small">
+                      {f.mixnet.endpointSawIp} / {f.direct.endpointSawIp}
+                    </td>
+                    <td>
+                      {sec(f.mixnet.p50Ms)} / {sec(f.mixnet.p95Ms)}
+                    </td>
+                    <td>
+                      {sec(f.direct.p50Ms)} / {sec(f.direct.p95Ms)}
+                    </td>
+                    <td>
+                      {f.mixnet.ok}/{f.mixnet.runs} / {f.direct.ok}/{f.direct.runs}
+                    </td>
+                    <td>
+                      {f.mixnet.routed} / {f.mixnet.exception} / {f.mixnet.bypass}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <ul className="small muted">
+        <li>It is slower: a few seconds per request and 10 to 60 seconds to connect the first time. Latency is the price of not being traceable.</li>
+        <li>If the mixnet cannot be reached, nothing is sent. The page asks you to try again or to turn Quiet Route off. It never quietly goes direct.</li>
+        <li>The check that catches a bypass: the browser blocks every other host while Quiet Route is on (a page policy), a guard counts any request it cannot divert, and the report and the MCP server watch every new network connection of the process.</li>
+        <li>
+          The full report is in the repository: <code>reports/quiet-route.md</code>, <code>reports/quiet-route.json</code> and <code>reports/quiet-route-audit.md</code>. Run it again with <code>npm run quiet-route:report</code>.
+        </li>
+      </ul>
+    </section>
+  );
+}
 
 export default function TrustPage() {
   return (
@@ -71,6 +163,8 @@ export default function TrustPage() {
           ))}
         </ul>
       </section>
+
+      <QuietRouteSection />
 
       <section className="stack" style={{ marginTop: 44 }}>
         <h2>ProofDesk: the rules that stop guessing</h2>

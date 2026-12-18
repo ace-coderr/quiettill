@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/route-boot";
 import { useState, type ReactNode } from "react";
 import { WagmiProvider, createConfig, http, fallback } from "wagmi";
 import { injected } from "wagmi/connectors";
@@ -10,6 +11,7 @@ import { web } from "@zama-fhe/sdk/web";
 import { bscTestnet as zamaBscTestnet, type FheChain } from "@zama-fhe/sdk/chains";
 import { memoryStorage } from "@zama-fhe/sdk";
 import { bscTestnet, RPC_FALLBACK, RPC_PRIMARY } from "@/lib/chain";
+import { readPref, routedFetch } from "@/lib/route";
 import { RevealProvider } from "@/lib/reveal";
 import { HowDrawerProvider } from "@/components/HowDrawer";
 import { Warmup } from "@/components/Warmup";
@@ -17,7 +19,8 @@ import { Warmup } from "@/components/Warmup";
 const wagmiConfig = createConfig({
   chains: [bscTestnet],
   connectors: [injected()],
-  transports: { [bscTestnet.id]: fallback([http(RPC_PRIMARY), http(RPC_FALLBACK)]) },
+  // Every read goes through routedFetch: direct when Quiet Route is off, through the mixnet (never directly) when it is on.
+  transports: { [bscTestnet.id]: fallback([http(RPC_PRIMARY, { fetchFn: routedFetch, timeout: 100_000, retryCount: 1 }), http(RPC_FALLBACK, { fetchFn: routedFetch, timeout: 100_000, retryCount: 1 })]) },
   ssr: true,
 });
 
@@ -27,7 +30,8 @@ const zamaConfig = createZamaConfig({
   chains: [fheChain],
   wagmiConfig,
   storage: memoryStorage, // permits live in memory only: closing the tab forgets them
-  relayers: { [fheChain.id]: web() },
+  // With Quiet Route on, encryption runs on the page's main thread: a worker has its own network stack that the route cannot reach.
+  relayers: { [fheChain.id]: web({ offloadEncrypt: readPref() ? false : "auto" }) },
 });
 
 export function Providers({ children }: { children: ReactNode }) {

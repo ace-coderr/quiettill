@@ -1,0 +1,71 @@
+{
+  "generatedAt": "2026-12-18T14:25:24.590Z",
+  "tunnelSetupMs": 26022,
+  "bypassCheck": "PASS",
+  "ipMasking": "Our own address is masked (first two parts only). Mixnet exit addresses belong to Nym and are shown in full.",
+  "flows": [
+    {
+      "key": "books",
+      "title": "Read the books and the logs",
+      "mixnet": {
+        "p50Ms": 5995,
+        "p95Ms": 16901,
+        "ok": 5,
+        "runs": 5,
+        "endpointSawIp": "185.246.188.218",
+        "routed": 20,
+        "exception": 0,
+        "bypass": 0
+      },
+      "direct": {
+        "p50Ms": 888,
+        "p95Ms": 2928,
+        "ok": 4,
+        "runs": 5,
+        "endpointSawIp": "102.90.x.x"
+      }
+    },
+    {
+      "key": "decrypt",
+      "title": "Unlock a ProofDesk answer through the relayer",
+      "mixnet": {
+        "p50Ms": 3128,
+        "p95Ms": 24439,
+        "ok": 3,
+        "runs": 3,
+        "endpointSawIp": "185.246.188.218",
+        "routed": 16,
+        "exception": 0,
+        "bypass": 0
+      },
+      "direct": {
+        "p50Ms": 679,
+        "p95Ms": 738,
+        "ok": 3,
+        "runs": 3,
+        "endpointSawIp": "102.90.x.x"
+      }
+    },
+    {
+      "key": "mcp",
+      "title": "MCP server: create a pay link and broadcast it",
+      "mixnet": {
+        "p50Ms": 25193,
+        "p95Ms": 86540,
+        "ok": 3,
+        "runs": 3,
+        "endpointSawIp": "132.243.172.123",
+        "routed": 61,
+        "exception": 2,
+        "bypass": 0
+      },
+      "direct": {
+        "p50Ms": 9218,
+        "p95Ms": 17311,
+        "ok": 3,
+        "runs": 3,
+        "endpointSawIp": "102.90.x.x"
+      }
+    }
+  ]
+}

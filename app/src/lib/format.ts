@@ -62,7 +62,12 @@ const REVERTS: Record<string, string> = {
 };
 
 /** Plain-English text for anything that can go wrong. Never includes amounts. */
+function isRouteError(e: unknown): boolean {
+  return typeof e === "object" && e !== null && ((e as { name?: string }).name === "RouteError" || isRouteError((e as { cause?: unknown }).cause));
+}
+
 export function errorText(e: unknown): string {
+  if (isRouteError(e)) return "Quiet Route is on and the mixnet did not answer, so nothing was sent. Open Quiet Route in the top bar to try again, or turn it off to continue directly.";
   const err = e as { shortMessage?: string; message?: string; name?: string; cause?: { shortMessage?: string; message?: string }; walk?: (f: (x: unknown) => boolean) => unknown };
   const m = err?.shortMessage ?? err?.cause?.shortMessage ?? err?.message ?? String(e);
   if (/user rejected|user denied|denied|rejected|ACTION_REJECTED|code.?4001|cancell?ed/i.test(m)) return "You cancelled the request in your wallet. Nothing was sent.";

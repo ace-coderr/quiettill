@@ -1,0 +1,188 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { RPC_PRIMARY } from "./chain";
+import { RouteError, bringUp, createRouter, median, type Fetch, type HostCounts, type RouteStatus } from "./route-core";
+
+export { RouteError };
+export type { RouteStatus };
+
+const PREF_KEY = "qt:route";
+const COOKIE = "qt_route";
+
+/** Remembered per browser. A blocked or full storage just means the choice is not remembered. */
+export function readPref(): boolean {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(PREF_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writePref(on: boolean) {
+  try {
+    window.localStorage.setItem(PREF_KEY, on ? "1" : "0");
+  } catch {
+    /* not remembered */
+  }
+  // The cookie lets the server add a policy that blocks every direct path to the routed hosts on the next page load.
+  try {
+    document.cookie = on ? `${COOKIE}=1; path=/; max-age=31536000; SameSite=Lax` : `${COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+  } catch {
+    /* cookies blocked: the page still routes, only the extra policy is missing */
+  }
+}
+
+interface Snapshot {
+  on: boolean;
+  status: RouteStatus;
+  error: string | null;
+  setupMs: number | null;
+  latencyMs: number | undefined;
+  samples: number;
+  hosts: Record<string, HostCounts>;
+  version: number;
+}
+
+let on = false;
+let status: RouteStatus = "off";
+let error: string | null = null;
+let setupMs: number | null = null;
+let version = 0;
+let snap: Snapshot | undefined;
+const listeners = new Set<() => void>();
+
+function emit() {
+  version += 1;
+  snap = undefined;
+  listeners.forEach((l) => l());
+}
+
+function snapshot(): Snapshot {
+  return (snap ??= {
+    on,
+    status,
+    error,
+    setupMs,
+    latencyMs: median(router.ledger.latencies.slice(-10)),
+    samples: router.ledger.latencies.length,
+    hosts: router.ledger.hosts,
+    version,
+  });
+}
+
+const SERVER_SNAPSHOT: Snapshot = { on: false, status: "off", error: null, setupMs: null, latencyMs: undefined, samples: 0, hosts: {}, version: 0 };
+
+/** A tiny JSON-RPC read through the tunnel: proves it carries traffic, not just that it is connected. */
+async function probe(mix: Fetch) {
+  const r = await mix(RPC_PRIMARY, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] }), signal: AbortSignal.timeout(60_000) });
+  if (!r.ok) throw new Error(`probe answered ${r.status}`);
+}
+
+let tunnel: Promise<Fetch> | undefined;
+
+/** One bring-up per page, shared by every caller. A failed bring-up is forgotten so Retry can try again. */
+function ensureTunnel(): Promise<Fetch> {
+  tunnel ??= (async () => {
+    status = "connecting";
+    error = null;
+    emit();
+    const t0 = performance.now();
+    try {
+      const m = await import("@nymproject/mix-fetch");
+      await bringUp({
+        setup: () => m.setupMixTunnel(),
+        setupAttempts: 1, // the tunnel can only be set up once per page or process; another try means a new page or process
+        probe: () => probe(m.mixFetch as unknown as Fetch),
+        log: (x) => console.info("quiet route:", x),
+      });
+      setupMs = Math.round(performance.now() - t0);
+      status = "routed";
+      emit();
+      return m.mixFetch as unknown as Fetch;
+    } catch (e) {
+      status = "failed";
+      error = e instanceof Error ? e.message : String(e);
+      tunnel = undefined;
+      emit();
+      throw e;
+    }
+  })();
+  return tunnel;
+}
+
+const nativeFetch: Fetch = typeof window === "undefined" ? (...a) => fetch(...a) : window.fetch.bind(window);
+
+const router = createRouter({
+  isOn: () => on,
+  nativeFetch: (...a) => nativeFetch(...a),
+  getMix: ensureTunnel,
+  origin: typeof window === "undefined" ? undefined : window.location.origin,
+  onChange: () => {
+    // Counters change on every request; the chip refreshes at most a few times a second.
+    if (!pending) {
+      pending = true;
+      setTimeout(() => {
+        pending = false;
+        emit();
+      }, 400);
+    }
+  },
+});
+let pending = false;
+
+/** Use as `fetchFn` for every viem transport. It reads the Quiet Route choice on each call. */
+export const routedFetch: Fetch = router.routedFetch;
+
+let installed = false;
+
+/**
+ * Starts at page load, before any other code makes a request. It reads the saved choice, and when Quiet Route is on it
+ * (1) brings the tunnel up in the background, (2) diverts every cross-origin fetch of the page, including those made by
+ * libraries we use, through the mixnet, and (3) logs any request it cannot divert. It does this even when the choice is
+ * off, so "off" and "never ran" never look the same: the ledger always counts.
+ */
+export function installQuietRoute() {
+  if (installed || typeof window === "undefined") return;
+  installed = true;
+  on = readPref();
+  status = on ? "connecting" : "off";
+  window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => router.routedFetch(input as never, init)) as typeof window.fetch;
+  const open = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: unknown[]) {
+    if (router.noteLeak(String(url))) console.error("quiet route: a request could not be diverted and went out directly:", String(url));
+    return (open as (...a: unknown[]) => void).call(this, method, url, ...rest);
+  } as typeof XMLHttpRequest.prototype.open;
+  // Read-only counters (hosts and timings, never a request body), so the audit script can check what went where.
+  Object.defineProperty(window, "__quietRoute", { get: () => ({ on, status, hosts: router.ledger.hosts, latencies: [...router.ledger.latencies] }) });
+  console.info(`quiet route: ${on ? "ON" : "off"}; fails closed; own files and the tunnel bootstrap (${"validator.nymtech.net"}) stay direct`);
+  if (on) void ensureTunnel().catch(() => {});
+  emit();
+}
+
+/** Changing the choice reloads the page: encryption runs on the page's main thread only when routed, and the policy changes. */
+export function setQuietRoute(next: boolean) {
+  writePref(next);
+  window.location.reload();
+}
+
+/** The tunnel can be set up once per page, so trying again means a fresh page: it picks another gateway and exit. */
+export function retryQuietRoute() {
+  window.location.reload();
+}
+
+export function useQuietRoute(): Snapshot {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    snapshot,
+    () => SERVER_SNAPSHOT,
+  );
+}
+
+/** For the report and the audit: what went where since the page opened. */
+export function routeLedger() {
+  return router.ledger;
+}

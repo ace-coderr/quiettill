@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createPublicClient, http, parseAbiItem, type Address, type PublicClient } from "viem";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { RPC_LOGS, RPC_PRIMARY } from "./chain";
+import { routedFetch } from "./route";
 import { deployments as D } from "./deployments";
 import { usePc } from "./hooks";
 
@@ -28,7 +29,7 @@ export const DURATIONS = [
 const delegatedEvent = parseAbiItem(
   "event DelegatedForUserDecryption(address indexed delegator, address indexed delegate, address contractAddress, uint64 delegationCounter, uint64 oldExpirationDate, uint64 newExpirationDate)",
 );
-const archive = createPublicClient({ transport: http(RPC_LOGS) });
+const archive = createPublicClient({ transport: http(RPC_LOGS, { fetchFn: routedFetch, timeout: 100_000, retryCount: 1 }) });
 const recent = createPublicClient({ transport: http(RPC_PRIMARY) });
 
 type DelegLog = { args: { delegator?: Address; delegate?: Address } };

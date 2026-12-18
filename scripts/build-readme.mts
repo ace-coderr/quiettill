@@ -143,6 +143,27 @@ section(
 );
 section("mainnet", MAINNET.map((m) => `* **${m.title}.** ${m.body}`).join("\n"));
 
+const qr = JSON.parse(readFileSync("reports/quiet-route.json", "utf8"));
+const secs = (ms?: number) => (ms === undefined ? "n/a" : `${(ms / 1000).toFixed(1)} s`);
+const qf = (k: string, t: string) => {
+  const a = qr.results[`${k}:mixnet`];
+  const b = qr.results[`${k}:direct`];
+  return [t, `${a.endpointSawIp} / ${b.endpointSawIp}`, `${secs(a.p50Ms)} / ${secs(a.p95Ms)}`, `${secs(b.p50Ms)} / ${secs(b.p95Ms)}`, `${a.ok}/${a.runs} / ${b.ok}/${b.runs}`, `${a.requestsRouted} / ${a.requestsException ?? 0} / ${a.requestsNotRouted}`];
+};
+section(
+  "route",
+  [
+    `Latest run (${qr.generatedAt.slice(0, 10)}, Node ${qr.node}, tunnel setup ${secs(qr.tunnelSetupMs)}, bypass check **${qr.bypassCheck.result}**, detector self-test: ${qr.bypassCheck.selfTest}). Our own address is masked (first two parts only); mixnet exit addresses belong to Nym and are shown in full.`,
+    "",
+    md2(
+      [qf("books", "Read the books and the logs"), qf("decrypt", "Unlock a ProofDesk answer through the relayer"), qf("mcp", "MCP: create a pay link and broadcast it")],
+      ["Flow", "Address the echo service saw (mixnet / direct)", "Mixnet p50 / p95", "Direct p50 / p95", "Success (mixnet / direct)", "Requests routed / key GETs direct / bypassed"],
+    ),
+    "",
+    "Reports: [`reports/quiet-route.md`](reports/quiet-route.md), [`reports/quiet-route.json`](reports/quiet-route.json), [`reports/quiet-route-audit.md`](reports/quiet-route-audit.md).",
+  ].join("\n"),
+);
+
 section("mcprun", "```text\n" + mcpRun + "\n```");
 
 writeFileSync("README.md", md);

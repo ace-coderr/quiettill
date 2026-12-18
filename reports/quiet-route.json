@@ -1,0 +1,267 @@
+{
+  "generatedAt": "2026-12-18T14:25:24.590Z",
+  "startedAt": "2026-12-18T14:19:49.875Z",
+  "node": "24.20.0",
+  "chainId": 97,
+  "mixFetch": "@nymproject/mix-fetch 3.1.2 (Node.js build)",
+  "ipMasking": "The address of the machine that ran this report is masked (first two parts kept). Mixnet exit addresses belong to Nym infrastructure and are shown in full.",
+  "tunnelSetupMs": 26022,
+  "tunnelHosts": [
+    "validator.nymtech.net",
+    "nym-exit.ua28.bhsysmx.st"
+  ],
+  "bypassCheck": {
+    "result": "PASS",
+    "selfTest": "a deliberate direct request while the tunnel was up was detected",
+    "directConnectionsAfterTunnelUp": [],
+    "documentedExceptionConnections": [],
+    "limits": "net.client.socket sees new TCP connections only: not reused sockets, UDP or other threads. It detects, it cannot stop."
+  },
+  "testBnbSpentOnFlow3": "0.00271137",
+  "runs": {
+    "read": 5,
+    "decrypt": 3,
+    "mcp": 3
+  },
+  "flows": [
+    {
+      "key": "books",
+      "title": "Reading the books: contract reads and getLogs",
+      "calls": "6 contract reads (batched), block number, getLogs over 4,000 blocks"
+    },
+    {
+      "key": "decrypt",
+      "title": "Unlocking a ProofDesk answer through the relayer",
+      "calls": "proofOf read, key-pair and permit, relayer user-decrypt round trip"
+    },
+    {
+      "key": "mcp",
+      "title": "MCP server: create_pay_link and broadcast of the transaction",
+      "calls": "RPC reads, encrypt through the relayer, eth_sendRawTransaction, receipt"
+    }
+  ],
+  "results": {
+    "books:mixnet": {
+      "route": "mixnet",
+      "runs": 5,
+      "ok": 5,
+      "successRate": 1,
+      "latenciesMs": [
+        16901,
+        3601,
+        5995,
+        5776,
+        6744
+      ],
+      "p50Ms": 5995,
+      "p95Ms": 16901,
+      "endpointSawIp": "185.246.188.218",
+      "requestsRouted": 20,
+      "requestsNotRouted": 0,
+      "requestsException": 0,
+      "notRoutedHosts": {},
+      "errors": [],
+      "extra": {
+        "last": {
+          "blocksScanned": 4000,
+          "logsFound": 6
+        }
+      }
+    },
+    "decrypt:mixnet": {
+      "route": "mixnet",
+      "runs": 3,
+      "ok": 3,
+      "successRate": 1,
+      "latenciesMs": [
+        24439,
+        3128,
+        1832
+      ],
+      "p50Ms": 3128,
+      "p95Ms": 24439,
+      "endpointSawIp": "185.246.188.218",
+      "requestsRouted": 16,
+      "requestsNotRouted": 0,
+      "requestsException": 0,
+      "notRoutedHosts": {},
+      "errors": [],
+      "extra": {
+        "last": {
+          "answerReadable": true
+        }
+      }
+    },
+    "books:direct": {
+      "route": "direct",
+      "runs": 5,
+      "ok": 4,
+      "successRate": 0.8,
+      "latenciesMs": [
+        2928,
+        983,
+        888,
+        865
+      ],
+      "p50Ms": 888,
+      "p95Ms": 2928,
+      "endpointSawIp": "102.90.x.x",
+      "requestsRouted": 0,
+      "requestsNotRouted": 18,
+      "requestsException": 0,
+      "notRoutedHosts": {
+        "bsc-testnet-rpc.publicnode.com": 12,
+        "bsc-prebsc-dataseed.bnbchain.org": 5,
+        "api.ipify.org": 1
+      },
+      "errors": [
+        "HTTP request failed."
+      ],
+      "extra": {
+        "last": {
+          "blocksScanned": 4000,
+          "logsFound": 9
+        }
+      }
+    },
+    "decrypt:direct": {
+      "route": "direct",
+      "runs": 3,
+      "ok": 3,
+      "successRate": 1,
+      "latenciesMs": [
+        488,
+        679,
+        738
+      ],
+      "p50Ms": 679,
+      "p95Ms": 738,
+      "endpointSawIp": "102.90.x.x",
+      "requestsRouted": 0,
+      "requestsNotRouted": 7,
+      "requestsException": 0,
+      "notRoutedHosts": {
+        "bsc-testnet-rpc.publicnode.com": 6,
+        "api.ipify.org": 1
+      },
+      "errors": [],
+      "extra": {
+        "last": {
+          "answerReadable": true
+        }
+      }
+    },
+    "mcp:mixnet": {
+      "route": "mixnet",
+      "runs": 3,
+      "ok": 3,
+      "successRate": 1,
+      "latenciesMs": [
+        86540,
+        23397,
+        25193
+      ],
+      "p50Ms": 25193,
+      "p95Ms": 86540,
+      "endpointSawIp": "132.243.172.123",
+      "requestsRouted": 61,
+      "requestsNotRouted": 0,
+      "requestsException": 2,
+      "notRoutedHosts": {},
+      "errors": [],
+      "extra": {
+        "firstCallIncludingTunnelMs": 31868,
+        "serverBypassCheck": "PASS: no direct connection after the tunnel was up, other than the documented public key files",
+        "serverBypassConnections": [],
+        "serverExceptionConnections": [
+          "zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com:443",
+          "zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com:443"
+        ],
+        "serverTunnelHosts": [
+          "validator.nymtech.net",
+          "nym-exit-6.openstake.net"
+        ],
+        "serverTunnelSetupMs": 21870,
+        "serverFlows": {
+          "bsc-testnet-rpc.publicnode.com": {
+            "routed": 41,
+            "direct": 0,
+            "exception": 0,
+            "blocked": 0,
+            "leaked": 0
+          },
+          "relayer.testnet.zama.org": {
+            "routed": 7,
+            "direct": 0,
+            "exception": 0,
+            "blocked": 0,
+            "leaked": 0
+          },
+          "zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com": {
+            "routed": 0,
+            "direct": 0,
+            "exception": 2,
+            "blocked": 0,
+            "leaked": 0
+          },
+          "ethereum-sepolia-rpc.publicnode.com": {
+            "routed": 12,
+            "direct": 0,
+            "exception": 0,
+            "blocked": 1,
+            "leaked": 0
+          },
+          "api.ipify.org": {
+            "routed": 1,
+            "direct": 0,
+            "exception": 0,
+            "blocked": 0,
+            "leaked": 0
+          }
+        }
+      }
+    },
+    "mcp:direct": {
+      "route": "direct",
+      "runs": 3,
+      "ok": 3,
+      "successRate": 1,
+      "latenciesMs": [
+        17311,
+        9218,
+        8858
+      ],
+      "p50Ms": 9218,
+      "p95Ms": 17311,
+      "endpointSawIp": "102.90.x.x",
+      "requestsRouted": 0,
+      "requestsNotRouted": 0,
+      "requestsException": 0,
+      "notRoutedHosts": {},
+      "errors": [],
+      "extra": {
+        "firstCallIncludingTunnelMs": 2397,
+        "serverBypassCheck": "not running (Quiet Route is off)",
+        "serverBypassConnections": [],
+        "serverExceptionConnections": [],
+        "serverTunnelHosts": [],
+        "serverFlows": {
+          "bsc-testnet-rpc.publicnode.com": {
+            "routed": 0,
+            "direct": 39,
+            "exception": 0,
+            "blocked": 0,
+            "leaked": 0
+          },
+          "api.ipify.org": {
+            "routed": 0,
+            "direct": 1,
+            "exception": 0,
+            "blocked": 0,
+            "leaked": 0
+          }
+        }
+      }
+    }
+  }
+}

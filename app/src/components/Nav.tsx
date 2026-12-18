@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Mark } from "./Mark";
 import { WalletButton } from "./Wallet";
 import { useHow } from "./HowDrawer";
+import { QuietRoute } from "./QuietRoute";
 
 const MERCHANT = [
   { href: "/merchant", label: "Till", exact: true, note: "Your tills and pay links" },
@@ -76,6 +77,7 @@ export function Nav() {
             </div>
           )}
         </nav>
+        <QuietRoute />
         <button className="btn ghost small" onClick={open} type="button">
           How it works
         </button>

@@ -98,7 +98,7 @@ export const INFERENCE: { channel: string; what: string; status: string }[] = [
   { channel: "Handle reuse", what: "The same operation on the same inputs gives the same handle. Zero totals share one empty handle, so an empty day looks the same everywhere. Each approved proof gets a masked, unique handle, so two answers cannot be compared.", status: "Tested for ProofDesk and the multi-merchant case." },
   { channel: "Approve, decline, ignore", what: "The merchant's choice on a request is public. Declining only when the answer is no leaks the answer.", status: "Documented. Advice on this page and in the app." },
   { channel: "Gas", what: "Gas hints only weakly at the branch because every branch runs the same locked operations.", status: "Documented." },
-  { channel: "Network address", what: "Your wallet's RPC provider and the Zama relayer see your IP address next to your wallet address.", status: "Addressed for routed flows by Quiet Route, see below. Your wallet still sends its own transaction." },
+  { channel: "Network address", what: "Your wallet's RPC provider and the Zama relayer see your IP address next to your wallet address.", status: "Addressed for routed flows by Quiet Route (see the Quiet Route section). Your wallet still sends its own transaction." },
 ];
 
 /** Every power an admin key holds today, and what it cannot do. */
@@ -146,4 +146,17 @@ export const FINDINGS: { id: string; area: string; severity: "medium" | "low" | 
   { id: "RT-K", area: "App", severity: "medium", finding: "A wallet switched during a decryption could show the first wallet's number to the second.", outcome: "Fixed: results are dropped if the wallet changed while they were running." },
   { id: "RT-L", area: "App", severity: "medium", finding: "An open invoice carries its amount in the link, so a tampered link could make a payer overpay.", outcome: "Fixed: the pay page warns that the amount comes from the link and asks to confirm large ones." },
   { id: "RT-M", area: "App", severity: "low", finding: "Rejected signatures and wrong-network errors were shown as raw text.", outcome: "Fixed: plain messages for cancelled, wrong network, disconnected and unreachable." },
+];
+
+/** Quiet Route: every outbound flow, whether it goes through the Nym mixnet, and why anything does not. Mirrors reports/quiet-route.md. */
+export const ROUTE_FLOWS: { flow: string; to: string; route: "mixnet" | "clearnet"; why: string }[] = [
+  { flow: "Contract reads, block number, event logs", to: "BSC testnet RPC (bsc-testnet-rpc.publicnode.com, bsc-prebsc-dataseed.bnbchain.org)", route: "mixnet", why: "" },
+  { flow: "Unlock a value (keys, signed permit, user decrypt)", to: "Zama relayer (relayer.testnet.zama.org)", route: "mixnet", why: "" },
+  { flow: "Encrypt an amount (input proof)", to: "Zama relayer and its host chain RPC", route: "mixnet", why: "The web app runs encryption on the page's own thread while Quiet Route is on, so the route can carry it." },
+  { flow: "Broadcast a transaction from the MCP server", to: "BSC testnet RPC (eth_sendRawTransaction)", route: "mixnet", why: "" },
+  { flow: "Broadcast a transaction from your browser wallet", to: "Your wallet's own RPC", route: "clearnet", why: "Your wallet sends it with its own connection. Quiet Route cannot change that. Pick a private RPC in your wallet if it matters." },
+  { flow: "Public key files of the encryption service", to: "zama-*.s3.eu-west-1.amazonaws.com (plain GET)", route: "clearnet", why: "Two static public files, the same for everybody (33 KB and 4.5 MB), with no address, wallet or amount in the request. The mixnet could not carry the 4.5 MB in a request time limit. Counted separately in every report." },
+  { flow: "The page and its scripts", to: "quiettill.vercel.app", route: "clearnet", why: "The page has to load before it can route anything." },
+  { flow: "Mixnet topology", to: "validator.nymtech.net", route: "clearnet", why: "The tunnel itself: the client needs the topology before it can send a single packet." },
+  { flow: "Entry gateway of the mixnet", to: "wss gateway on port 9001", route: "clearnet", why: "The tunnel itself. The gateway sees your address, not where your requests go." },
 ];

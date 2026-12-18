@@ -3,6 +3,7 @@
 import { createPublicClient, decodeEventLog, http, toHex, type Abi, type Hex, type PublicClient } from "viem";
 import seed from "./events-seed.json";
 import { RPC_LOGS, RPC_PRIMARY } from "./chain";
+import { routedFetch } from "./route";
 import { deployments as D } from "./deployments";
 import { creditAbi, escrowAbi, registryAbi, routerAbi, booksAbi } from "./abi";
 
@@ -70,8 +71,8 @@ function decode(l: RawLog): TillEvent | null {
 }
 
 // The archival endpoint keeps full history (the other public endpoint prunes logs after about nine hours).
-const archive = createPublicClient({ transport: http(RPC_LOGS) });
-const recent = createPublicClient({ transport: http(RPC_PRIMARY) });
+const archive = createPublicClient({ transport: http(RPC_LOGS, { fetchFn: routedFetch, timeout: 100_000, retryCount: 1 }) });
+const recent = createPublicClient({ transport: http(RPC_PRIMARY, { fetchFn: routedFetch, timeout: 100_000, retryCount: 1 }) });
 
 async function fetchRange(client: PublicClient, from: bigint, to: bigint, sizes: bigint[]): Promise<RawLog[]> {
   try {

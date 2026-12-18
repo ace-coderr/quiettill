@@ -12,6 +12,13 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // With Quiet Route on (a cookie the page sets), the browser itself refuses every direct connection except the page's own
+        // files, the mixnet's topology service and its gateways (wss). A request that goes around the route fails instead of leaking.
+        source: "/(.*)",
+        has: [{ type: "cookie", key: "qt_route", value: "1" }],
+        headers: [{ key: "Content-Security-Policy", value: "connect-src 'self' data: blob: wss: https://validator.nymtech.net https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com; worker-src 'self' blob:" }],
+      },
+      {
         source: "/(.*)",
         headers: [
           // Lets the FHE WASM use SharedArrayBuffer worker threads (faster encryption).

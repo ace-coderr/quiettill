@@ -1340,3 +1340,111 @@ table.t.acl th:first-child {
     gap: 4px;
   }
 }
+
+/* -------------------------------------------------------------- quiet route */
+.qroute {
+  position: relative;
+}
+.qroute-ph {
+  display: inline-block;
+  width: 120px;
+  height: 34px;
+}
+.qroute-chip {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--ink-3);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.qroute-chip {
+  white-space: nowrap;
+}
+.qroute-chip .qshort {
+  display: inline;
+}
+.qroute-chip .qlong {
+  display: none;
+}
+@media (min-width: 1260px) {
+  .qroute-chip .qshort {
+    display: none;
+  }
+  .qroute-chip .qlong {
+    display: inline;
+  }
+}
+.qroute-chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+.qroute-chip.routed i {
+  background: var(--ok);
+}
+.qroute-chip.connecting i {
+  background: var(--warn);
+  animation: qrpulse 1.2s ease-in-out infinite;
+}
+.qroute-chip.failed i {
+  background: var(--bad);
+}
+.qroute-chip small {
+  color: var(--ink-3);
+}
+.qroute-panel {
+  position: absolute;
+  right: 0;
+  top: 42px;
+  z-index: 60;
+  width: min(360px, calc(100vw - 24px));
+  background: #fff;
+  border: 1px solid var(--ink-3);
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 14px;
+}
+.qroute-switch {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-weight: 600;
+}
+.qroute-switch input {
+  margin-top: 4px;
+}
+@keyframes qrpulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qroute-chip.connecting i {
+    animation: none;
+  }
+}
+@media (max-width: 760px) {
+  .qroute-chip .qshort,
+  .qroute-chip .qlong {
+    display: none;
+  }
+  .qroute-chip {
+    padding: 4px 8px;
+  }
+  .qroute-panel {
+    position: fixed;
+    right: 12px;
+    left: 12px;
+    top: 64px;
+    width: auto;
+  }
+}

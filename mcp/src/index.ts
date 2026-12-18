@@ -13,6 +13,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { QUIET, RouteUnavailable, routeReady, routeReport, routedFetch, stopRoute } from "./route.js";
 import { createPublicClient, createWalletClient, formatUnits, getAddress, http, parseAbi, parseUnits, zeroAddress, type Address, type Hex } from "viem";
 import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { bscTestnet as viemBsc } from "viem/chains";
@@ -64,7 +65,12 @@ const deskAbi = parseAbi([
 ]);
 
 // ------------------------------------------------------------------------------------------------ clients
-const publicClient = createPublicClient({ chain: viemBsc, transport: http(RPC) });
+if (QUIET && !RPC.startsWith("https://")) {
+  process.stderr.write("QUIET_ROUTE=1 needs an https RPC address: the mixnet exit reads plain http in full.\n");
+  process.exit(1);
+}
+const transportOpts = { fetchFn: routedFetch, timeout: 150_000, retryCount: 1 };
+const publicClient = createPublicClient({ chain: viemBsc, transport: http(RPC, transportOpts) });
 let account: PrivateKeyAccount | undefined;
 const rawKey = process.env.QUIETTILL_PRIVATE_KEY;
 if (rawKey) {
@@ -86,7 +92,12 @@ function allowWrite(what: string) {
 }
 
 async function requireNetwork() {
-  const id = await publicClient.getChainId().catch(() => {
+  // With QUIET_ROUTE=1 nothing is sent until the mixnet is up. If it cannot come up, the call is refused (never sent directly).
+  await routeReady().catch((e) => {
+    throw new ToolError(e instanceof RouteUnavailable ? e.message : "Quiet Route is on but the mixnet could not be reached. Nothing was sent.");
+  });
+  const id = await publicClient.getChainId().catch((e) => {
+    if (QUIET && (e as { cause?: { name?: string } })?.cause?.name === "RouteError") throw new ToolError("Quiet Route is on and the mixnet did not answer in time. Nothing was sent. Try again.");
     throw new ToolError("Could not reach the RPC endpoint. Check QUIETTILL_RPC and your connection.");
   });
   if (id !== 97) throw new ToolError(`Wrong network: the RPC reports chain ${id}, QuietTill runs on BNB Smart Chain testnet (chain 97).`);
@@ -105,7 +116,7 @@ function sdk(): ZamaSDK {
   if (!sdkInstance) {
     const GWEI = 1_000_000_000n;
     const chain = { ...viemBsc, fees: { estimateFeesPerGas: async () => ({ maxFeePerGas: GWEI, maxPriorityFeePerGas: GWEI }) } };
-    walletClient = createWalletClient({ account: acct, chain, transport: http(RPC) });
+    walletClient = createWalletClient({ account: acct, chain, transport: http(RPC, transportOpts) });
     const fheChain = { ...zamaBsc, network: RPC } as const satisfies FheChain;
     const config = createConfig({ chains: [fheChain], publicClient: publicClient as never, walletClient: walletClient as never, storage: memoryStorage, relayers: { [fheChain.id]: node() } });
     sdkInstance = new ZamaSDK(config);
@@ -433,13 +444,37 @@ server.registerTool(
   },
 );
 
+server.registerTool(
+  "quiet_route_status",
+  {
+    description: "Reports whether this server sends its network traffic through the Nym mixnet (QUIET_ROUTE=1): tunnel state, requests routed per host, the connections the bypass check saw, and the exceptions. Read only. Contains hosts and counts, never keys or amounts. With echo=true it also asks one public echo service which address it sees for this server (through the same route).",
+    inputSchema: { echo: z.boolean().optional() },
+  },
+  async ({ echo }) => {
+    const rep = routeReport() as Record<string, unknown>;
+    if (echo) {
+      // Asks one public echo service for the address it sees, through the same route as every other call of this server.
+      try {
+        await routeReady();
+        const r = await routedFetch("https://api.ipify.org", { signal: AbortSignal.timeout(90_000) });
+        rep.sourceAddressSeenByEchoService = (await r.text()).trim().slice(0, 45);
+      } catch {
+        rep.sourceAddressSeenByEchoService = "unavailable";
+      }
+    }
+    return ok(rep);
+  },
+);
+
+if (QUIET) void routeReady().catch(() => {}); // start connecting at once; the first tool call waits for it
+
 const transport = new StdioServerTransport();
 await server.connect(transport);
 const stop = () => {
   try {
     sdkInstance?.terminate();
   } finally {
-    process.exit(0);
+    void stopRoute().finally(() => process.exit(0));
   }
 };
 process.stdin.on("close", stop);

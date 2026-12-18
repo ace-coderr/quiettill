@@ -111,7 +111,7 @@ export default function DocsPage() {
         </p>
         <pre className="code">{`cd mcp && npm install && npm run build
 QUIETTILL_READ_ONLY=1 PRIVATE_KEY=<your test key> node dist/index.js`}</pre>
-        <p className="small muted">Set QUIET_ROUTE=1 to send every network call through the Nym mixnet. Details are in the repository README.</p>
+        <p className="small muted">Set QUIET_ROUTE=1 to send every network call of the server (RPC reads, transaction broadcast, relayer) through the Nym mixnet. It refuses to send anything until the mixnet is up. The tool quiet_route_status shows where traffic went.</p>
       </section>
 
       <section className="stack" style={{ marginTop: 40 }}>

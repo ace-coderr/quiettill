@@ -1,0 +1,88 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { retryQuietRoute, setQuietRoute, useQuietRoute } from "@/lib/route";
+
+const LABEL = { off: "Off", connecting: "Connecting…", routed: "Routed", failed: "Not connected" } as const;
+
+/** The Quiet Route switch for the navbar: a toggle, a status chip, the median latency and a plain explainer. */
+export function QuietRoute() {
+  const r = useQuietRoute();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  // `useQuietRoute` is a server-safe snapshot; show nothing until the saved choice has been read.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (r.status === "failed") setOpen(true);
+  }, [r.status]);
+
+  if (!ready) return <span className="qroute qroute-ph" aria-hidden="true" />;
+  const hosts = Object.entries(r.hosts);
+  const routed = hosts.reduce((n, [, h]) => n + h.routed, 0);
+  const direct = hosts.reduce((n, [, h]) => n + h.direct, 0);
+  return (
+    <div className="qroute" ref={box}>
+      <button type="button" className={`qroute-chip ${r.status}`} aria-expanded={open} aria-controls="qr-panel" onClick={() => setOpen((o) => !o)} data-status={r.status} title="Quiet Route">
+        <i aria-hidden="true" />
+        <span className="qlong">Quiet Route</span>
+        <span className="qshort">Route</span>
+        <b>{LABEL[r.status]}</b>
+        {r.status === "routed" && r.latencyMs !== undefined && <small>{(r.latencyMs / 1000).toFixed(1)}s</small>}
+      </button>
+      {open && (
+        <div className="qroute-panel" id="qr-panel" role="dialog" aria-label="Quiet Route">
+          {r.status === "failed" ? (
+            <div className="stack">
+              <p>
+                <b>Quiet Route could not connect to the mixnet.</b> Nothing was sent. Reading the chain and unlocking numbers are paused while it is on.
+              </p>
+              {r.error && <p className="small muted">{r.error.slice(0, 160)}</p>}
+              <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                <button className="btn small seal" type="button" onClick={retryQuietRoute}>
+                  Try again
+                </button>
+                <button className="btn small ghost" type="button" onClick={() => setQuietRoute(false)}>
+                  Turn it off and continue directly
+                </button>
+              </div>
+              <p className="small muted">Going direct shows your network address to the RPC provider and the encryption service, next to your wallet address.</p>
+            </div>
+          ) : (
+            <div className="stack">
+              <label className="qroute-switch">
+                <input type="checkbox" checked={r.on} onChange={(e) => setQuietRoute(e.target.checked)} />
+                <span>Send my network traffic through the Nym mixnet</span>
+              </label>
+              <p className="small">
+                Normally the servers that answer this page&apos;s requests see your internet address next to your wallet address. With Quiet Route on, reading the chain, loading history and unlocking numbers travel through the Nym mixnet, so they see a mixnet exit instead of you. It is slower: expect a few seconds per request, and about ten seconds to connect the first time.
+              </p>
+              <p className="small">
+                <b>Your wallet sends this transaction itself.</b> When you confirm in your wallet, the wallet uses its own connection, which Quiet Route cannot change. Choose a private RPC in your wallet if that matters to you.
+              </p>
+              {r.on && (
+                <p className="small muted">
+                  {r.status === "connecting" ? "Connecting to the mixnet…" : `Connected${r.setupMs ? ` in ${(r.setupMs / 1000).toFixed(1)}s` : ""}.`} Requests so far: {routed} through the mixnet, {direct} direct (the page&apos;s own files).
+                </p>
+              )}
+              <p className="small muted">Changing this reloads the page. Your choice is remembered in this browser.</p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

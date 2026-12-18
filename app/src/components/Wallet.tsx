@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { useWallet, useTbnb } from "@/lib/hooks";
 import { FAUCET_URL } from "@/lib/chain";
 import { shortAddr } from "@/lib/format";
+import { useQuietRoute } from "@/lib/route";
 
 export function WalletButton() {
   const { address, isConnected } = useAccount();
@@ -53,6 +54,7 @@ export function WalletButton() {
 /** Wraps a page section: asks to connect, switch network, or top up gas before showing children. */
 export function Gate({ children, needGas = true }: { children: ReactNode; needGas?: boolean }) {
   const w = useWallet();
+  const route = useQuietRoute();
   const gas = useTbnb(w.address);
   if (!w.isConnected) {
     return (
@@ -77,6 +79,11 @@ export function Gate({ children, needGas = true }: { children: ReactNode; needGa
   }
   return (
     <>
+      {route.on && (
+        <p className="small muted" style={{ marginTop: 0 }}>
+          Quiet Route is on: reading and unlocking go through the mixnet. <b>Your wallet sends this transaction itself</b>, over its own connection.
+        </p>
+      )}
       {needGas && gas.low && !gas.loading && (
         <div className="callout warn" style={{ marginBottom: 16 }}>
           <p>
