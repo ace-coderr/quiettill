@@ -10,7 +10,7 @@ import { createConfig as createZamaConfig } from "@zama-fhe/react-sdk/wagmi";
 import { web } from "@zama-fhe/sdk/web";
 import { bscTestnet as zamaBscTestnet, type FheChain } from "@zama-fhe/sdk/chains";
 import { memoryStorage } from "@zama-fhe/sdk";
-import { bscTestnet, RPC_FALLBACK, RPC_PRIMARY } from "@/lib/chain";
+import { bscTestnet, RPC_FALLBACK, RPC_LOGS, RPC_PRIMARY } from "@/lib/chain";
 import { readPref, routedFetch } from "@/lib/route";
 import { RevealProvider } from "@/lib/reveal";
 import { HowDrawerProvider } from "@/components/HowDrawer";
@@ -20,7 +20,8 @@ const wagmiConfig = createConfig({
   chains: [bscTestnet],
   connectors: [injected()],
   // Every read goes through routedFetch: direct when Quiet Route is off, through the mixnet (never directly) when it is on.
-  transports: { [bscTestnet.id]: fallback([http(RPC_PRIMARY, { fetchFn: routedFetch, timeout: 100_000, retryCount: 1 }), http(RPC_FALLBACK, { fetchFn: routedFetch, timeout: 100_000, retryCount: 1 })]) },
+  transports: { [bscTestnet.id]: fallback([http(RPC_PRIMARY, { fetchFn: routedFetch, timeout: 100_000, retryCount: 1 }), // the second host is on port 443 while Quiet Route is on: the mixnet exit only carries standard web ports
+    http(readPref() ? RPC_LOGS : RPC_FALLBACK, { fetchFn: routedFetch, timeout: 100_000, retryCount: 1 })]) },
   ssr: true,
 });
 

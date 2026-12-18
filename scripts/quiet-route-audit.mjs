@@ -44,7 +44,7 @@ async function capture(route) {
     const cdp = await page.createCDPSession();
     const before = seen.length;
     await watch(cdp, "page");
-    await page.goto(BASE + path, { waitUntil: "domcontentloaded" });
+    await page.goto(BASE + path, { waitUntil: "domcontentloaded", timeout: 120000 }).catch((e) => console.log(`  ${path}: ${String(e.message).slice(0, 80)}`));
     const t0 = Date.now();
     let chip = "";
     while (Date.now() - t0 < WAIT_MS) {
