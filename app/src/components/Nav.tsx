@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Mark } from "./Mark";
-import { WalletButton } from "./Wallet";
+import { NavWallet, WalletButton } from "./Wallet";
 import { useHow } from "./HowDrawer";
 import { QuietRoute } from "./QuietRoute";
 
@@ -168,7 +168,9 @@ export function Nav() {
           <span className="hide-m">
             <QuietRoute />
           </span>
-          <WalletButton quiet />
+          <span className="hide-m">
+            <NavWallet />
+          </span>
           <Link href="/merchant" className="navcta hide-m">
             Open a till
           </Link>
@@ -226,7 +228,7 @@ export function Nav() {
             <QuietRoute />
             <WalletButton />
           </section>
-          <Link href="/merchant" className="navcta big">
+          <Link href="/merchant" className="navcta full">
             Open a till
           </Link>
         </div>

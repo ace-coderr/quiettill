@@ -61,7 +61,7 @@ export function Warmup() {
   return (
     <div className={`warm ${state}`} role="status" aria-live="polite" data-state={state} data-ms={ms}>
       <span className="dot-live" />
-      {state === "warming" ? "Preparing encryption…" : "Encryption ready"}
+      {state === "warming" ? (<><span className="wlong">Preparing encryption…</span><span className="wshort">Preparing…</span></>) : (<><span className="wlong">Encryption ready</span><span className="wshort">Ready</span></>)}
     </div>
   );
 }
