@@ -323,7 +323,7 @@ export default function TrustPage() {
         </div>
       </section>
 
-      <section className="stack" style={{ marginTop: 44 }}>
+      <section className="stack" id="contracts" style={{ marginTop: 44 }}>
         <h2>Contracts</h2>
         <p className="muted">Live on BNB Smart Chain testnet (chain id 97). Source is published and checked on Sourcify; every address links to the explorer.</p>
         <div className="plain tablewrap">

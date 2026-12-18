@@ -2,8 +2,9 @@
 
 import type { ReactNode } from "react";
 import { STATUS_LABEL, type StatusName } from "@/lib/format";
-import { BlockText } from "./BlockText";
+import { Display } from "./Display";
 import { Clerk } from "./Clerk";
+import { WarmLine } from "./Warmup";
 
 /** The one-line "what is this page for" under every page title. */
 export function PageFor({ children }: { children: ReactNode }) {
@@ -21,9 +22,10 @@ export function PageHead({ eyebrow, title, lede, children }: { eyebrow: string; 
     <header className="pagehead">
       <div className="inner">
         <span className="eyebrow">{eyebrow}</span>
-        <BlockText as="h1" text={title} size="m" fx="wipe" tone="paper" />
+        <Display as="h1" text={title} size="m" fx="wipe" tone="paper" />
         {lede && <p className="lede">{lede}</p>}
         {children && <PageFor>{children}</PageFor>}
+        <WarmLine />
       </div>
     </header>
   );
@@ -92,7 +94,7 @@ export function Steps({ items }: { items: { title: string; detail?: string; stat
 export function Loading({ label }: { label: string }) {
   return (
     <div role="status" aria-live="polite" className="clerkbox">
-      <Clerk size={74} mood="work" beam />
+      <Clerk size={96} mood="work" />
       <div className="bar" style={{ width: "min(260px,80%)" }} />
       <p className="muted small">{label}</p>
     </div>
@@ -112,7 +114,7 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   return (
     <div className="plain">
       <div className="clerkbox">
-        <Clerk size={84} />
+        <Clerk size={104} look />
         <h3>{title}</h3>
         <div className="muted">{children}</div>
       </div>

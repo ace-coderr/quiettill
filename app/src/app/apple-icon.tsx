@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { markPaths } from "@/lib/brand-svg";
+import { markPaths } from "@/lib/wordmark";
 
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";

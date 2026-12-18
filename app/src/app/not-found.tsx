@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BlockText } from "@/components/BlockText";
+import { Display } from "@/components/Display";
 import { Clerk } from "@/components/Clerk";
 
 export default function NotFound() {
@@ -7,7 +7,7 @@ export default function NotFound() {
     <section className="sect dark" style={{ minHeight: "70vh" }}>
       <div className="inner">
         <span className="eyebrow">Page not found</span>
-        <BlockText as="h1" text="404" size="xl" fx="assemble" tone="paper" />
+        <Display as="h1" text="404" size="xl" fx="assemble" tone="paper" />
         <div className="row" style={{ gap: 28, marginTop: 28, alignItems: "flex-end" }}>
           <Clerk size={110} mood="sad" />
           <div className="stack">

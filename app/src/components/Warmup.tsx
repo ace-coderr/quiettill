@@ -1,12 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useAccount } from "wagmi";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { A } from "@/lib/till";
 
 type State = "warming" | "ready" | "failed";
+
+// The state is also shared, so a phone can show it as a line under the page header (see WarmLine) instead of a floating toast.
+let shared: State | "idle" = "idle";
+const subs = new Set<() => void>();
+const publish = (s: State | "idle") => {
+  shared = s;
+  subs.forEach((f) => f());
+};
+
+/** A thin status line for phones, placed under a page header. It shows only while the engine is warming, and CSS shows it under 640px only. */
+export function WarmLine() {
+  const st = useSyncExternalStore(
+    (f) => (subs.add(f), () => void subs.delete(f)),
+    () => shared,
+    () => "idle" as const,
+  );
+  if (st !== "warming") return null;
+  return (
+    <p className="warmline" role="status">
+      <span className="dot-live" />
+      Preparing encryption…
+    </p>
+  );
+}
 
 // One warm-up per page load, shared by every component that mounts.
 let started: Promise<number> | undefined;
@@ -22,6 +46,11 @@ export function Warmup() {
   const wants = /^\/(pay|merchant|lender|proofs|verify|try)/.test(usePathname());
   const [state, setState] = useState<State>("warming");
   const [ms, setMs] = useState<number>();
+
+  useEffect(() => {
+    publish(wants ? state : "idle");
+  }, [wants, state]);
+  useEffect(() => () => publish("idle"), []);
 
   useEffect(() => {
     if (!wants) return;
@@ -61,7 +90,7 @@ export function Warmup() {
   return (
     <div className={`warm ${state}`} role="status" aria-live="polite" data-state={state} data-ms={ms}>
       <span className="dot-live" />
-      {state === "warming" ? (<><span className="wlong">Preparing encryption…</span><span className="wshort">Preparing…</span></>) : (<><span className="wlong">Encryption ready</span><span className="wshort">Ready</span></>)}
+      {state === "warming" ? "Preparing encryption…" : "Encryption ready"}
     </div>
   );
 }

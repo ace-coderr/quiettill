@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BlockText } from "@/components/BlockText";
+import { Display } from "@/components/Display";
 import { Hero } from "@/components/hero/Hero";
 import { Closing, Faq, LiveTiles, Split, Steps4, WhoSees } from "./HomeSections";
 
@@ -15,7 +15,7 @@ export default function Home() {
             <span className="eyebrow">Why it exists</span>
           </div>
           <div id="quiet-h">
-            <BlockText as="h2" text="Get paid. Stay quiet." size="xl" fx="wipe" />
+            <Display as="h2" text="Get paid. Stay quiet." size="xl" fx="wipe" />
           </div>
           <div className="duo" style={{ marginTop: 40 }}>
             <div className="cut" data-reveal>
@@ -47,7 +47,7 @@ export default function Home() {
             <span className="eyebrow">Four steps</span>
           </div>
           <div id="how-h">
-            <BlockText as="h2" text="How it works" size="xl" fx="wipe" tone="paper" />
+            <Display as="h2" text="How it works" size="xl" fx="wipe" tone="paper" />
           </div>
           <div style={{ marginTop: 40 }}>
             <Steps4 />
@@ -84,7 +84,7 @@ export default function Home() {
             <span className="eyebrow">The permission list</span>
           </div>
           <div id="who-h">
-            <BlockText as="h2" text="Who sees what" size="xl" fx="wipe" />
+            <Display as="h2" text="Who sees what" size="xl" fx="wipe" />
           </div>
           <p className="lede" style={{ margin: "24px 0 32px" }}>
             Solid means can read. Dashed means locked. The same table as the privacy page, shortened.
@@ -105,7 +105,7 @@ export default function Home() {
             <span className="eyebrow">Straight answers</span>
           </div>
           <div id="faq-h">
-            <BlockText as="h2" text="Questions" size="xl" fx="wipe" />
+            <Display as="h2" text="Questions" size="xl" fx="wipe" />
           </div>
           <div style={{ marginTop: 36 }}>
             <Faq />

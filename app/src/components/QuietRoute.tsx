@@ -38,7 +38,7 @@ export function QuietRoute() {
   return (
     <div className="qroute" ref={box}>
       <button type="button" className={`qroute-chip ${r.status}`} aria-expanded={open} aria-controls="qr-panel" onClick={() => setOpen((o) => !o)} data-status={r.status} title="Quiet Route">
-        <Clerk size={15} mood={r.status === "failed" ? "sad" : r.status === "routed" ? "happy" : "idle"} />
+        <Clerk size={30} crop="head" mood={r.status === "failed" ? "sad" : r.status === "routed" ? "happy" : "idle"} />
         <i aria-hidden="true" />
         <span className="qlong">Quiet Route</span>
         <span className="qshort">Route</span>

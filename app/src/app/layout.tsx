@@ -13,6 +13,14 @@ const body = localFont({
   weight: "300 700",
   display: "swap",
 });
+const display = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/tektur/files/tektur-latin-800-normal.woff2", weight: "800" },
+    { path: "../../node_modules/@fontsource/tektur/files/tektur-latin-900-normal.woff2", weight: "900" },
+  ],
+  variable: "--f-display",
+  display: "swap",
+});
 const mono = localFont({
   src: [
     { path: "../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2", weight: "400" },
@@ -37,7 +45,7 @@ export const viewport: Viewport = { themeColor: "#000000", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${body.variable} ${mono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${body.variable} ${mono.variable} ${display.variable}`}>
       <head>
         {/* motion states only apply once script is running, so a reader without script still sees every heading */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('fx')" }} />

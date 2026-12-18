@@ -28,7 +28,8 @@ export function Hero() {
   const [load, setLoad] = useState(false);
   const [gl, setGl] = useState(false);
   const [done, setDone] = useState(false);
-  const [mood, setMood] = useState<"fly" | "idle">("idle");
+  const [mood, setMood] = useState<"fly" | "scan" | "idle">("idle");
+  const [landed, setLanded] = useState(false);
 
   useEffect(() => {
     const big = window.matchMedia("(min-width: 901px)").matches;
@@ -61,17 +62,17 @@ export function Hero() {
           <HeroPoster />
           {load && stage.current && clerk.current && (
             <Guard onFail={() => setLoad(false)}>
-              <HeroScene clerk={clerk.current} stage={stage.current} onReady={() => setGl(true)} onMood={setMood} onDone={() => setDone(true)} />
+              <HeroScene clerk={clerk.current} onReady={() => setGl(true)} onMood={setMood} onLand={() => setLanded(true)} onDone={() => setDone(true)} />
             </Guard>
           )}
           <div className="hero-clerk" ref={clerk} style={playing && !done ? { opacity: 0 } : undefined}>
-            <Clerk size={0} fluid mood={playing ? mood : "idle"} />
+            <Clerk fluid look mood={playing ? mood : "idle"} landed={landed} />
           </div>
         </div>
         <div className="hero-mobile">
           <HeroPoster tall />
           <div className="hero-mobile-clerk">
-            <Clerk size={92} />
+            <Clerk size={150} look />
           </div>
         </div>
         <div className="hero-copy">

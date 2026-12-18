@@ -1,28 +1,31 @@
-import { layoutWord } from "@/lib/blockfont";
+import { layoutLines, letterPath } from "@/lib/wordmark";
 
-const C = 16; // px per unit in the 1000 x 345 poster
+const C = 16; // px per unit in the poster
 const STEPS = 7;
-
-function lines(word: string[], cell: number) {
-  return word.map((w, li) => {
-    const { glyphs } = layoutWord(w);
-    return glyphs.map((p, gi) => (p.g ? <path key={`${li}-${gi}`} d={p.g.d} transform={`translate(${p.x * cell} ${li * 11 * cell}) scale(${cell})`} fillRule="evenodd" /> : null));
-  });
-}
+/** Units of the 3D view (see HeroScene): 58 wide, 23.5 tall, the wordmark's top-left at (0.5, 1.15). */
+export const VIEW = { w: 58, h: 23.5, x: 0.5, y: 1.15 };
 
 /**
- * The settled wordmark as plain SVG: what mobile, reduced motion and the first paint show. White faces with a vermilion
- * extrusion stepped down and to the right. `tall` is the same mark sized for a narrow screen.
+ * The settled wordmark as plain SVG, set from the real Tektur outlines: what mobile, reduced motion and the first paint show.
+ * White faces with a vermilion extrusion stepped down and to the right. `tall` is the same mark cropped for a narrow screen.
  */
 export function HeroPoster({ tall = false }: { tall?: boolean }) {
+  const { placed, width, height } = layoutLines(["QUIET", "TILL"]);
   const id = tall ? "wm-tall" : "wm-wide";
-  const vb = tall ? "0 0 775 350" : "0 0 1000 350";
+  const ox = tall ? 0.6 : VIEW.x;
+  const oy = tall ? 0.6 : VIEW.y;
+  const vw = tall ? width + 2.2 : VIEW.w;
+  const vh = tall ? height + 2.4 : VIEW.h;
   return (
-    <svg className={`poster ${tall ? "poster-tall" : "poster-wide"}`} viewBox={vb} role="img" aria-label="QuietTill" focusable="false">
+    <svg className={`poster ${tall ? "poster-tall" : "poster-wide"}`} viewBox={`0 0 ${vw * C} ${vh * C}`} role="img" aria-label="QuietTill" focusable="false">
       <defs>
-        <g id={id}>{lines(["QUIET", "TILL"], C)}</g>
+        <g id={id}>
+          {placed.map((p, i) => (
+            <path key={i} d={letterPath(p.letter)} transform={`translate(${((ox + p.x) * C).toFixed(1)} ${((oy + p.y) * C).toFixed(1)}) scale(${C})`} fillRule="evenodd" />
+          ))}
+        </g>
       </defs>
-      <g transform="translate(4 4)">
+      <g>
         {Array.from({ length: STEPS }, (_, k) => (
           <use key={k} href={`#${id}`} x={(STEPS - k) * 1.7} y={(STEPS - k) * 1.7} fill="#ff4a1c" />
         ))}

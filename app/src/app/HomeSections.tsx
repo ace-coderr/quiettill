@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useAccount } from "wagmi";
-import { BlockText } from "@/components/BlockText";
+import { Display } from "@/components/Display";
 import { Clerk } from "@/components/Clerk";
 import { Secret, Cipher } from "@/components/Secret";
 import { KV, Receipt, StatusPill, Loading } from "@/components/ui";
@@ -257,7 +257,7 @@ export function Closing() {
     <>
       <section className="sect white" style={{ paddingBottom: 56 }}>
         <div className="inner closing">
-          <BlockText as="h2" text="Open your till." size="xl" fx="assemble" />
+          <Display as="h2" text="Open your till." size="xl" fx="assemble" />
         </div>
       </section>
       <div className="ctabar">
