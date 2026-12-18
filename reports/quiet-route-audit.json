@@ -1,18 +1,134 @@
 {
-  "generatedAt": "2026-12-18T14:49:30.320Z",
-  "base": "http://localhost:3311",
+  "generatedAt": "2026-12-18T15:12:33.089Z",
+  "base": "https://quiettill.vercel.app",
   "quietRouteOn": {
     "route": true,
     "pages": [
       {
         "path": "/",
-        "chip": "ROUTE ROUTED 0.6S",
+        "chip": "ROUTE ROUTED",
         "text": "PRIVATE PAYMENTS · PRIVATE BOOKS · PRIVATE CREDIT Get paid. Borrow against it. Show no one. QuietTill is a till for merchants whose sales are nobody else's busi",
         "ledger": {
           "on": true,
           "status": "routed",
           "hosts": {
-            "localhost:3311": {
+            "quiettill.vercel.app": {
+              "routed": 0,
+              "direct": 17,
+              "exception": 0,
+              "blocked": 0,
+              "leaked": 0
+            },
+            "bsc-testnet-rpc.publicnode.com": {
+              "routed": 0,
+              "direct": 0,
+              "exception": 0,
+              "blocked": 4,
+              "leaked": 0
+            }
+          },
+          "latencies": []
+        },
+        "requests": 65
+      },
+      {
+        "path": "/tour",
+        "chip": "ROUTE ROUTED",
+        "text": "GUIDED TOUR · LIVE DATA See who can read what Three real tills on the BNB testnet. For each number, see it from three seats: a stranger, the merchant and the le",
+        "ledger": {
+          "on": true,
+          "status": "routed",
+          "hosts": {
+            "quiettill.vercel.app": {
+              "routed": 0,
+              "direct": 15,
+              "exception": 0,
+              "blocked": 0,
+              "leaked": 0
+            },
+            "bsc-testnet-rpc.publicnode.com": {
+              "routed": 0,
+              "direct": 0,
+              "exception": 0,
+              "blocked": 2,
+              "leaked": 0
+            }
+          },
+          "latencies": []
+        },
+        "requests": 56
+      },
+      {
+        "path": "/trust",
+        "chip": "ROUTE ROUTED 1.3S",
+        "text": "HOW PRIVACY WORKS What is hidden, from whom, and what still shows Amounts are locked on your own device before they reach the chain. Each locked value has a lis",
+        "ledger": {
+          "on": true,
+          "status": "routed",
+          "hosts": {
+            "quiettill.vercel.app": {
+              "routed": 0,
+              "direct": 15,
+              "exception": 0,
+              "blocked": 0,
+              "leaked": 0
+            },
+            "bsc-testnet-rpc.publicnode.com": {
+              "routed": 3,
+              "direct": 0,
+              "exception": 0,
+              "blocked": 2,
+              "leaked": 0
+            }
+          },
+          "latencies": [
+            1556,
+            1311,
+            897
+          ]
+        },
+        "requests": 56
+      },
+      {
+        "path": "/verify/1",
+        "chip": "ROUTE ROUTED 2.4S",
+        "text": "PROOFDESK · RECEIPT Revenue proof #1 A yes or no about a till's verified revenue. The revenue itself is never shown. WHAT THIS PAGE IS FOR Read the one yes or n",
+        "ledger": {
+          "on": true,
+          "status": "routed",
+          "hosts": {
+            "quiettill.vercel.app": {
+              "routed": 0,
+              "direct": 19,
+              "exception": 0,
+              "blocked": 0,
+              "leaked": 0
+            },
+            "bsc-testnet-rpc.publicnode.com": {
+              "routed": 3,
+              "direct": 0,
+              "exception": 0,
+              "blocked": 2,
+              "leaked": 0
+            }
+          },
+          "latencies": [
+            1191,
+            3651,
+            3069
+          ]
+        },
+        "requests": 64
+      },
+      {
+        "path": "/docs",
+        "chip": "ROUTE ROUTED 1.0S",
+        "text": "DOCS QuietTill in plain words A till where a business gets paid, borrows against its sales and proves it is doing well, while the public chain sees only locked ",
+        "ledger": {
+          "on": true,
+          "status": "routed",
+          "hosts": {
+            "quiettill.vercel.app": {
               "routed": 0,
               "direct": 17,
               "exception": 0,
@@ -28,161 +144,8 @@
             }
           },
           "latencies": [
-            631,
-            759
-          ]
-        },
-        "requests": 64
-      },
-      {
-        "path": "/tour",
-        "chip": "ROUTE ROUTED 0.9S",
-        "text": "GUIDED TOUR · LIVE DATA See who can read what Three real tills on the BNB testnet. For each number, see it from three seats: a stranger, the merchant and the le",
-        "ledger": {
-          "on": true,
-          "status": "routed",
-          "hosts": {
-            "localhost:3311": {
-              "routed": 0,
-              "direct": 15,
-              "exception": 0,
-              "blocked": 0,
-              "leaked": 0
-            },
-            "bsc-testnet-rpc.publicnode.com": {
-              "routed": 3,
-              "direct": 0,
-              "exception": 0,
-              "blocked": 1,
-              "leaked": 0
-            },
-            "relayer.testnet.zama.org": {
-              "routed": 1,
-              "direct": 0,
-              "exception": 0,
-              "blocked": 0,
-              "leaked": 0
-            },
-            "zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com": {
-              "routed": 0,
-              "direct": 0,
-              "exception": 2,
-              "blocked": 0,
-              "leaked": 0
-            }
-          },
-          "latencies": [
-            981,
-            658,
-            852,
-            6562
-          ]
-        },
-        "requests": 58
-      },
-      {
-        "path": "/trust",
-        "chip": "ROUTE NOT CONNECTED",
-        "text": "HOW PRIVACY WORKS What is hidden, from whom, and what still shows Amounts are locked on your own device before they reach the chain. Each locked value has a lis",
-        "ledger": {
-          "on": true,
-          "status": "failed",
-          "hosts": {
-            "localhost:3311": {
-              "routed": 0,
-              "direct": 15,
-              "exception": 0,
-              "blocked": 0,
-              "leaked": 0
-            },
-            "bsc-testnet-rpc.publicnode.com": {
-              "routed": 0,
-              "direct": 0,
-              "exception": 0,
-              "blocked": 4,
-              "leaked": 0
-            }
-          },
-          "latencies": []
-        },
-        "requests": 57
-      },
-      {
-        "path": "/verify/1",
-        "chip": "ROUTE ROUTED 1.4S",
-        "text": "PROOFDESK · RECEIPT Revenue proof #1 A yes or no about a till's verified revenue. The revenue itself is never shown. WHAT THIS PAGE IS FOR Read the one yes or n",
-        "ledger": {
-          "on": true,
-          "status": "routed",
-          "hosts": {
-            "localhost:3311": {
-              "routed": 0,
-              "direct": 19,
-              "exception": 0,
-              "blocked": 0,
-              "leaked": 0
-            },
-            "bsc-testnet-rpc.publicnode.com": {
-              "routed": 6,
-              "direct": 0,
-              "exception": 0,
-              "blocked": 1,
-              "leaked": 0
-            },
-            "relayer.testnet.zama.org": {
-              "routed": 1,
-              "direct": 0,
-              "exception": 0,
-              "blocked": 0,
-              "leaked": 0
-            },
-            "zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com": {
-              "routed": 0,
-              "direct": 0,
-              "exception": 2,
-              "blocked": 0,
-              "leaked": 0
-            }
-          },
-          "latencies": [
-            987,
-            1551,
-            2695,
-            1399,
-            756,
-            704,
-            7609
-          ]
-        },
-        "requests": 66
-      },
-      {
-        "path": "/docs",
-        "chip": "ROUTE ROUTED 1.2S",
-        "text": "DOCS QuietTill in plain words A till where a business gets paid, borrows against its sales and proves it is doing well, while the public chain sees only locked ",
-        "ledger": {
-          "on": true,
-          "status": "routed",
-          "hosts": {
-            "localhost:3311": {
-              "routed": 0,
-              "direct": 17,
-              "exception": 0,
-              "blocked": 0,
-              "leaked": 0
-            },
-            "bsc-testnet-rpc.publicnode.com": {
-              "routed": 3,
-              "direct": 0,
-              "exception": 0,
-              "blocked": 2,
-              "leaked": 0
-            }
-          },
-          "latencies": [
-            1739,
-            1226,
-            936
+            1042,
+            1136
           ]
         },
         "requests": 59
@@ -190,13 +153,13 @@
     ],
     "hosts": [
       {
-        "host": "localhost:3311",
+        "host": "quiettill.vercel.app",
         "type": "Script",
         "count": 108,
         "allowed": "the page's own files"
       },
       {
-        "host": "localhost:3311",
+        "host": "quiettill.vercel.app",
         "type": "Fetch",
         "count": 83,
         "allowed": "the page's own files"
@@ -214,25 +177,25 @@
         "allowed": "mixnet topology (the tunnel itself)"
       },
       {
-        "host": "localhost:3311",
+        "host": "quiettill.vercel.app",
         "type": "Font",
         "count": 25,
         "allowed": "the page's own files"
       },
       {
-        "host": "fr2.oceanus-nym-vpn-exit.ch:9001",
+        "host": "nym-exit.hkg2.craftdome.app:9001",
         "type": "WebSocket",
         "count": 6,
         "allowed": "websocket to a mixnet gateway (the tunnel itself)"
       },
       {
-        "host": "localhost:3311",
+        "host": "quiettill.vercel.app",
         "type": "Document",
         "count": 5,
         "allowed": "the page's own files"
       },
       {
-        "host": "localhost:3311",
+        "host": "quiettill.vercel.app",
         "type": "Stylesheet",
         "count": 5,
         "allowed": "the page's own files"
@@ -244,13 +207,7 @@
         "allowed": "in-page data and blob URLs (local)"
       },
       {
-        "host": "zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com",
-        "type": "Fetch",
-        "count": 4,
-        "allowed": "public Zama key files (documented exception)"
-      },
-      {
-        "host": "localhost:3311",
+        "host": "quiettill.vercel.app",
         "type": "Other",
         "count": 1,
         "allowed": "the page's own files"
@@ -262,88 +219,94 @@
   "quietRouteOff": {
     "hosts": [
       {
-        "host": "localhost:3311",
+        "host": "quiettill.vercel.app",
         "type": "Script",
-        "count": 104,
+        "count": 83,
         "allowed": "the page's own files"
       },
       {
-        "host": "localhost:3311",
+        "host": "quiettill.vercel.app",
         "type": "Fetch",
-        "count": 80,
+        "count": 63,
         "allowed": "the page's own files"
       },
       {
         "host": "blob: URLs (in the page's own memory)",
         "type": "Script",
-        "count": 65,
+        "count": 52,
         "allowed": "in-page data and blob URLs (local)"
       },
       {
         "host": "ethereum-sepolia-rpc.publicnode.com",
         "type": "Fetch",
-        "count": 60,
+        "count": 43,
         "allowed": null
       },
       {
         "host": "bsc-testnet-rpc.publicnode.com",
         "type": "Fetch",
-        "count": 50,
+        "count": 39,
         "allowed": null
       },
       {
-        "host": "localhost:3311",
+        "host": "quiettill.vercel.app",
         "type": "Font",
-        "count": 25,
+        "count": 20,
         "allowed": "the page's own files"
       },
       {
-        "host": "localhost:3311",
+        "host": "quiettill.vercel.app",
         "type": "Other",
-        "count": 21,
+        "count": 17,
         "allowed": "the page's own files"
       },
       {
         "host": "relayer.testnet.zama.org",
         "type": "Fetch",
-        "count": 15,
+        "count": 10,
         "allowed": null
       },
       {
         "host": "zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com",
         "type": "Fetch",
-        "count": 10,
+        "count": 8,
         "allowed": "public Zama key files (documented exception)"
       },
       {
         "host": "data: URLs (in the page's own memory)",
         "type": "Other",
-        "count": 10,
+        "count": 8,
         "allowed": "in-page data and blob URLs (local)"
       },
       {
         "host": "bsc-prebsc-dataseed.bnbchain.org",
         "type": "Fetch",
-        "count": 8,
-        "allowed": null
-      },
-      {
-        "host": "relayer.testnet.zama.org",
-        "type": "Other",
         "count": 7,
         "allowed": null
       },
       {
-        "host": "localhost:3311",
+        "host": "quiettill.vercel.app",
         "type": "Document",
         "count": 5,
         "allowed": "the page's own files"
       },
       {
-        "host": "localhost:3311",
-        "type": "Stylesheet",
+        "host": "relayer.testnet.zama.org",
+        "type": "Other",
         "count": 5,
+        "allowed": null
+      },
+      {
+        "host": "quiettill.vercel.app",
+        "type": "Stylesheet",
+        "count": 4,
         "allowed": "the page's own files"
+      },
+      {
+        "host": "data: URLs (in the page's own memory)",
+        "type": "Image",
+        "count": 2,
+        "allowed": "in-page data and blob URLs (local)"
       },
       {
         "host": "bsc-prebsc-dataseed.bnbchain.org",
@@ -368,31 +331,31 @@
       {
         "host": "ethereum-sepolia-rpc.publicnode.com",
         "type": "Fetch",
-        "count": 60,
+        "count": 43,
         "allowed": null
       },
       {
         "host": "bsc-testnet-rpc.publicnode.com",
         "type": "Fetch",
-        "count": 50,
+        "count": 39,
         "allowed": null
       },
       {
         "host": "relayer.testnet.zama.org",
         "type": "Fetch",
-        "count": 15,
+        "count": 10,
         "allowed": null
       },
       {
         "host": "bsc-prebsc-dataseed.bnbchain.org",
         "type": "Fetch",
-        "count": 8,
+        "count": 7,
         "allowed": null
       },
       {
         "host": "relayer.testnet.zama.org",
         "type": "Other",
-        "count": 7,
+        "count": 5,
         "allowed": null
       },
       {
