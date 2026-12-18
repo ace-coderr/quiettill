@@ -2,7 +2,7 @@
 
 import { use } from "react";
 import { Secret } from "@/components/Secret";
-import { ErrorNote, KV, Loading, Pill, Receipt, PageFor } from "@/components/ui";
+import { ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
 import { useWallet } from "@/lib/hooks";
 import { A, useMerchantPublic } from "@/lib/till";
 import { PROOF_TTL, question, useProof } from "@/lib/proofs";
@@ -63,12 +63,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ proofId: str
   }
   return (
     <div className="wrap page">
-      <div className="stack" style={{ marginBottom: 22 }}>
-        <span className="eyebrow">ProofDesk · Receipt</span>
-        <h1>Revenue proof #{p.proofId}</h1>
-        <p className="lede">A yes or no about a till&apos;s verified revenue. The revenue itself is never shown.</p>
-        <PageFor>Read the one yes or no answer to a revenue question you asked. The revenue itself is never shown.</PageFor>
-      </div>
+      <PageHead eyebrow="ProofDesk · Receipt" title={`Revenue proof #${p.proofId}`} lede={<>A yes or no about a till&apos;s verified revenue. The revenue itself is never shown.</>}>Read the one yes or no answer to a revenue question you asked. The revenue itself is never shown.</PageHead>
       <Receipted id={BigInt(p.proofId)} />
     </div>
   );

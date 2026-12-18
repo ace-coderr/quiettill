@@ -1,13 +1,27 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
+import { ScrollFx } from "@/components/ScrollFx";
 
-const display = Fraunces({ subsets: ["latin"], variable: "--f-display", axes: ["SOFT", "WONK"], display: "swap" });
-const body = Instrument_Sans({ subsets: ["latin"], variable: "--f-body", display: "swap" });
-const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--f-mono", display: "swap" });
+// Self-hosted, open-licence (SIL OFL) fonts served from this site, preloaded.
+const body = localFont({
+  src: "../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
+  variable: "--f-body",
+  weight: "300 700",
+  display: "swap",
+});
+const mono = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2", weight: "400" },
+    { path: "../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2", weight: "500" },
+    { path: "../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2", weight: "700" },
+  ],
+  variable: "--f-mono",
+  display: "swap",
+});
 
 const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000";
 
@@ -19,16 +33,21 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#e6e1d3", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#000000", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${body.variable} ${mono.variable}`}>
+      <head>
+        {/* motion states only apply once script is running, so a reader without script still sees every heading */}
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('fx')" }} />
+      </head>
       <body>
         <Providers>
           <Nav />
           <main>{children}</main>
           <Footer />
+          <ScrollFx />
         </Providers>
       </body>
     </html>

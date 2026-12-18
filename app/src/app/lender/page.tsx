@@ -6,7 +6,7 @@ import type { Address, Hex } from "viem";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { Gate } from "@/components/Wallet";
 import { Secret } from "@/components/Secret";
-import { Empty, ErrorNote, KV, Loading, Receipt, StatusPill, PageFor } from "@/components/ui";
+import { Empty, ErrorNote, KV, Loading, Receipt, StatusPill, PageFor, PageHead } from "@/components/ui";
 import { useAction, useEvents, usePc, useSend, useWallet, erc20Abi } from "@/lib/hooks";
 import { A, creditAbi, escrowAbi, merchantsFrom, useAdvance, useBuckets, useHandle, useRefreshAll, useTerms, type MerchantInfo } from "@/lib/till";
 import { bscTestnet } from "@/lib/chain";
@@ -290,12 +290,7 @@ function Console() {
 export default function LenderPage() {
   return (
     <div className="wrap page">
-      <div className="stack" style={{ marginBottom: 22 }}>
-        <span className="eyebrow">Lender console</span>
-        <h1>Lend without looking</h1>
-        <p className="lede">Fund the pool, set the terms, and watch one thing: whether each merchant is on schedule.</p>
-        <PageFor>Fund the pool, set the advance terms in the open, and follow whether each borrower is on schedule without reading their sales.</PageFor>
-      </div>
+      <PageHead eyebrow="Lender console" title="Lend without looking" lede={<>Fund the pool, set the terms, and watch one thing: whether each merchant is on schedule.</>}>Fund the pool, set the advance terms in the open, and follow whether each borrower is on schedule without reading their sales.</PageHead>
       <Gate>
         <Console />
       </Gate>

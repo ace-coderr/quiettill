@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useReadContract } from "wagmi";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
-import { ErrorNote, PageFor, Receipt, Steps } from "@/components/ui";
+import { ErrorNote, PageFor, Receipt, Steps, PageHead } from "@/components/ui";
 import { WalletButton } from "@/components/Wallet";
 import { FAUCET_URL, bscTestnet } from "@/lib/chain";
 import { erc20Abi, useAction, usePc, useSend, useTbnb, useWallet } from "@/lib/hooks";
@@ -53,12 +53,7 @@ export default function TryPage() {
 
   return (
     <div className="wrap page">
-      <div className="stack" style={{ marginBottom: 22 }}>
-        <span className="eyebrow">Try it yourself · about five minutes</span>
-        <h1>From an empty wallet to a paid invoice</h1>
-        <p className="lede">Seven small steps, all on the BNB testnet with free test money. Each step turns green when the chain confirms it.</p>
-        <PageFor>Get a brand new wallet through setup, open a till, create a locked invoice and pay it from a second account, with a hint at every step.</PageFor>
-      </div>
+      <PageHead eyebrow="Try it yourself · about five minutes" title="From an empty wallet to a paid invoice" lede={<>Seven small steps, all on the BNB testnet with free test money. Each step turns green when the chain confirms it.</>}>Get a brand new wallet through setup, open a till, create a locked invoice and pay it from a second account, with a hint at every step.</PageHead>
 
       <div className="grid2">
         <Receipt title="Your checklist" tag={`step ${Math.min(firstOpen, 7)} of 7`}>

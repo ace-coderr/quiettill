@@ -1,29 +1,61 @@
 import { ImageResponse } from "next/og";
+import { wordPaths } from "@/lib/brand-svg";
 
 export const alt = "QuietTill: get paid and borrow without exposing your numbers";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
+/** The settled hero: the extruded block wordmark and Clerk, on black. */
 export default function Og() {
+  const cell = 12.5;
+  const paths = wordPaths(["QUIET", "TILL"], cell);
+  const steps = [9, 7.5, 6, 4.5, 3, 1.5];
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", background: "#e6e1d3", display: "flex", alignItems: "center", padding: 80, gap: 70, fontFamily: "Georgia, serif" }}>
-        <div style={{ width: 340, height: 440, background: "#fdfbf5", display: "flex", flexDirection: "column", padding: 34, gap: 22, boxShadow: "0 12px 30px rgba(21,24,34,.25)" }}>
-          <div style={{ height: 16, background: "#151822", width: "70%" }} />
-          <div style={{ height: 16, background: "#151822", width: "45%" }} />
-          <div style={{ height: 16, background: "#151822", width: "70%" }} />
-          <div style={{ marginTop: 20, height: 56, background: "#151822", borderLeft: "10px solid #c73a1f", width: "100%" }} />
-          <div style={{ height: 56, background: "#151822", borderLeft: "10px solid #c73a1f", width: "100%" }} />
-          <div style={{ height: 24, background: "#c73a1f", width: "100%", marginTop: "auto" }} />
+      <div style={{ width: "100%", height: "100%", background: "#000", display: "flex", flexDirection: "column", padding: 56, color: "#fff" }}>
+        <div style={{ display: "flex", flex: 1, alignItems: "flex-start", justifyContent: "space-between" }}>
+          <svg width="640" height="350" viewBox="0 0 640 350">
+            {steps.map((o, k) => (
+              <g key={k} transform={`translate(${o + 4} ${o + 4})`}>
+                {paths.map((p, i) => (
+                  <path key={i} d={p.d} transform={p.transform} fill="#ff4a1c" fillRule="evenodd" />
+                ))}
+              </g>
+            ))}
+            <g transform="translate(4 4)">
+              {paths.map((p, i) => (
+                <path key={i} d={p.d} transform={p.transform} fill="#fff" fillRule="evenodd" />
+              ))}
+            </g>
+          </svg>
+          <svg width="300" height="375" viewBox="0 0 120 150">
+            <rect x="32" y="120" width="16" height="10" fill="#000" stroke="#fff" strokeWidth="1.5" />
+            <rect x="72" y="120" width="16" height="10" fill="#000" stroke="#fff" strokeWidth="1.5" />
+            <path d="M96 62l12 -8v62l-12 8z" fill="#000" stroke="#fff" strokeWidth="1.5" />
+            <path d="M18 62h78v62H18z" fill="#fff" stroke="#000" strokeWidth="2" />
+            <path d="M18 100h78v24H18z" fill="#ff4a1c" stroke="#000" strokeWidth="2" />
+            <rect x="42" y="108" width="30" height="5" fill="#000" />
+            <rect x="26" y="68" width="8" height="6" fill="#000" />
+            <rect x="37" y="68" width="8" height="6" fill="#000" />
+            <rect x="48" y="68" width="8" height="6" fill="#000" />
+            <rect x="59" y="68" width="8" height="6" fill="#22d3ee" />
+            <rect x="26" y="77" width="8" height="6" fill="#000" />
+            <rect x="37" y="77" width="8" height="6" fill="#000" />
+            <rect x="48" y="77" width="8" height="6" fill="#000" />
+            <rect x="59" y="77" width="8" height="6" fill="#000" />
+            <path d="M24 10h58l12 12v36H24z" fill="#000" stroke="#fff" strokeWidth="2" />
+            <rect x="30" y="18" width="52" height="38" fill="#04141a" />
+            <rect x="38" y="30" width="10" height="12" fill="#22d3ee" />
+            <rect x="62" y="30" width="10" height="12" fill="#22d3ee" />
+            <rect x="94" y="30" width="10" height="9" fill="#fff" stroke="#000" strokeWidth="1.5" />
+            <rect x="49" y="0" width="10" height="4" fill="#ff4a1c" />
+          </svg>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 20, color: "#151822", width: 630 }}>
-          <div style={{ fontSize: 30, color: "#c73a1f", letterSpacing: 4 }}>QUIETTILL</div>
-          <div style={{ display: "flex", flexDirection: "column", fontSize: 66, lineHeight: 1.08, fontWeight: 700 }}>
-            <div>Get paid.</div>
-            <div>Borrow against it.</div>
-            <div>Show no one.</div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", borderTop: "2px solid #444", paddingTop: 22 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ fontSize: 44, fontWeight: 700 }}>Get paid. Borrow against it. Show no one.</div>
+            <div style={{ fontSize: 24, color: "#b5b5b5" }}>Live on BNB Smart Chain testnet · Encrypted by Zama FHE</div>
           </div>
-          <div style={{ fontSize: 28, color: "#394050", lineHeight: 1.3 }}>Private payments, books and credit on BNB Smart Chain.</div>
         </div>
       </div>
     ),

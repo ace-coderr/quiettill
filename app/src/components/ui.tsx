@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 import { STATUS_LABEL, type StatusName } from "@/lib/format";
+import { BlockText } from "./BlockText";
+import { Clerk } from "./Clerk";
 
 /** The one-line "what is this page for" under every page title. */
 export function PageFor({ children }: { children: ReactNode }) {
@@ -10,6 +12,20 @@ export function PageFor({ children }: { children: ReactNode }) {
       <b>What this page is for</b>
       <span>{children}</span>
     </p>
+  );
+}
+
+/** The black page header: block-glyph title, the existing lede and the one-line "what this page is for". */
+export function PageHead({ eyebrow, title, lede, children }: { eyebrow: string; title: string; lede?: ReactNode; children?: ReactNode }) {
+  return (
+    <header className="pagehead">
+      <div className="inner">
+        <span className="eyebrow">{eyebrow}</span>
+        <BlockText as="h1" text={title} size="m" fx="wipe" tone="paper" />
+        {lede && <p className="lede">{lede}</p>}
+        {children && <PageFor>{children}</PageFor>}
+      </div>
+    </header>
   );
 }
 
@@ -45,7 +61,7 @@ export function KV({ k, hint, children, i = 0 }: { k: ReactNode; hint?: ReactNod
 
 export function Receipt({ title, tag, children, className = "" }: { title: string; tag?: string; children: ReactNode; className?: string }) {
   return (
-    <div className={`receipt-wrap print ${className}`}>
+    <div className={`receipt-wrap ${className}`} data-reveal>
       <section className="receipt">
         <div className="head">
           <span>{title}</span>
@@ -75,8 +91,9 @@ export function Steps({ items }: { items: { title: string; detail?: string; stat
 
 export function Loading({ label }: { label: string }) {
   return (
-    <div role="status" aria-live="polite" className="stack">
-      <div className="bar" />
+    <div role="status" aria-live="polite" className="clerkbox">
+      <Clerk size={74} mood="work" beam />
+      <div className="bar" style={{ width: "min(260px,80%)" }} />
       <p className="muted small">{label}</p>
     </div>
   );
@@ -93,9 +110,12 @@ export function ErrorNote({ text }: { text: string | null | undefined }) {
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="plain" style={{ textAlign: "center", padding: "30px 18px" }}>
-      <h3>{title}</h3>
-      <div className="muted">{children}</div>
+    <div className="plain">
+      <div className="clerkbox">
+        <Clerk size={84} />
+        <h3>{title}</h3>
+        <div className="muted">{children}</div>
+      </div>
     </div>
   );
 }

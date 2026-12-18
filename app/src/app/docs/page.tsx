@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageFor } from "@/components/ui";
+import { PageFor, PageHead } from "@/components/ui";
 import { deployments as D } from "@/lib/deployments";
 import { addrUrl } from "@/lib/format";
 import { REPO_URL, SOURCIFY } from "@/lib/chain";
@@ -30,12 +30,7 @@ const FLOW: { who: string; what: string }[] = [
 export default function DocsPage() {
   return (
     <div className="wrap page docs">
-      <div className="stack" style={{ marginBottom: 26 }}>
-        <span className="eyebrow">Docs</span>
-        <h1>QuietTill in plain words</h1>
-        <p className="lede">A till where a business gets paid, borrows against its sales and proves it is doing well, while the public chain sees only locked numbers.</p>
-        <PageFor>The short version of how QuietTill works, who can read what, how to run it and what changes before real money. The repository README has the long version.</PageFor>
-      </div>
+      <PageHead eyebrow="Docs" title="QuietTill in plain words" lede={<>A till where a business gets paid, borrows against its sales and proves it is doing well, while the public chain sees only locked numbers.</>}>The short version of how QuietTill works, who can read what, how to run it and what changes before real money. The repository README has the long version.</PageHead>
 
       <section className="stack">
         <h2>The 30 second version</h2>

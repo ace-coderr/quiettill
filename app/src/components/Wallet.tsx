@@ -1,5 +1,6 @@
 "use client";
 
+import { Clerk } from "./Clerk";
 import { useAccount, useConnect, useDisconnect } from "wagmi";
 import { useState, type ReactNode } from "react";
 import { useWallet, useTbnb } from "@/lib/hooks";
@@ -59,6 +60,7 @@ export function Gate({ children, needGas = true }: { children: ReactNode; needGa
   if (!w.isConnected) {
     return (
       <div className="plain stack">
+        <Clerk size={64} />
         <h3>Connect your wallet</h3>
         <p className="muted">You need a wallet to continue. Nothing is shared until you approve it.</p>
         <WalletButton />

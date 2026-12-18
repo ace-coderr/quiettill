@@ -1,4 +1,4 @@
-import { PageFor } from "@/components/ui";
+import { PageFor, PageHead } from "@/components/ui";
 import { ACL_COLUMNS, ACL_NOTES, ACL_ROWS, ADMIN, FINDINGS, HCU, INFERENCE, LEAKS, LIMITS, MAINNET, PROOF_RULES, ROUTE_FLOWS, RUNBOOK, type Cell } from "@/lib/trust-data";
 import routeReport from "@/lib/route-report.json";
 import { deployments as D } from "@/lib/deployments";
@@ -120,12 +120,7 @@ function QuietRouteSection() {
 export default function TrustPage() {
   return (
     <div className="wrap page">
-      <div className="stack" style={{ marginBottom: 26 }}>
-        <span className="eyebrow">How privacy works</span>
-        <h1>What is hidden, from whom, and what still shows</h1>
-        <p className="lede">Amounts are locked on your own device before they reach the chain. Each locked value has a list of who may unlock it. Here is the whole list.</p>
-        <PageFor>The exact list of who can read what, what still leaks, what each action costs the chain to compute, and who holds admin powers.</PageFor>
-      </div>
+      <PageHead eyebrow="How privacy works" title="What is hidden, from whom, and what still shows" lede={<>Amounts are locked on your own device before they reach the chain. Each locked value has a list of who may unlock it. Here is the whole list.</>}>The exact list of who can read what, what still leaks, what each action costs the chain to compute, and who holds admin powers.</PageHead>
 
       <section className="stack">
         <h2>Who can unlock what</h2>

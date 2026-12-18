@@ -7,7 +7,7 @@ import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { Gate } from "@/components/Wallet";
 import { MerchantBar } from "@/components/MerchantBar";
 import { Secret } from "@/components/Secret";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor } from "@/components/ui";
+import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
 import { useAction, useSend, useWallet } from "@/lib/hooks";
 import { A, invoicesFor, payLink, routerAbi, registryAbi, useActiveMerchant, useInvoice, useRefreshAll, type InvoiceRow } from "@/lib/till";
 import { errorText, parseUnits6, shortAddr, txUrl } from "@/lib/format";
@@ -266,12 +266,7 @@ function Till() {
 export default function MerchantPage() {
   return (
     <div className="wrap page">
-      <div className="stack" style={{ marginBottom: 22 }}>
-        <span className="eyebrow">Merchant · Till</span>
-        <h1>Your till</h1>
-        <p className="lede">Create an invoice, send a link, and see when it is paid.</p>
-        <PageFor>Open a till, create invoices with a locked amount and send customers a pay link.</PageFor>
-      </div>
+      <PageHead eyebrow="Merchant · Till" title="Your till" lede={<>Create an invoice, send a link, and see when it is paid.</>}>Open a till, create invoices with a locked amount and send customers a pay link.</PageHead>
       <Gate>
         <Till />
       </Gate>

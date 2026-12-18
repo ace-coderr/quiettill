@@ -34,7 +34,7 @@ export function PrintOut({ text }: { text: string }) {
       return;
     }
     const start = performance.now();
-    const dur = 750;
+    const dur = 450;
     let raf = 0;
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / dur);
@@ -51,6 +51,19 @@ export function PrintOut({ text }: { text: string }) {
     return () => cancelAnimationFrame(raf);
   }, [text]);
   return <>{shown}</>;
+}
+
+/** A short burst of vermilion and cyan chips when a solid block lands. Purely decorative, hidden for reduced motion. */
+export function Sparks({ n = 12 }: { n?: number }) {
+  return (
+    <span className="sparks" aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => {
+        const a = (i / n) * Math.PI * 2 + (i % 2) * 0.3;
+        const d = 26 + (i % 3) * 12;
+        return <i key={i} style={{ ["--x" as string]: `${Math.round(Math.cos(a) * d)}px`, ["--y" as string]: `${Math.round(Math.sin(a) * d * 0.8)}px`, ["--r" as string]: `${i * 40}deg` } as React.CSSProperties} />;
+      })}
+    </span>
+  );
 }
 
 const Lock = () => (
@@ -100,8 +113,11 @@ export function Secret({ handle, contract, kind = "usdc", labels, who, big, alig
   if (!empty && value !== undefined) {
     return (
       <span className={`secret${align === "left" ? " left" : ""}`}>
-        <span className={`figure${big ? " big" : ""}`} aria-live="polite">
-          <PrintOut text={formatClear(value, kind, labels)} />
+        <span className="slamwrap">
+          <span className={`figure${big ? " big" : ""}`} aria-live="polite">
+            <PrintOut text={formatClear(value, kind, labels)} />
+          </span>
+          <Sparks />
         </span>
         {note}
       </span>

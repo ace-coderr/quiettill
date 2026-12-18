@@ -6,7 +6,7 @@ import { parseAbi } from "viem";
 import { Gate } from "@/components/Wallet";
 import { MerchantBar } from "@/components/MerchantBar";
 import { Secret } from "@/components/Secret";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor } from "@/components/ui";
+import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
 import { ACL_ADDRESS, useAction, useSend, usePc, useWallet } from "@/lib/hooks";
 import { A, deskAbi, useActiveMerchant, useRefreshAll } from "@/lib/till";
 import { LADDER, PROOF_MAX_PER_EPOCH, PROOF_TTL, PROOF_WINDOW, question, useMerchantProofs, useQuota, type ProofRow } from "@/lib/proofs";
@@ -169,12 +169,7 @@ function Inbox() {
 export default function ProofsPage() {
   return (
     <div className="wrap page">
-      <div className="stack" style={{ marginBottom: 22 }}>
-        <span className="eyebrow">Merchant · ProofDesk</span>
-        <h1>Prove your revenue without showing it</h1>
-        <p className="lede">A landlord or supplier asks whether you clear a level. You say yes or no to the request, and they get a yes or no back. Never a number.</p>
-        <PageFor>Answer a landlord's or supplier's question about your revenue with a yes or no, without showing them any figures.</PageFor>
-      </div>
+      <PageHead eyebrow="Merchant · ProofDesk" title="Prove your revenue without showing it" lede={<>A landlord or supplier asks whether you clear a level. You say yes or no to the request, and they get a yes or no back. Never a number.</>}>Answer a landlord's or supplier's question about your revenue with a yes or no, without showing them any figures.</PageHead>
       <Gate>
         <Inbox />
       </Gate>

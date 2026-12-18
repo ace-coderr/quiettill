@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Gate } from "@/components/Wallet";
 import { Secret } from "@/components/Secret";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor } from "@/components/ui";
+import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
 import { useAction, useEvents, useSend, useWallet } from "@/lib/hooks";
 import { A, deskAbi, merchantsFrom, useRefreshAll } from "@/lib/till";
 import { LADDER, MAX_WINDOW, PROOF_MAX_PER_EPOCH, PROOF_TTL, PROOF_WINDOW, question, useQuota, useVerifierProofs, type ProofRow } from "@/lib/proofs";
@@ -165,12 +165,7 @@ function Verify() {
 export default function VerifyPage() {
   return (
     <div className="wrap page">
-      <div className="stack" style={{ marginBottom: 22 }}>
-        <span className="eyebrow">Verifier · ProofDesk</span>
-        <h1>Check a till&apos;s revenue, privately</h1>
-        <p className="lede">Landlords, suppliers and marketplaces can ask one question: does this till clear a level? The answer is a yes or no only you can read.</p>
-        <PageFor>Ask a till one revenue question and read the yes or no it sends back, if the merchant agrees.</PageFor>
-      </div>
+      <PageHead eyebrow="Verifier · ProofDesk" title="Check a till's revenue, privately" lede={<>Landlords, suppliers and marketplaces can ask one question: does this till clear a level? The answer is a yes or no only you can read.</>}>Ask a till one revenue question and read the yes or no it sends back, if the merchant agrees.</PageHead>
       <Gate>
         <Verify />
       </Gate>

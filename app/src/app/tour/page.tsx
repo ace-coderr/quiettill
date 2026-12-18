@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Address, Hex } from "viem";
 import { Cipher, PrintOut, formatClear } from "@/components/Secret";
-import { PageFor, Pill, Receipt, StatusPill } from "@/components/ui";
+import { PageFor, Pill, Receipt, StatusPill, PageHead } from "@/components/ui";
 import { usePc } from "@/lib/hooks";
 import { A } from "@/lib/till";
 import { booksAbi, creditAbi, routerAbi } from "@/lib/abi";
@@ -145,12 +145,7 @@ export default function TourPage() {
 
   return (
     <div className="wrap page">
-      <div className="stack" style={{ marginBottom: 22 }}>
-        <span className="eyebrow">Guided tour · live data</span>
-        <h1>See who can read what</h1>
-        <p className="lede">Three real tills on the BNB testnet. For each number, see it from three seats: a stranger, the merchant and the lender.</p>
-        <PageFor>Walk through real values from live tills and see, one at a time, that the chain keeps them locked for everyone except the people meant to read them. No wallet needed.</PageFor>
-      </div>
+      <PageHead eyebrow="Guided tour · live data" title="See who can read what" lede={<>Three real tills on the BNB testnet. For each number, see it from three seats: a stranger, the merchant and the lender.</>}>Walk through real values from live tills and see, one at a time, that the chain keeps them locked for everyone except the people meant to read them. No wallet needed.</PageHead>
 
       <div className="tourbar" aria-hidden="true" style={{ marginBottom: 16 }}>
         {FLAT.map((f) => (

@@ -6,7 +6,7 @@ import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { Gate } from "@/components/Wallet";
 import { MerchantBar } from "@/components/MerchantBar";
 import { Secret } from "@/components/Secret";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt, StatusPill, PageFor } from "@/components/ui";
+import { Empty, ErrorNote, KV, Loading, Pill, Receipt, StatusPill, PageFor, PageHead } from "@/components/ui";
 import { useAction, useEvents, usePc, useSend, useWallet } from "@/lib/hooks";
 import { A, creditAbi, useActiveMerchant, useAdvance, useHandle, useRefreshAll, useTerms } from "@/lib/till";
 import { ZERO_HANDLE, errorText, fmtUnits, parseUnits6, txUrl } from "@/lib/format";
@@ -260,12 +260,7 @@ function Advance() {
 export default function AdvancePage() {
   return (
     <div className="wrap page">
-      <div className="stack" style={{ marginBottom: 22 }}>
-        <span className="eyebrow">Merchant · Advance</span>
-        <h1>Borrow against your sales</h1>
-        <p className="lede">The lender sets the terms in the open. Your sales and your debt stay with you.</p>
-        <PageFor>Borrow against your card sales: see the lender's terms, find out your limit in private, take an advance and watch it get repaid from sales.</PageFor>
-      </div>
+      <PageHead eyebrow="Merchant · Advance" title="Borrow against your sales" lede={<>The lender sets the terms in the open. Your sales and your debt stay with you.</>}>Borrow against your card sales: see the lender's terms, find out your limit in private, take an advance and watch it get repaid from sales.</PageHead>
       <Gate>
         <Advance />
       </Gate>

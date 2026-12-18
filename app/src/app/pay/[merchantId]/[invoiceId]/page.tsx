@@ -6,7 +6,8 @@ import { decodeEventLog, encodeAbiParameters, zeroAddress, type Hex } from "viem
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { Gate } from "@/components/Wallet";
 import { Cipher, Secret } from "@/components/Secret";
-import { ErrorNote, KV, Loading, Receipt, Steps } from "@/components/ui";
+import { ErrorNote, KV, Loading, PageHead, Receipt, Steps } from "@/components/ui";
+import { Clerk } from "@/components/Clerk";
 import { useHow } from "@/components/HowDrawer";
 import { useWallet, useSend, usePc, erc20Abi } from "@/lib/hooks";
 import { useReveal } from "@/lib/reveal";
@@ -190,6 +191,9 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
 
   return (
     <div className="wrap page">
+      <PageHead eyebrow="Customer · Pay" title="Pay this invoice" lede={<>The amount is locked before it leaves your device. The chain, and everyone watching it, sees a locked number.</>}>
+        Pay one invoice a merchant sent you, from your wallet, without showing anyone the amount.
+      </PageHead>
       <div className="pay-shell stack">
         <Receipt title={`Invoice #${invoiceId}`} tag={merchant.data ? merchant.data.name : "…"}>
           {inv.isLoading || merchant.isLoading ? (
@@ -248,7 +252,7 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
               <div className="plain stack">
                 {outcome === "paid" && (
                   <div style={{ textAlign: "center" }}>
-                    <span className="stamp ok">Paid</span>
+                    <span className="row" style={{ justifyContent: "center" }}><Clerk size={56} mood="happy" /><span className="stamp ok">Paid</span></span>
                     <p style={{ marginTop: 14 }}>Done. {merchant.data?.name} has your payment.</p>
                   </div>
                 )}

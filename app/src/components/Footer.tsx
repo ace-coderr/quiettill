@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mark } from "./Mark";
+import { Wordmark } from "./Wordmark";
 import { deployments as D } from "@/lib/deployments";
 import { addrUrl } from "@/lib/format";
 import { REPO_URL } from "@/lib/chain";
@@ -18,40 +18,58 @@ export function Footer() {
   return (
     <footer className="footer">
       <div className="wrap">
+        <div className="foot-word" role="img" aria-label="QuietTill">
+          <Wordmark height={100} className="fw" />
+        </div>
         <div className="cols">
           <div>
-            <div className="brand">
-              <Mark />
-              QuietTill
-            </div>
-            <p style={{ marginTop: 12, maxWidth: "32ch" }}>Get paid and borrow against your sales without anyone seeing your numbers.</p>
-            <div className="live">
-              <span className="dot-live" /> Live on BNB Smart Chain testnet
-            </div>
-          </div>
-          <div>
-            <h4>Product</h4>
+            <h4>Merchant</h4>
             <ul>
               <li>
-                <Link href="/merchant">Merchant till</Link>
+                <Link href="/merchant">Till</Link>
               </li>
               <li>
-                <Link href="/merchant/books">Private books</Link>
+                <Link href="/merchant/books">Books</Link>
               </li>
               <li>
                 <Link href="/merchant/advance">Advance</Link>
               </li>
               <li>
-                <Link href="/lender">Lender console</Link>
+                <Link href="/proofs">ProofDesk</Link>
               </li>
+              <li>
+                <Link href="/merchant/access">Access</Link>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h4>Everyone else</h4>
+            <ul>
+              <li>
+                <Link href="/try">Customer: try it</Link>
+              </li>
+              <li>
+                <Link href="/lender">Lender: console</Link>
+              </li>
+              <li>
+                <Link href="/verify">Verifier: ask a till</Link>
+              </li>
+              <li>
+                <Link href="/audit">Auditor: read books</Link>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h4>Learn</h4>
+            <ul>
               <li>
                 <Link href="/tour">Guided tour</Link>
               </li>
               <li>
-                <Link href="/try">Try it yourself</Link>
+                <Link href="/trust">How privacy works</Link>
               </li>
               <li>
-                <Link href="/trust">How privacy works</Link>
+                <Link href="/trust#quiet-route">Quiet Route</Link>
               </li>
               <li>
                 <Link href="/docs">Docs</Link>
@@ -75,6 +93,9 @@ export function Footer() {
               ))}
             </ul>
           </div>
+        </div>
+        <div className="live">
+          <span className="dot-live" /> Live on BNB Smart Chain testnet · Encrypted by Zama FHE
         </div>
       </div>
     </footer>

@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { Gate } from "@/components/Wallet";
 import { MerchantBar } from "@/components/MerchantBar";
 import { Cipher } from "@/components/Secret";
-import { Empty, ErrorNote, Loading, Receipt, PageFor } from "@/components/ui";
+import { Empty, ErrorNote, Loading, Receipt, PageFor, PageHead } from "@/components/ui";
 import { useWallet } from "@/lib/hooks";
 import { useReveal } from "@/lib/reveal";
 import { A, useActiveMerchant, useBuckets } from "@/lib/till";
@@ -134,12 +134,7 @@ function Books() {
 export default function BooksPage() {
   return (
     <div className="wrap page">
-      <div className="stack" style={{ marginBottom: 22 }}>
-        <span className="eyebrow">Merchant · Private books</span>
-        <h1>Your books, only for you</h1>
-        <p className="lede">Daily sales, split into everything and sales that count towards credit.</p>
-        <PageFor>Your private daily sales and invoices. Only your wallet can unlock the numbers.</PageFor>
-      </div>
+      <PageHead eyebrow="Merchant · Private books" title="Your books, only for you" lede={<>Daily sales, split into everything and sales that count towards credit.</>}>Your private daily sales and invoices. Only your wallet can unlock the numbers.</PageHead>
       <Gate>
         <Books />
       </Gate>

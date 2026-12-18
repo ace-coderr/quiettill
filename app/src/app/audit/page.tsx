@@ -6,7 +6,7 @@ import type { Address, Hex } from "viem";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { Gate } from "@/components/Wallet";
 import { Cipher } from "@/components/Secret";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt, StatusPill, PageFor } from "@/components/ui";
+import { Empty, ErrorNote, KV, Loading, Pill, Receipt, StatusPill, PageFor, PageHead } from "@/components/ui";
 import { useAction, useEvents, usePc, useWallet } from "@/lib/hooks";
 import { A, booksAbi, creditAbi, escrowAbi, invoicesFor, merchantsFrom, routerAbi, usePeriod, useAdvance, type MerchantInfo } from "@/lib/till";
 import { remaining, useChainTime, useGrants } from "@/lib/delegation";
@@ -250,12 +250,7 @@ function Audit() {
 export default function AuditPage() {
   return (
     <div className="wrap page">
-      <div className="stack" style={{ marginBottom: 22 }}>
-        <span className="eyebrow">Auditor · Read only</span>
-        <h1>Read the books you were given</h1>
-        <p className="lede">Merchants can give your wallet time-boxed, read-only access. You unlock the figures in your own browser. When access ends, so does this page.</p>
-        <PageFor>Read a merchant's books as an accountant or auditor, for as long as they allowed. You can look at everything and change nothing.</PageFor>
-      </div>
+      <PageHead eyebrow="Auditor · Read only" title="Read the books you were given" lede={<>Merchants can give your wallet time-boxed, read-only access. You unlock the figures in your own browser. When access ends, so does this page.</>}>Read a merchant's books as an accountant or auditor, for as long as they allowed. You can look at everything and change nothing.</PageHead>
       <Gate>
         <Audit />
       </Gate>

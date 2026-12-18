@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useAccount } from "wagmi";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { A } from "@/lib/till";
@@ -17,10 +18,13 @@ let started: Promise<number> | undefined;
 export function Warmup() {
   const sdk = useZamaSDK();
   const { address } = useAccount();
+  // Pages that never encrypt (home, docs, privacy, tour) skip the 7 MB engine and key download until a page needs it.
+  const wants = /^\/(pay|merchant|lender|proofs|verify|try)/.test(usePathname());
   const [state, setState] = useState<State>("warming");
   const [ms, setMs] = useState<number>();
 
   useEffect(() => {
+    if (!wants) return;
     let alive = true;
     const t = window.setTimeout(() => {
       started ??= (async () => {
@@ -39,12 +43,12 @@ export function Warmup() {
       alive = false;
       window.clearTimeout(t);
     };
-  }, [sdk]);
+  }, [sdk, wants]);
 
   // Once a wallet is connected, also prepare the decryption key pair.
   useEffect(() => {
-    if (address) sdk.permits.warmTransportKeyPair().catch(() => {});
-  }, [address, sdk]);
+    if (address && wants) sdk.permits.warmTransportKeyPair().catch(() => {});
+  }, [address, sdk, wants]);
 
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
@@ -53,7 +57,7 @@ export function Warmup() {
     return () => window.clearTimeout(t);
   }, [state]);
 
-  if (hidden || state === "failed") return null;
+  if (!wants || hidden || state === "failed") return null;
   return (
     <div className={`warm ${state}`} role="status" aria-live="polite" data-state={state} data-ms={ms}>
       <span className="dot-live" />

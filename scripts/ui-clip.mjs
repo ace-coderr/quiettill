@@ -1,0 +1,10 @@
+import puppeteer from "puppeteer-core";
+const [,, url, out, w, h, y, wait, rm] = process.argv;
+const b = await puppeteer.launch({ executablePath: "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", headless: "new", args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const p = await b.newPage(); await p.setViewport({ width: +w, height: +h, isMobile: +w < 500 });
+if (rm === "1") await p.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+p.on("console", (m) => { if (m.type() === "error") console.log("console:", m.text().slice(0, 200)); });
+await p.goto(url, { waitUntil: "load" }); await new Promise((r) => setTimeout(r, +wait));
+await p.evaluate((y) => window.scrollTo(0, +y), y);
+await new Promise((r) => setTimeout(r, 400));
+await p.screenshot({ path: out }); await b.close();
