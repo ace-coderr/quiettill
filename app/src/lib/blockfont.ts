@@ -9,7 +9,7 @@
 import { GLYPH_DATA } from "./blockfont-data";
 
 export const GLYPH_H = 10;
-const GAP = 0.8; // units between glyphs
+const GAP = 1.5; // units between glyphs
 const SPACE = 5; // width of a word space
 
 type Pt = [number, number];

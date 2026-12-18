@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Mark } from "./Mark";
-import { Wordmark } from "./Wordmark";
 import { WalletButton } from "./Wallet";
 import { useHow } from "./HowDrawer";
 import { QuietRoute } from "./QuietRoute";
@@ -70,17 +69,41 @@ const GROUPS: Group[] = [
 
 const here = (path: string, i: Item) => (i.exact ? path === i.href : path === i.href || path.startsWith(i.href + "/"));
 
+/** The bar: plain links, two with drop-down panels. Every entry is a real page. */
+type Entry = { label: string; href?: string; items?: Item[]; match?: string[] };
+const VERIFY: Item[] = [
+  { href: "/verify", label: "Verifier: ask a till", note: "One revenue question, a yes or no back" },
+  { href: "/audit", label: "Auditor: read books", note: "Time-boxed and read only" },
+  { href: "/trust", label: "Who can read what", note: "What payers, lenders and auditors see" },
+];
+const BAR: Entry[] = [
+  { label: "Merchant", items: GROUPS[0]!.items },
+  { label: "Customer", href: "/try", match: ["/try", "/pay"] },
+  { label: "Lender", href: "/lender" },
+  { label: "Verify", items: VERIFY },
+  { label: "Tour", href: "/tour" },
+  { label: "Docs", href: "/docs" },
+];
+const entryOn = (path: string, e: Entry) => (e.items ? e.items.some((i) => here(path, i)) : (e.match ?? [e.href!]).some((m) => path === m || path.startsWith(m + "/")));
+
 export function Nav() {
   const path = usePathname();
   const { open: openHow } = useHow();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const box = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setOpenKey(null);
     setMenu(false);
   }, [path]);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
   useEffect(() => {
     if (!openKey) return;
     const away = (e: MouseEvent) => {
@@ -106,25 +129,30 @@ export function Nav() {
   }, [menu]);
 
   return (
-    <header className="nav">
-      <div className="wrap">
+    <header className={`nav${scrolled ? " scrolled" : ""}`}>
+      <div className="navbar">
         <Link href="/" className="brand" aria-label="QuietTill home">
-          <Mark size={34} />
-          <span className="brand-word hide-s">
-            <Wordmark height={16} />
-          </span>
+          <Mark size={32} />
+          <span className="brand-word">quiettill</span>
         </Link>
         <nav className="navlinks" aria-label="Main" ref={box}>
-          {GROUPS.map((g) => {
-            const on = g.items.some((i) => here(path, i));
+          {BAR.map((e) => {
+            const on = entryOn(path, e);
+            if (!e.items) {
+              return (
+                <Link key={e.label} href={e.href!} className="navlink" aria-current={on ? "page" : undefined}>
+                  {e.label}
+                </Link>
+              );
+            }
             return (
-              <div className="navdrop" key={g.key}>
-                <button type="button" className="navgroup" aria-expanded={openKey === g.key} aria-controls={`menu-${g.key}`} aria-current={on ? "page" : undefined} onClick={() => setOpenKey((k) => (k === g.key ? null : g.key))}>
-                  {g.label} <span aria-hidden="true">▾</span>
+              <div className="navdrop" key={e.label}>
+                <button type="button" className="navlink" aria-expanded={openKey === e.label} aria-controls={`menu-${e.label}`} aria-current={on ? "page" : undefined} onClick={() => setOpenKey((k) => (k === e.label ? null : e.label))}>
+                  {e.label} <span className="caret" aria-hidden="true" />
                 </button>
-                {openKey === g.key && (
-                  <div className="navmenu" id={`menu-${g.key}`}>
-                    {g.items.map((i) => (
+                {openKey === e.label && (
+                  <div className="navmenu" id={`menu-${e.label}`}>
+                    {e.items.map((i) => (
                       <Link key={i.href + i.label} href={i.href} aria-current={here(path, i) ? "page" : undefined}>
                         <b>{i.label}</b>
                         <small>{i.note}</small>
@@ -135,23 +163,16 @@ export function Nav() {
               </div>
             );
           })}
-          <Link href="/tour" aria-current={path.startsWith("/tour") ? "page" : undefined}>
-            Tour
-          </Link>
-          <Link href="/docs" aria-current={path.startsWith("/docs") ? "page" : undefined}>
-            Docs
-          </Link>
         </nav>
         <div className="navright">
-          <QuietRoute />
-          <button className="howbtn hide-m" onClick={openHow} type="button" aria-label="How it works" title="How it works">
-            ?
-          </button>
-          <Link href="/merchant" className="btn seal small hide-m">
+          <span className="hide-m">
+            <QuietRoute />
+          </span>
+          <WalletButton quiet />
+          <Link href="/merchant" className="navcta hide-m">
             Open a till
           </Link>
-          <WalletButton />
-          <button className="btn ghost small menubtn" type="button" aria-expanded={menu} aria-controls="mobile-menu" onClick={() => setMenu(true)}>
+          <button className="menubtn" type="button" aria-expanded={menu} aria-controls="mobile-menu" onClick={() => setMenu(true)}>
             Menu
           </button>
         </div>
@@ -160,10 +181,10 @@ export function Nav() {
         <div className="mnav" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="top">
             <Link href="/" className="brand" aria-label="QuietTill home">
-              <Mark size={34} />
-              <Wordmark height={16} />
+              <Mark size={32} />
+              <span className="brand-word">quiettill</span>
             </Link>
-            <button className="btn ghost small" type="button" onClick={() => setMenu(false)}>
+            <button className="menubtn show" type="button" onClick={() => setMenu(false)}>
               Close
             </button>
           </div>
@@ -201,7 +222,11 @@ export function Nav() {
               <small>The short version</small>
             </button>
           </section>
-          <Link href="/merchant" className="btn seal big block" style={{ marginTop: 18 }}>
+          <section className="mtools">
+            <QuietRoute />
+            <WalletButton />
+          </section>
+          <Link href="/merchant" className="navcta big">
             Open a till
           </Link>
         </div>

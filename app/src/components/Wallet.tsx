@@ -8,7 +8,7 @@ import { FAUCET_URL } from "@/lib/chain";
 import { shortAddr } from "@/lib/format";
 import { useQuietRoute } from "@/lib/route";
 
-export function WalletButton() {
+export function WalletButton({ quiet = false }: { quiet?: boolean } = {}) {
   const { address, isConnected } = useAccount();
   const { connectors, connectAsync, isPending } = useConnect();
   const { disconnect } = useDisconnect();
@@ -16,12 +16,13 @@ export function WalletButton() {
 
   if (isConnected && address) {
     return (
-      <button className="btn ghost small" onClick={() => disconnect()} title="Disconnect" type="button">
+      <button className={quiet ? "navwallet" : "btn ghost small"} onClick={() => disconnect()} title="Disconnect" type="button">
         {shortAddr(address)}
       </button>
     );
   }
   const injected = connectors[0];
+  if (quiet) return null;
   return (
     <span style={{ position: "relative" }}>
       <button
