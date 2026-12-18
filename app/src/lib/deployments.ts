@@ -10,7 +10,7 @@ export const deployments = {
   credit: "0xfd85a0Ed11C31545aeedB051a034bCC5A8Dd590e",
   escrow: "0x013c3D9FC010dE3fd2906db7DE803F8293456814",
   router: "0x73D6fd90045Ed39986fEa18252B842aC3C584b65",
-  desk: "0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4",
+  desk: "0xB49b336C1D33852Ed179Da9c1eEd66a21C9CD96c",
   probe: "0x86EDe3aeaA169c1C35220CDE7E97F523E4d12129",
   acl: "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36",
   periodSeconds: 86400,
@@ -19,7 +19,7 @@ export const deployments = {
   proofEpochSeconds: 86400,
   proofMaxPerEpoch: 3,
   proofTtlSeconds: 172800,
-  deskBlock: 149073846,
+  deskBlock: 149189277,
   /** First block worth scanning for Till events (the registry is the oldest contract). */
   fromBlock: 149008169,
 } as const;

@@ -4,7 +4,7 @@
  *
  *   npx tsx --env-file=.env scripts/deploy-proofdesk.ts
  *
- * Settings (optional): PROOF_EPOCH seconds (default 86400), PROOF_MAX_PER_EPOCH (default 3), PROOF_TTL seconds (default 172800).
+ * Settings (optional): PROOF_EPOCH seconds (default 86400), PROOF_MAX_PER_EPOCH (default 3), PROOF_TTL seconds (default 172800), PROOF_NOTE (why the previous desk was replaced).
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { encodeDeployData, formatEther, type Address, type Hex } from "viem";
@@ -38,6 +38,12 @@ async function main() {
     return { address: r.contractAddress, tx, block: r.blockNumber };
   });
 
+  if (rec.ProofDesk) {
+    rec.previousProofDesk = [
+      ...(rec.previousProofDesk ?? []),
+      { address: rec.ProofDesk, deployTx: rec.deployTxs.ProofDesk, block: rec.blocks.ProofDesk, note: process.env.PROOF_NOTE ?? "replaced by a newer version" },
+    ];
+  }
   rec.ProofDesk = out.address;
   rec.deployTxs.ProofDesk = out.tx;
   rec.blocks.ProofDesk = Number(out.block);

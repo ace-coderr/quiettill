@@ -20,7 +20,7 @@ export function formatClear(v: Clear, kind: SecretKind, labels?: [string, string
 const GLYPHS = "0123456789abcdef#%&";
 
 /** Prints `text` out of scrambled characters, left to right. Instant when the user prefers reduced motion. */
-function PrintOut({ text }: { text: string }) {
+export function PrintOut({ text }: { text: string }) {
   const [shown, setShown] = useState(text);
   const done = useRef(false);
   useEffect(() => {

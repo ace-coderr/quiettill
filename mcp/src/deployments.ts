@@ -6,7 +6,8 @@ export const deployments = {
   credit: "0xfd85a0Ed11C31545aeedB051a034bCC5A8Dd590e",
   escrow: "0x013c3D9FC010dE3fd2906db7DE803F8293456814",
   router: "0x73D6fd90045Ed39986fEa18252B842aC3C584b65",
-  desk: "0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4",
+  desk: "0xB49b336C1D33852Ed179Da9c1eEd66a21C9CD96c",
   token: "0xbD875FBC6048461f703691793049Da082CeF9e78",
   periodSeconds: 86400,
+  proofTtlSeconds: 172800,
 } as const;

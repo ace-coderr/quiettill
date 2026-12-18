@@ -2,7 +2,7 @@
 // the app renders and from the deployment records, so the README and the web app cannot drift apart.
 import { readFileSync, writeFileSync } from "node:fs";
 import { getAddress } from "viem";
-import { ACL_COLUMNS, ACL_NOTES, ACL_ROWS, HCU } from "../app/src/lib/trust-data.ts";
+import { ACL_COLUMNS, ACL_NOTES, ACL_ROWS, ADMIN, FINDINGS, HCU, INFERENCE, MAINNET, RUNBOOK } from "../app/src/lib/trust-data.ts";
 
 const dep = JSON.parse(readFileSync("deployments/bscTestnet.json", "utf8"));
 const run = JSON.parse(readFileSync("deployments/phase1-run.json", "utf8"));
@@ -38,7 +38,7 @@ section(
 const bsc = "https://testnet.bscscan.com";
 const rows = ["TillRouter", "TillCredit", "TillBooks", "TillEscrow", "TillRegistry", "ProofDesk", "TillProbe"].map((n) => {
   const a = getAddress(dep[n]);
-  const scan = n === "ProofDesk" ? `[source not accepted yet](${bsc}/address/${a}), see note` : `[verified](${bsc}/address/${a}#code)`;
+  const scan = `[verified](${bsc}/address/${a}#code)`;
   return `| ${n} | [\`${a}\`](${bsc}/address/${a}) | [exact match](https://sourcify.dev/#/lookup/${a}) | ${scan} |`;
 });
 section(
@@ -50,7 +50,7 @@ section(
     "",
     `Token used: cUSDCMock \`${dep.token}\`. Admin and lender (testnet): \`${dep.admin}\`. Parameters: PERIOD ${dep.params.periodSeconds}s (1 day), per-payer cap 100 cUSDC, settlement window ${dep.params.settlementWindowSeconds}s.`,
     "",
-    "BscScan has refused ProofDesk every time (six submissions, standard JSON and flattened; each job ends with \"Unable to verify\", error code 10003), although the same command verified the five core contracts and Sourcify reports an exact match for ProofDesk. The source is public on Sourcify and in this repository. The first ProofDesk (before the answer mask) is archived as `previousProofDesk` in the deployment record.",
+    "ProofDesk is verified on both. BscScan refused it for a long time with error 10003 when submitted through `forge verify-contract`; submitting the standard JSON input with `scripts/verify-bscscan-json.mjs` worked. Three earlier ProofDesk contracts are archived as `previousProofDesk` in the deployment record (the first before the answer mask, the second with calendar-day limits, the third replaced before use); the app uses only the current one.",
     "",
     `\`TillRegistry\` is reused from the first deployment, so merchants registered earlier survive. ${dep.previous.length} earlier set(s) of Books, Credit, Escrow and Router are archived under \`previous\` in \`deployments/bscTestnet.json\`; they are still live and verified, and the app does not use them.`,
   ].join("\n"),
@@ -112,6 +112,8 @@ section(
     `| Auditor access, after the merchant revokes | refused | ${tx("revoke:0xf74239")} |`,
     `| Auditor access, after a 1 hour grant expires | ${d.afterExpiry ? "refused: " + d.afterExpiry.slice(0, 90) : "pending"} | n/a |`,
     "",
+    "The ProofDesk rows above ran on the first ProofDesk contract (archived). The current one changed its limits to rolling windows; its tests are in `test/TillProofDesk.t.sol`.",
+    "",
     "Delegated decryption needs an expiry at least one hour ahead, so the expiry check is a real one-hour wait, not a simulated clock.",
   ].join("\n"),
 );
@@ -125,6 +127,21 @@ section(
     ...Object.entries(lp.txs as Record<string, string[]>).map(([k, hs]) => `* ${k}: ${hs.map((h) => `[\`${h.slice(0, 10)}…\`](${bsc}/tx/${h})`).join(", ")}`),
   ].join("\n"),
 );
+
+const md2 = (rows: string[][], head: string[]) => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.map((c) => c.replace(/\|/g, "/")).join(" | ")} |`)].join("\n");
+section("inference", md2(INFERENCE.map((r) => [r.channel, r.what, r.status]), ["Channel", "What it shows", "Where we stand"]));
+section("redteam", md2(FINDINGS.map((f) => [f.id, f.area, f.severity, f.finding, f.outcome]), ["No.", "Where", "Severity", "Finding", "Outcome"]));
+section(
+  "admin",
+  [
+    md2(ADMIN.map((r) => [r.contract, r.who, r.can, r.cannot]), ["Contract", "Held by", "Can", "Cannot"]),
+    "",
+    "**Emergency stop, in this order:**",
+    "",
+    ...RUNBOOK.map((r, i) => `${i + 1}. ${r}`),
+  ].join("\n"),
+);
+section("mainnet", MAINNET.map((m) => `* **${m.title}.** ${m.body}`).join("\n"));
 
 section("mcprun", "```text\n" + mcpRun + "\n```");
 

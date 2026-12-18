@@ -37,7 +37,7 @@
     "TillCredit": "0x9db0aaca54438e2853968536e2f393003ee15e80b46a0b2ac3b7d5a30499d876",
     "TillEscrow": "0x89fa4e37cdba362aaa423b6127f6a5b0924e953d87414c7d0011fc5d793cf50f",
     "TillRouter": "0x6e9868f1e32ae758aeb06f1c2be162782c614a38d61b52c03effb3c45a7b53b7",
-    "ProofDesk": "0xcf11be8fd30911ec3d4f373a9b8a5a264f792ba11071d90959d1f38fd7c36106"
+    "ProofDesk": "0x4e9570544faf97c5099b3b50533ab98e87fb39b97941eb195536e43f39e713dc"
   },
   "wireTxs": {
     "books": "0xa290c48b3e702096497106156b918ae2a449ace490dfbd51e32a76addd0a94f2",
@@ -50,7 +50,7 @@
     "TillCredit": 149017371,
     "TillEscrow": 149017377,
     "TillRouter": 149017384,
-    "ProofDesk": 149073846
+    "ProofDesk": 149189277
   },
   "deployedAt": "2026-12-17T14:23:32.741Z",
   "verification": {
@@ -60,7 +60,8 @@
       "TillCredit": "exact_match",
       "TillEscrow": "exact_match",
       "TillRouter": "exact_match",
-      "TillProbe": "exact_match"
+      "TillProbe": "exact_match",
+      "ProofDesk": "exact_match"
     },
     "bscscan": {
       "TillRegistry": "verified",
@@ -68,7 +69,8 @@
       "TillCredit": "verified",
       "TillEscrow": "verified",
       "TillRouter": "verified",
-      "TillProbe": "verified"
+      "TillProbe": "verified",
+      "ProofDesk": "verified (standard-json-input)"
     },
     "checkedAt": "2026-12-17T14:39:35.504Z",
     "note": "BscScan state read through the contract getabi endpoint; the earlier sets under previous are still live."
@@ -105,13 +107,25 @@
       }
     }
   ],
-  "ProofDesk": "0x2f3de171f1db28aa404158630842e2ea87cbd8a4",
+  "ProofDesk": "0xb49b336c1d33852ed179da9c1eed66a21c9cd96c",
   "previousProofDesk": [
     {
       "address": "0xe88dfb647c767b530c7a45a88f532393802b99df",
       "deployTx": "0xdfe758db8b1b7943484003f5ac918558a1888652a145605c348d60ecc7499986",
       "block": 149069683,
       "note": "first version: identical answers shared one encrypted handle; replaced by a masked version"
+    },
+    {
+      "address": "0x2f3de171f1db28aa404158630842e2ea87cbd8a4",
+      "deployTx": "0xcf11be8fd30911ec3d4f373a9b8a5a264f792ba11071d90959d1f38fd7c36106",
+      "block": 149073846,
+      "note": "second version: masked answers, calendar-day limits (the midnight rate bug); replaced by rolling-window limits, one open request per verifier and an inbox switch"
+    },
+    {
+      "address": "0x6c81843801c1e68ed17fd9b735b8219f635b2ad1",
+      "deployTx": "0xe21332ea3b09b509b8d238a0fa92d4ac47cd1f476543c045f021a28ec125061b",
+      "block": 149188696,
+      "note": "third version, replaced before any use: added per-merchant and per-verifier request indexes"
     }
   ]
 }

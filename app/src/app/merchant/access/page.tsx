@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { isAddress, type Address } from "viem";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { Gate } from "@/components/Wallet";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt } from "@/components/ui";
+import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor } from "@/components/ui";
 import { useAction, useWallet } from "@/lib/hooks";
 import { DELEGATED, DURATIONS, remaining, useGrants, type Grant } from "@/lib/delegation";
 import { errorText, shortAddr } from "@/lib/format";
@@ -161,6 +161,7 @@ export default function AccessPage() {
         <span className="eyebrow">Merchant · Access</span>
         <h1>Let your accountant see your books</h1>
         <p className="lede">Read-only access that ends on its own, for the number of days you choose. You can pull it back at any moment.</p>
+        <PageFor>Give an accountant or auditor read-only access to your books for a few days, and take it back whenever you like.</PageFor>
       </div>
       <Gate>
         <Access />

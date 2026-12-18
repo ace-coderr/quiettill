@@ -10,6 +10,7 @@ const CONTRACTS: [string, string][] = [
   ["TillBooks", D.books],
   ["TillCredit", D.credit],
   ["TillEscrow", D.escrow],
+  ["ProofDesk", D.desk],
   ["cUSDCMock", D.token],
 ];
 
@@ -44,7 +45,16 @@ export function Footer() {
                 <Link href="/lender">Lender console</Link>
               </li>
               <li>
+                <Link href="/tour">Guided tour</Link>
+              </li>
+              <li>
+                <Link href="/try">Try it yourself</Link>
+              </li>
+              <li>
                 <Link href="/trust">How privacy works</Link>
+              </li>
+              <li>
+                <Link href="/docs">Docs</Link>
               </li>
               <li>
                 <a href={REPO_URL} target="_blank" rel="noreferrer">

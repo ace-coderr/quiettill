@@ -1,0 +1,16 @@
+{
+  "name": "bscMainnet",
+  "chainId": 56,
+  "rpcEnv": "BSC_MAINNET_RPC",
+  "token": "REQUIRED: the confidential (ERC-7984) wrapper of the real stable token on this chain",
+  "admin": "REQUIRED: a Safe (multisig) address, ideally behind a timelock",
+  "lender": "REQUIRED: a Safe (multisig) address",
+  "requireContractAdmin": true,
+  "periodSeconds": 86400,
+  "perPayerCap": "100000000",
+  "settlementWindowSeconds": 86400,
+  "proofEpochSeconds": 86400,
+  "proofMaxPerEpoch": 3,
+  "proofTtlSeconds": 172800,
+  "notes": "Copy to bscMainnet.json and fill the REQUIRED fields. Nothing in the contracts is tied to a network: they pick Zama's addresses from the chain id. Check periodSeconds and the per-payer cap against the token's decimals first (6 decimals here)."
+}

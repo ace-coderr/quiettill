@@ -40,9 +40,10 @@ export const ACL_NOTES = [
 
 export const PROOF_RULES: { title: string; body: string }[] = [
   { title: "Fixed thresholds", body: "A verifier can only ask about 100, 250, 500, 1,000, 2,500, 5,000 or 10,000 cUSDC, over 1 to 8 days. There is no way to ask an arbitrary number, so a verifier cannot bisect to an exact revenue by choosing thresholds." },
-  { title: "One answer per verifier a day", body: "Each verifier wallet gets at most one approved answer per till per day (the contract counts in 24 hour epochs)." },
-  { title: "Three answers per till a day", body: "Whoever asks, a till gives at most 3 approved answers per day. A fresh wallet gets round the one-per-verifier rule but never this one. Both limits are public constants set when the contract was deployed." },
-  { title: "The merchant decides", body: "Every request needs the till owner's approval. Declining costs nothing and does not use the daily allowance. Unanswered requests expire after 48 hours." },
+  { title: "One answer per verifier a day", body: "A verifier wallet gets at most one approved answer per till in any rolling 24 hours, counted from its last approval. An earlier version counted calendar days and could be asked twice within minutes across midnight UTC. That was found in the red-team pass and fixed." },
+  { title: "Three answers per till a day", body: "Whoever asks, a till gives at most 3 approved answers in any rolling 24 hours. A fresh wallet gets round the one-per-verifier rule but never this one. Both limits are public constants set when the contract was deployed." },
+  { title: "One open request, and a switch", body: "A verifier can have only one open request per till, so a flood cannot bury real ones. The merchant can also close the inbox altogether with one tap, and each till's requests are listed separately." },
+  { title: "The merchant decides", body: "Every request needs the till owner's approval. Declining costs nothing and does not use the allowance. Unanswered requests expire after 48 hours." },
   { title: "Credit revenue only", body: "The comparison uses the credit total (capped per payer), the same number the lender sees as the basis for a limit, never the gross figure. One buyer paying many times cannot lift the answer past the cap." },
   { title: "What is not bounded", body: "Anyone can send requests, the only cost is gas. A patient verifier, or several cooperating ones, can learn which ladder rung the revenue sits under over several days. That is the coarse bucket this feature discloses by design. The contract limits how fast, and the merchant limits whether." },
 ];
@@ -64,6 +65,7 @@ export const LIMITS: string[] = [
   "Progress checks depend on the Zama relayer and key service for the public decryption.",
   "Access given to an auditor covers every till the merchant wallet owns, because the network records it per wallet and contract, not per till. It ends at the chosen time, but values the auditor already read on screen stay in their browser until the page is closed.",
   "Network access grants last at least one hour, so the shortest possible access window is one hour.",
+  "Which requests a merchant approves or declines is public. A merchant who declines only when the honest answer would be no is telling the verifier no. Decide on who is asking, not on the answer.",
   "ProofDesk needs the merchant to renew a permission each time a payment changes the day's total, so an approval can ask for one or two short extra confirmations.",
   "Money sent to the router, escrow or credit contract with a plain transfer (no hook) is not accounted for and cannot be recovered.",
 ];
@@ -84,4 +86,64 @@ export const HCU: { tx: string; total: string; depth: string; flag?: boolean }[]
   { tx: "Pay invoice, underpayment refunded", total: "3,153,290", depth: "1,025,000" },
   { tx: "requestDraw (worst case window)", total: "6,291,128", depth: "4,762,000", flag: true },
   { tx: "Pay invoice, active advance (holdback path)", total: "6,744,450", depth: "3,422,000", flag: true },
+];
+
+/** How an outsider could still infer something, and why we stopped where we did. */
+export const INFERENCE: { channel: string; what: string; status: string }[] = [
+  { channel: "Event fields", what: "Booked, InvoicePaid and the token transfer name the merchant, invoice, payer and token addresses. They never carry an amount or a flag. A designated invoice also shows who may pay it.", status: "Kept: the contracts and indexers need them. Open invoices keep the payer unnamed until paid." },
+  { channel: "Timing and counts", what: "When each payment, advance, checkpoint and proof request happened, and how many payments a till gets.", status: "Cannot be hidden on a public chain. Documented." },
+  { channel: "Success versus refund", what: "A payment that is too small is refunded in the same transaction instead of reverting, so a stranger cannot tell paid from underpaid by trying.", status: "Fixed by design. Gas and the locked operations are the same on both paths, and tests compare them." },
+  { channel: "Which functions ran", what: "A payment during an advance causes an extra transfer to the escrow and a Holdback event, so it is public that an advance is running.", status: "Kept: the advance status is public on purpose." },
+  { channel: "Reverts", what: "Rule checks that depend only on public data revert with a reason (limits, closed inbox, not the owner). None depends on a hidden value.", status: "Checked: no revert depends on a locked value." },
+  { channel: "Handle reuse", what: "The same operation on the same inputs gives the same handle. Zero totals share one empty handle, so an empty day looks the same everywhere. Each approved proof gets a masked, unique handle, so two answers cannot be compared.", status: "Tested for ProofDesk and the multi-merchant case." },
+  { channel: "Approve, decline, ignore", what: "The merchant's choice on a request is public. Declining only when the answer is no leaks the answer.", status: "Documented. Advice on this page and in the app." },
+  { channel: "Gas", what: "Gas hints only weakly at the branch because every branch runs the same locked operations.", status: "Documented." },
+  { channel: "Network address", what: "Your wallet's RPC provider and the Zama relayer see your IP address next to your wallet address.", status: "Addressed for routed flows by Quiet Route, see below. Your wallet still sends its own transaction." },
+];
+
+/** Every power an admin key holds today, and what it cannot do. */
+export const ADMIN: { contract: string; who: string; can: string; cannot: string }[] = [
+  { contract: "TillRegistry", who: "owner", can: "Pause new tills. Mark a till inactive (it cannot take payments or draw).", cannot: "Read any locked value. Move funds. Change a till's owner or payout." },
+  { contract: "TillBooks", who: "owner", can: "Wire the router and credit contract, once.", cannot: "Wire again. Read or edit books." },
+  { contract: "TillCredit", who: "owner and the lender", can: "Owner: pause, wire once. Lender (fixed forever): post terms, withdraw free liquidity.", cannot: "Read debts or limits. Take money lent to a merchant. Change a running advance." },
+  { contract: "TillEscrow", who: "owner", can: "Pause, wire once. Settling is open to anyone.", cannot: "Redirect escrow. It pays the lender only." },
+  { contract: "TillRouter", who: "owner", can: "Pause payments.", cannot: "Read invoices. Change an amount." },
+  { contract: "ProofDesk", who: "nobody", can: "Nothing. It has no owner, no pause and no upgrade.", cannot: "Anything." },
+  { contract: "Tokens", who: "nobody", can: "The test token is free to mint by design, for the testnet only.", cannot: "Mainnet uses a real wrapped token with its own rules." },
+];
+
+/** The exact order for an emergency stop. Pausing only one of the two silently defaults merchants. */
+export const RUNBOOK: string[] = [
+  "Pause the router and the credit contract in the same block, never the router alone: a paused router stops repayments while checkpoints keep running, and two missed checkpoints make a default.",
+  "Tell merchants and the lender. Nobody's money can be taken by the pause: unpaid invoices simply wait.",
+  "Fix or investigate. Funds in escrow and free liquidity stay where they are.",
+  "Unpause the router first so repayments can flow again.",
+  "Keep the credit contract paused for one checkpoint length, then unpause it, so no merchant is marked behind for time the router was stopped.",
+  "Record the events and the reason publicly.",
+];
+
+/** What changes before real money. */
+export const MAINNET: { title: string; body: string }[] = [
+  { title: "Admin keys become a multisig", body: "Owner and lender move to a Safe with a threshold, plus a timelock for posting terms, unpausing and marking a till inactive. Ownable becomes two-step so a wrong address cannot be set." },
+  { title: "Terms cannot move under a draw", body: "The draw request carries the terms it was computed under and fails if they changed. Today the app re-reads them just before sending, but a lender could still change them between preview and draw." },
+  { title: "Checkpoints skip suspended tills", body: "A till the admin marked inactive should not collect strikes while it cannot trade." },
+  { title: "Real tokens and a real key service", body: "The deploy script reads the chain, token, lender, admin and limits from a config file. Nothing in the contracts is tied to the testnet: they pick the Zama addresses from the chain id and support BNB Smart Chain mainnet." },
+  { title: "Independent audit and bug bounty", body: "An outside review of the five core contracts and the delegation flow before any mainnet money." },
+];
+
+/** What the red-team pass found. Evidence names the test that fails before the fix or pins the behaviour. */
+export const FINDINGS: { id: string; area: string; severity: "medium" | "low" | "info"; finding: string; outcome: string }[] = [
+  { id: "RT-A", area: "ProofDesk", severity: "medium", finding: "Limits counted calendar days, so a verifier could be answered twice within minutes across midnight UTC.", outcome: "Fixed: rolling 24 hour windows. The old contract is kept in the tests and still fails the new check." },
+  { id: "RT-B", area: "ProofDesk", severity: "medium", finding: "Anyone could flood a merchant's inbox with requests and bury real ones.", outcome: "Fixed: one open request per verifier and till, an inbox switch, per-till lists." },
+  { id: "RT-C", area: "Router and credit", severity: "medium", finding: "The lender can change the terms between a merchant's preview and draw.", outcome: "Documented, with the exact fix on the mainnet list. The app re-reads terms right before a draw." },
+  { id: "RT-D", area: "Admin", severity: "medium", finding: "Pausing only the router makes tills miss checkpoints and default. Suspending a till with an advance does the same.", outcome: "Documented as a runbook. The mainnet list skips suspended tills." },
+  { id: "RT-E", area: "Counters", severity: "low", finding: "The distinct-payer count counts attempts, including zero-balance wallets.", outcome: "By design: counting only successes would reveal success. The per-payer cap bounds the damage." },
+  { id: "RT-F", area: "Books", severity: "low", finding: "Gross sales can wrap past 2^64 on recycled volume.", outcome: "Documented: credit stays exact because supply bounds a single payment." },
+  { id: "RT-G", area: "Tokens", severity: "low", finding: "A plain transfer to a contract is not accounted for and is stuck.", outcome: "Documented. It also means the admin has no way to take funds." },
+  { id: "RT-H", area: "MCP server", severity: "medium", finding: "A merchant could put instructions in a till name and steer an agent that reads it.", outcome: "Fixed: names are marked untrusted data in tool output." },
+  { id: "RT-I", area: "MCP server", severity: "medium", finding: "An RPC address with a key in it could be echoed in an error.", outcome: "Fixed: errors are scrubbed. A recorded run checks 26 outputs against 7 keys and finds none." },
+  { id: "RT-J", area: "MCP server", severity: "low", finding: "A key with no access saw empty rows instead of being refused when every value was empty.", outcome: "Fixed: access is checked before anything else. Recorded run shows the refusal." },
+  { id: "RT-K", area: "App", severity: "medium", finding: "A wallet switched during a decryption could show the first wallet's number to the second.", outcome: "Fixed: results are dropped if the wallet changed while they were running." },
+  { id: "RT-L", area: "App", severity: "medium", finding: "An open invoice carries its amount in the link, so a tampered link could make a payer overpay.", outcome: "Fixed: the pay page warns that the amount comes from the link and asks to confirm large ones." },
+  { id: "RT-M", area: "App", severity: "low", finding: "Rejected signatures and wrong-network errors were shown as raw text.", outcome: "Fixed: plain messages for cancelled, wrong network, disconnected and unreachable." },
 ];

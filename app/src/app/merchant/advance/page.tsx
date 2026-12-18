@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { Gate } from "@/components/Wallet";
 import { MerchantBar } from "@/components/MerchantBar";
 import { Secret } from "@/components/Secret";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt, StatusPill } from "@/components/ui";
-import { useAction, useEvents, useSend, useWallet } from "@/lib/hooks";
+import { Empty, ErrorNote, KV, Loading, Pill, Receipt, StatusPill, PageFor } from "@/components/ui";
+import { useAction, useEvents, usePc, useSend, useWallet } from "@/lib/hooks";
 import { A, creditAbi, useActiveMerchant, useAdvance, useHandle, useRefreshAll, useTerms } from "@/lib/till";
 import { ZERO_HANDLE, errorText, fmtUnits, parseUnits6, txUrl } from "@/lib/format";
 
@@ -39,6 +39,12 @@ function Advance() {
   const m = useActiveMerchant(w.address);
   const id = m.active?.id;
   const terms = useTerms();
+  const pc = usePc();
+  // What the terms looked like when this page last showed them; compared again right before a draw.
+  const shownTerms = useRef<string | null>(null);
+  useEffect(() => {
+    shownTerms.current = terms.data ? JSON.stringify(terms.data, (_k, v) => (typeof v === "bigint" ? v.toString() : v)) : null;
+  }, [terms.data]);
   const adv = useAdvance(id);
   const events = useEvents();
   const now = useNow();
@@ -165,6 +171,13 @@ function Advance() {
               disabled={draw.pending || !units || units === 0n}
               onClick={() =>
                 draw.run(async () => {
+                  // The lender can change the terms at any time. Compare them with what this page showed, right before sending.
+                  setPhase("Checking the terms…");
+                  const now = (await pc.readContract({ address: A.credit, abi: creditAbi, functionName: "termsOf" })) as unknown;
+                  if (shownTerms.current && JSON.stringify(now, (_k, v) => (typeof v === "bigint" ? v.toString() : v)) !== shownTerms.current) {
+                    await refresh();
+                    throw new Error("The lender changed the terms while this page was open. Look at the new terms on this page, then ask again.");
+                  }
                   setPhase("Locking the amount… a few seconds");
                   const enc = await sdk.encrypt({ values: [{ value: units!, type: "euint64" }], contractAddress: A.credit, userAddress: w.address! });
                   setPhase("Confirm in your wallet…");
@@ -251,6 +264,7 @@ export default function AdvancePage() {
         <span className="eyebrow">Merchant · Advance</span>
         <h1>Borrow against your sales</h1>
         <p className="lede">The lender sets the terms in the open. Your sales and your debt stay with you.</p>
+        <PageFor>Borrow against your card sales: see the lender's terms, find out your limit in private, take an advance and watch it get repaid from sales.</PageFor>
       </div>
       <Gate>
         <Advance />

@@ -1,4 +1,5 @@
-import { ACL_COLUMNS, ACL_NOTES, ACL_ROWS, HCU, LEAKS, LIMITS, PROOF_RULES, type Cell } from "@/lib/trust-data";
+import { PageFor } from "@/components/ui";
+import { ACL_COLUMNS, ACL_NOTES, ACL_ROWS, ADMIN, FINDINGS, HCU, INFERENCE, LEAKS, LIMITS, MAINNET, PROOF_RULES, RUNBOOK, type Cell } from "@/lib/trust-data";
 import { deployments as D } from "@/lib/deployments";
 import { addrUrl } from "@/lib/format";
 import { SOURCIFY } from "@/lib/chain";
@@ -31,6 +32,7 @@ export default function TrustPage() {
         <span className="eyebrow">How privacy works</span>
         <h1>What is hidden, from whom, and what still shows</h1>
         <p className="lede">Amounts are locked on your own device before they reach the chain. Each locked value has a list of who may unlock it. Here is the whole list.</p>
+        <PageFor>The exact list of who can read what, what still leaks, what each action costs the chain to compute, and who holds admin powers.</PageFor>
       </div>
 
       <section className="stack">
@@ -134,6 +136,102 @@ export default function TrustPage() {
           </div>
         </div>
         <p className="small muted">Two paths are above 5,000,000 in total. Both stay well under the 20,000,000 transaction cap and under the 5,000,000 longest-chain cap.</p>
+      </section>
+
+      <section className="stack" style={{ marginTop: 44 }} id="inference">
+        <h2>What an outsider could still infer</h2>
+        <p className="muted">Every channel we looked at, whether we closed it, and what is left.</p>
+        <div className="plain tablewrap">
+          <table className="t">
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th>What it shows</th>
+                <th>Where we stand</th>
+              </tr>
+            </thead>
+            <tbody>
+              {INFERENCE.map((r) => (
+                <tr key={r.channel}>
+                  <td><b>{r.channel}</b></td>
+                  <td>{r.what}</td>
+                  <td className="muted">{r.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="stack" style={{ marginTop: 44 }} id="admin">
+        <h2>Who holds which power</h2>
+        <p className="muted">Today one test wallet holds the admin role and the lender role. The list below is exactly what that key can and cannot do.</p>
+        <div className="plain tablewrap">
+          <table className="t">
+            <thead>
+              <tr>
+                <th>Contract</th>
+                <th>Held by</th>
+                <th>Can</th>
+                <th>Cannot</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ADMIN.map((r) => (
+                <tr key={r.contract}>
+                  <td><b>{r.contract}</b></td>
+                  <td>{r.who}</td>
+                  <td>{r.can}</td>
+                  <td className="muted">{r.cannot}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <h3 style={{ marginTop: 18 }}>Emergency stop, in this order</h3>
+        <ol className="muted">
+          {RUNBOOK.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ol>
+        <h3 style={{ marginTop: 18 }}>Before real money</h3>
+        <div className="grid3">
+          {MAINNET.map((l, i) => (
+            <div key={l.title} className="plain line" style={{ ["--i" as string]: i }}>
+              <h3>{l.title}</h3>
+              <p className="muted" style={{ marginBottom: 0 }}>{l.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="stack" style={{ marginTop: 44 }} id="redteam">
+        <h2>What we attacked, and what we found</h2>
+        <p className="muted">Every row has a test in the repository. Fixed items have a test that failed before the fix.</p>
+        <div className="plain tablewrap">
+          <table className="t">
+            <thead>
+              <tr>
+                <th>No.</th>
+                <th>Where</th>
+                <th>Severity</th>
+                <th>Finding</th>
+                <th>Outcome</th>
+              </tr>
+            </thead>
+            <tbody>
+              {FINDINGS.map((f) => (
+                <tr key={f.id}>
+                  <td className="mono">{f.id}</td>
+                  <td>{f.area}</td>
+                  <td>{f.severity}</td>
+                  <td>{f.finding}</td>
+                  <td className="muted">{f.outcome}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section className="stack" style={{ marginTop: 44 }}>

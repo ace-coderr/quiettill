@@ -9,7 +9,8 @@ import { usePc } from "./hooks";
 /** The only thresholds a verifier can ask about, in whole cUSDC. Mirrors ProofDesk.ladder(). */
 export const LADDER = [100, 250, 500, 1000, 2500, 5000, 10000] as const;
 export const MAX_WINDOW = 8;
-export const PROOF_EPOCH = D.proofEpochSeconds;
+/** Length of the rolling window both rate limits use, in seconds. */
+export const PROOF_WINDOW = D.proofEpochSeconds;
 export const PROOF_MAX_PER_EPOCH = D.proofMaxPerEpoch;
 export const PROOF_TTL = D.proofTtlSeconds;
 
@@ -49,21 +50,40 @@ export function toRow(id: bigint, p: Record<string, unknown>, now = Math.floor(D
 export const question = (r: Pick<ProofRow, "window" | "rung">) =>
   `Is verified revenue over the last ${r.window} day${r.window === 1 ? "" : "s"} at least ${LADDER[r.rung]?.toLocaleString("en-US")} cUSDC?`;
 
-/** Every request on the desk, newest first. Only public facts live here: who asked, which till, the question and its status. */
-export function useProofs() {
+const PAGE = 50n;
+
+async function loadRows(pc: ReturnType<typeof usePc>, ids: bigint[]): Promise<ProofRow[]> {
+  if (ids.length === 0) return [];
+  const now = Math.floor(Date.now() / 1000);
+  const res = await pc.multicall({ contracts: ids.map((id) => ({ address: A.desk, abi: deskAbi, functionName: "proofOf", args: [id] }) as const), allowFailure: false });
+  return res.map((p, i) => toRow(ids[i]!, p as unknown as Record<string, unknown>, now));
+}
+
+/** The newest requests on one till, read from the desk's own per-till index, so another till's flood never buries them. */
+export function useMerchantProofs(merchantId?: bigint) {
   const pc = usePc();
   return useQuery({
-    queryKey: ["proofs", D.desk],
+    queryKey: ["proofs", "merchant", D.desk, String(merchantId)],
+    enabled: merchantId !== undefined,
     refetchInterval: 12_000,
-    queryFn: async (): Promise<ProofRow[]> => {
-      const count = (await pc.readContract({ address: A.desk, abi: deskAbi, functionName: "proofCount" })) as bigint;
-      const from = count > 150n ? count - 149n : 1n;
-      const ids: bigint[] = [];
-      for (let i = count; i >= from && i >= 1n; i--) ids.push(i);
-      const now = Math.floor(Date.now() / 1000);
-      return Promise.all(
-        ids.map(async (id) => toRow(id, (await pc.readContract({ address: A.desk, abi: deskAbi, functionName: "proofOf", args: [id] })) as unknown as Record<string, unknown>, now)),
-      );
+    queryFn: async () => {
+      const ids = (await pc.readContract({ address: A.desk, abi: deskAbi, functionName: "proofIdsOfMerchant", args: [merchantId!, 0n, PAGE] })) as readonly bigint[];
+      const total = (await pc.readContract({ address: A.desk, abi: deskAbi, functionName: "merchantProofCount", args: [merchantId!] })) as bigint;
+      return { rows: await loadRows(pc, [...ids]), total: Number(total) };
+    },
+  });
+}
+
+/** The newest requests one verifier wallet has sent. */
+export function useVerifierProofs(verifier?: Address) {
+  const pc = usePc();
+  return useQuery({
+    queryKey: ["proofs", "verifier", D.desk, verifier],
+    enabled: !!verifier,
+    refetchInterval: 12_000,
+    queryFn: async () => {
+      const ids = (await pc.readContract({ address: A.desk, abi: deskAbi, functionName: "proofIdsOfVerifier", args: [verifier!, 0n, PAGE] })) as readonly bigint[];
+      return loadRows(pc, [...ids]);
     },
   });
 }
@@ -80,7 +100,7 @@ export function useProof(id?: bigint) {
   });
 }
 
-/** Today's usage of the rate limits for one till and one verifier (public counters). */
+/** Where the two rate limits stand for one till and one verifier (public counters over a rolling window). */
 export function useQuota(merchantId?: bigint, verifier?: Address) {
   const pc = usePc();
   return useQuery({
@@ -88,12 +108,14 @@ export function useQuota(merchantId?: bigint, verifier?: Address) {
     enabled: merchantId !== undefined,
     refetchInterval: 15_000,
     queryFn: async () => {
-      const epoch = (await pc.readContract({ address: A.desk, abi: deskAbi, functionName: "currentEpoch" })) as bigint;
-      const used = (await pc.readContract({ address: A.desk, abi: deskAbi, functionName: "approvedInEpoch", args: [merchantId!, epoch] })) as number;
-      const verifierUsed = verifier
-        ? ((await pc.readContract({ address: A.desk, abi: deskAbi, functionName: "verifierUsed", args: [merchantId!, verifier, epoch] })) as boolean)
-        : false;
-      return { epoch, used: Number(used), verifierUsed };
+      const used = (await pc.readContract({ address: A.desk, abi: deskAbi, functionName: "approvedRecently", args: [merchantId!] })) as number;
+      const merchantAt = (await pc.readContract({ address: A.desk, abi: deskAbi, functionName: "merchantAvailableAt", args: [merchantId!] })) as bigint;
+      const verifierAt = verifier
+        ? ((await pc.readContract({ address: A.desk, abi: deskAbi, functionName: "verifierAvailableAt", args: [merchantId!, verifier] })) as bigint)
+        : 0n;
+      const closed = (await pc.readContract({ address: A.desk, abi: deskAbi, functionName: "closed", args: [merchantId!] })) as boolean;
+      const now = Math.floor(Date.now() / 1000);
+      return { used: Number(used), merchantAt: Number(merchantAt), verifierAt: Number(verifierAt), closed, verifierBlocked: Number(verifierAt) > now, merchantBlocked: Number(used) >= PROOF_MAX_PER_EPOCH && Number(merchantAt) > now };
     },
   });
 }

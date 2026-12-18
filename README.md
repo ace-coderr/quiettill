@@ -1,10 +1,45 @@
 # QuietTill
 
-Confidential merchant credit on the Zama FHEVM, live on **BNB Smart Chain testnet (chain id 97)**.
+**Get paid, borrow against your sales and prove you are doing well, without anyone seeing your numbers.** Live on **BNB Smart Chain testnet (chain id 97)** with the Zama confidential-computing library for the EVM. Live app: <https://quiettill.vercel.app>.
 
-A merchant takes payments from customers in a confidential ERC-7984 token (cUSDCMock). Every amount stays encrypted on chain: invoices, payments, revenue, credit limit, debt. A lender advances money against the merchant's *encrypted* trailing revenue and is repaid automatically out of a share of every payment. The only things that become public are the lender's terms and, once per checkpoint, two yes/no flags (behind / fully repaid).
+## In 30 seconds
 
-Status: Phase 0 (FHE stack proven on BSC testnet), Phase 1 (core contracts, tests, live deployment, live smoke test), Phase 2 (contract fixes and the full web app in `app/`) and Phase 3 (realistic terms, ProofDesk revenue proofs, time-boxed auditor access, an MCP server) are done. The app, the contracts and the live smoke run below all point at the same deployment.
+* A merchant opens a till and sends customers a pay link. Customers pay in a **confidential token**, so every invoice, payment, daily total, credit limit and debt is an **encrypted value on the chain**. The contracts compute on them without opening them.
+* A **lender** advances money against the merchant's encrypted sales and is repaid automatically from a share of each sale. The lender never reads the books: at each progress check the chain publishes one yes or no (behind or not, repaid or not).
+* A **landlord or supplier** can ask one fixed-ladder revenue question ("at least 1,000 over the last 7 days?") and get a single yes or no, only if the merchant approves.
+* An **accountant** can be let in for 1 to 30 days, then loses access by itself.
+* Nothing is mocked. Every figure you can unlock in the app comes from a real transaction on BSC testnet. An **MCP server** lets an AI agent use the same till under the same rules, and **Quiet Route** sends app and agent network traffic through the Nym mixnet so the RPC provider cannot link your IP to your wallet.
+
+| Look | Where |
+|---|---|
+| See it first, no wallet | [Guided tour](https://quiettill.vercel.app/tour): real values from three live tills, seen from three seats |
+| Do it yourself in 5 minutes | [Try it yourself](https://quiettill.vercel.app/try) |
+| Who can read what | [Privacy page](https://quiettill.vercel.app/trust) and the ACL matrix below |
+| Short docs | [/docs](https://quiettill.vercel.app/docs) |
+
+## The problem
+
+A small business that takes payments on a public chain shows every sale to its competitors, its landlord and its lender. Lenders normally fix this by asking for statements, which is slow and leaky. QuietTill keeps the numbers locked and still gives each party exactly the answer it needs: the merchant everything, the payer its own invoice, the lender one yes or no per check, a verifier one yes or no per question, an auditor what the merchant granted until the grant ends.
+
+## Try it in 5 minutes
+
+1. Open the [app](https://quiettill.vercel.app/try) and connect a wallet. The page adds BNB Smart Chain testnet for you.
+2. Get free test BNB from the [official faucet](https://www.bnbchain.org/en/testnet-faucet).
+3. Press **Get test dollars**. It mints free test dollars and locks them (turns them into the confidential token).
+4. Open a till, create an invoice with an amount, copy the link.
+5. Switch to a second account in your wallet, open the link and pay. Then look at **Books**: only your wallet can unlock the figure. Anyone else sees locked strips.
+
+Prefer to look first? The [tour](https://quiettill.vercel.app/tour) needs no wallet.
+
+## Tests
+
+Run `forge test` for the contracts (**216 tests**, including fuzz tests, a red-team suite and a legacy-contract regression) and `cd mcp && npm test` for the MCP safety tests (3). The Zama test tools run the real encrypted operations locally and measure the HCU costs shown below. `npm run phase1` and `scripts/phase3.ts` run the same flows against the live testnet through the real relayer and key service.
+
+```powershell
+npm install
+forge test
+cd mcp; npm install; npm test
+```
 
 ## How it works
 
@@ -149,6 +184,88 @@ Confidential does not mean invisible. With this design an observer, the lender, 
 * **A coarse revenue bucket, by design.** Each approved ProofDesk answer tells one verifier whether revenue clears one rung of a public ladder. Over days and rungs a verifier can place revenue between two rungs, never closer, and only with the merchant's approval each time.
 * **Gas usage** of a transaction hints at which branch ran only weakly, because every branch executes the same homomorphic operations (everything runs through `select`).
 
+### Every channel we checked
+
+<!-- inference:start -->
+| Channel | What it shows | Where we stand |
+|---|---|---|
+| Event fields | Booked, InvoicePaid and the token transfer name the merchant, invoice, payer and token addresses. They never carry an amount or a flag. A designated invoice also shows who may pay it. | Kept: the contracts and indexers need them. Open invoices keep the payer unnamed until paid. |
+| Timing and counts | When each payment, advance, checkpoint and proof request happened, and how many payments a till gets. | Cannot be hidden on a public chain. Documented. |
+| Success versus refund | A payment that is too small is refunded in the same transaction instead of reverting, so a stranger cannot tell paid from underpaid by trying. | Fixed by design. Gas and the locked operations are the same on both paths, and tests compare them. |
+| Which functions ran | A payment during an advance causes an extra transfer to the escrow and a Holdback event, so it is public that an advance is running. | Kept: the advance status is public on purpose. |
+| Reverts | Rule checks that depend only on public data revert with a reason (limits, closed inbox, not the owner). None depends on a hidden value. | Checked: no revert depends on a locked value. |
+| Handle reuse | The same operation on the same inputs gives the same handle. Zero totals share one empty handle, so an empty day looks the same everywhere. Each approved proof gets a masked, unique handle, so two answers cannot be compared. | Tested for ProofDesk and the multi-merchant case. |
+| Approve, decline, ignore | The merchant's choice on a request is public. Declining only when the answer is no leaks the answer. | Documented. Advice on this page and in the app. |
+| Gas | Gas hints only weakly at the branch because every branch runs the same locked operations. | Documented. |
+| Network address | Your wallet's RPC provider and the Zama relayer see your IP address next to your wallet address. | Addressed for routed flows by Quiet Route, see below. Your wallet still sends its own transaction. |
+<!-- inference:end -->
+
+## Red-team results
+
+Phase 4 attacked the contracts, the app and the MCP server. Each row has a test; fixed rows have a test that failed first. Run them with `forge test --match-contract "TillRedTeam|TillProofDesk"` and `cd mcp && npm test`. The recorded live MCP attack run is `deployments/mcp-redteam.txt` (26 outputs checked against 7 secret values, none found).
+
+<!-- redteam:start -->
+| No. | Where | Severity | Finding | Outcome |
+|---|---|---|---|---|
+| RT-A | ProofDesk | medium | Limits counted calendar days, so a verifier could be answered twice within minutes across midnight UTC. | Fixed: rolling 24 hour windows. The old contract is kept in the tests and still fails the new check. |
+| RT-B | ProofDesk | medium | Anyone could flood a merchant's inbox with requests and bury real ones. | Fixed: one open request per verifier and till, an inbox switch, per-till lists. |
+| RT-C | Router and credit | medium | The lender can change the terms between a merchant's preview and draw. | Documented, with the exact fix on the mainnet list. The app re-reads terms right before a draw. |
+| RT-D | Admin | medium | Pausing only the router makes tills miss checkpoints and default. Suspending a till with an advance does the same. | Documented as a runbook. The mainnet list skips suspended tills. |
+| RT-E | Counters | low | The distinct-payer count counts attempts, including zero-balance wallets. | By design: counting only successes would reveal success. The per-payer cap bounds the damage. |
+| RT-F | Books | low | Gross sales can wrap past 2^64 on recycled volume. | Documented: credit stays exact because supply bounds a single payment. |
+| RT-G | Tokens | low | A plain transfer to a contract is not accounted for and is stuck. | Documented. It also means the admin has no way to take funds. |
+| RT-H | MCP server | medium | A merchant could put instructions in a till name and steer an agent that reads it. | Fixed: names are marked untrusted data in tool output. |
+| RT-I | MCP server | medium | An RPC address with a key in it could be echoed in an error. | Fixed: errors are scrubbed. A recorded run checks 26 outputs against 7 keys and finds none. |
+| RT-J | MCP server | low | A key with no access saw empty rows instead of being refused when every value was empty. | Fixed: access is checked before anything else. Recorded run shows the refusal. |
+| RT-K | App | medium | A wallet switched during a decryption could show the first wallet's number to the second. | Fixed: results are dropped if the wallet changed while they were running. |
+| RT-L | App | medium | An open invoice carries its amount in the link, so a tampered link could make a payer overpay. | Fixed: the pay page warns that the amount comes from the link and asks to confirm large ones. |
+| RT-M | App | low | Rejected signatures and wrong-network errors were shown as raw text. | Fixed: plain messages for cancelled, wrong network, disconnected and unreachable. |
+<!-- redteam:end -->
+
+The five core contracts (Registry, Books, Credit, Escrow, Router) were **not** changed in this pass, because live tills depend on them and the findings in them are limits, not exploits. They are pinned by tests and carried on the mainnet list below. Only ProofDesk, which is independent, was fixed and redeployed.
+
+## Admin powers, emergency stop and the road to mainnet
+
+<!-- admin:start -->
+| Contract | Held by | Can | Cannot |
+|---|---|---|---|
+| TillRegistry | owner | Pause new tills. Mark a till inactive (it cannot take payments or draw). | Read any locked value. Move funds. Change a till's owner or payout. |
+| TillBooks | owner | Wire the router and credit contract, once. | Wire again. Read or edit books. |
+| TillCredit | owner and the lender | Owner: pause, wire once. Lender (fixed forever): post terms, withdraw free liquidity. | Read debts or limits. Take money lent to a merchant. Change a running advance. |
+| TillEscrow | owner | Pause, wire once. Settling is open to anyone. | Redirect escrow. It pays the lender only. |
+| TillRouter | owner | Pause payments. | Read invoices. Change an amount. |
+| ProofDesk | nobody | Nothing. It has no owner, no pause and no upgrade. | Anything. |
+| Tokens | nobody | The test token is free to mint by design, for the testnet only. | Mainnet uses a real wrapped token with its own rules. |
+
+**Emergency stop, in this order:**
+
+1. Pause the router and the credit contract in the same block, never the router alone: a paused router stops repayments while checkpoints keep running, and two missed checkpoints make a default.
+2. Tell merchants and the lender. Nobody's money can be taken by the pause: unpaid invoices simply wait.
+3. Fix or investigate. Funds in escrow and free liquidity stay where they are.
+4. Unpause the router first so repayments can flow again.
+5. Keep the credit contract paused for one checkpoint length, then unpause it, so no merchant is marked behind for time the router was stopped.
+6. Record the events and the reason publicly.
+<!-- admin:end -->
+
+### Mainnet deploy
+
+`scripts/deploy-network.ts <config.json>` deploys the whole set to any chain Zama supports from a config file (token, admin, lender, periods, caps). It dry-runs by default and refuses a plain key as admin when the config says a Safe is required. The contracts hold no network address: they pick the Zama addresses from `block.chainid`, which already includes BNB Smart Chain mainnet (56). Start from `deployments/config/bscMainnet.example.json`.
+
+```powershell
+npx tsx --env-file=.env scripts/deploy-network.ts deployments/config/bscMainnet.json            # dry run
+npx tsx --env-file=.env scripts/deploy-network.ts deployments/config/bscMainnet.json --execute
+```
+
+### Before real money
+
+<!-- mainnet:start -->
+* **Admin keys become a multisig.** Owner and lender move to a Safe with a threshold, plus a timelock for posting terms, unpausing and marking a till inactive. Ownable becomes two-step so a wrong address cannot be set.
+* **Terms cannot move under a draw.** The draw request carries the terms it was computed under and fails if they changed. Today the app re-reads them just before sending, but a lender could still change them between preview and draw.
+* **Checkpoints skip suspended tills.** A till the admin marked inactive should not collect strikes while it cannot trade.
+* **Real tokens and a real key service.** The deploy script reads the chain, token, lender, admin and limits from a config file. Nothing in the contracts is tied to the testnet: they pick the Zama addresses from the chain id and support BNB Smart Chain mainnet.
+* **Independent audit and bug bounty.** An outside review of the five core contracts and the delegation flow before any mainnet money.
+<!-- mainnet:end -->
+
 ## Known limitations of the MVP
 
 * Single lender, immutable at deploy.
@@ -156,9 +273,9 @@ Confidential does not mean invisible. With this design an observer, the lender, 
 * A draw above the limit yields 0 without reverting, which opens a zero-debt advance. The merchant can close it at once with `requestClose` and `closeZeroAdvance`; until then it cannot draw again.
 * An open invoice (no designated payer) cannot be read by the customer on chain; the amount travels in the pay link. The contract still enforces it: an underpayment or a second payment is refunded.
 * `TillBooks` keeps a plain 64-bit sum of gross revenue; it would wrap only after 2^64 base units in one period and is never used for credit decisions.
-* ProofDesk limits are per till per fixed 24 hour epoch: a fresh verifier address bypasses the per-verifier limit (not the per-till one), request spam costs only gas, and two answers can fall either side of an epoch boundary. The merchant approving each request is the real gate.
+* ProofDesk limits are rolling 24 hour windows per till: a fresh verifier address bypasses the per-verifier limit (not the per-till one). A verifier can hold only one open request per till, and the merchant can close the inbox, so spam cannot bury real requests. The merchant approving each request is the real gate, and approving or declining is itself public.
 * Auditor access is recorded per wallet and contract, so a grant covers every till the merchant wallet owns, lasts at least one hour, and cannot recall values an auditor already unlocked on screen.
-* The web app reads the 150 most recent ProofDesk requests, so heavy request spam on other tills could push an old request out of the inbox view (the contract still holds it).
+* The web app lists the newest 50 ProofDesk requests of each till from a per-till index, so one till's spam never hides another's.
 * Checkpoint finalization and early close depend on the Zama relayer / KMS for the public decryption.
 * Money sent to the router, escrow or credit contract with a plain `confidentialTransfer` (no hook) is not accounted for and cannot be recovered (and is not lendable: free liquidity counts deposits made through the hook only).
 
@@ -512,12 +629,12 @@ See `deployments/bscTestnet.json` for the machine-readable record (addresses, de
 | TillBooks | [`0xf742390F8FA63A61ffb89Af0A795BDaA0982ad4C`](https://testnet.bscscan.com/address/0xf742390F8FA63A61ffb89Af0A795BDaA0982ad4C) | [exact match](https://sourcify.dev/#/lookup/0xf742390F8FA63A61ffb89Af0A795BDaA0982ad4C) | [verified](https://testnet.bscscan.com/address/0xf742390F8FA63A61ffb89Af0A795BDaA0982ad4C#code) |
 | TillEscrow | [`0x013c3D9FC010dE3fd2906db7DE803F8293456814`](https://testnet.bscscan.com/address/0x013c3D9FC010dE3fd2906db7DE803F8293456814) | [exact match](https://sourcify.dev/#/lookup/0x013c3D9FC010dE3fd2906db7DE803F8293456814) | [verified](https://testnet.bscscan.com/address/0x013c3D9FC010dE3fd2906db7DE803F8293456814#code) |
 | TillRegistry | [`0x6767eD069Dd130A8E200a54D8426DD54630676F9`](https://testnet.bscscan.com/address/0x6767eD069Dd130A8E200a54D8426DD54630676F9) | [exact match](https://sourcify.dev/#/lookup/0x6767eD069Dd130A8E200a54D8426DD54630676F9) | [verified](https://testnet.bscscan.com/address/0x6767eD069Dd130A8E200a54D8426DD54630676F9#code) |
-| ProofDesk | [`0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4`](https://testnet.bscscan.com/address/0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4) | [exact match](https://sourcify.dev/#/lookup/0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4) | [source not accepted yet](https://testnet.bscscan.com/address/0x2F3dE171f1dB28AA404158630842E2EA87cbd8A4), see note |
+| ProofDesk | [`0xB49b336C1D33852Ed179Da9c1eEd66a21C9CD96c`](https://testnet.bscscan.com/address/0xB49b336C1D33852Ed179Da9c1eEd66a21C9CD96c) | [exact match](https://sourcify.dev/#/lookup/0xB49b336C1D33852Ed179Da9c1eEd66a21C9CD96c) | [verified](https://testnet.bscscan.com/address/0xB49b336C1D33852Ed179Da9c1eEd66a21C9CD96c#code) |
 | TillProbe | [`0x86EDe3aeaA169c1C35220CDE7E97F523E4d12129`](https://testnet.bscscan.com/address/0x86EDe3aeaA169c1C35220CDE7E97F523E4d12129) | [exact match](https://sourcify.dev/#/lookup/0x86EDe3aeaA169c1C35220CDE7E97F523E4d12129) | [verified](https://testnet.bscscan.com/address/0x86EDe3aeaA169c1C35220CDE7E97F523E4d12129#code) |
 
 Token used: cUSDCMock `0xbD875FBC6048461f703691793049Da082CeF9e78`. Admin and lender (testnet): `0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C`. Parameters: PERIOD 86400s (1 day), per-payer cap 100 cUSDC, settlement window 300s.
 
-BscScan has refused ProofDesk every time (six submissions, standard JSON and flattened; each job ends with "Unable to verify", error code 10003), although the same command verified the five core contracts and Sourcify reports an exact match for ProofDesk. The source is public on Sourcify and in this repository. The first ProofDesk (before the answer mask) is archived as `previousProofDesk` in the deployment record.
+ProofDesk is verified on both. BscScan refused it for a long time with error 10003 when submitted through `forge verify-contract`; submitting the standard JSON input with `scripts/verify-bscscan-json.mjs` worked. Three earlier ProofDesk contracts are archived as `previousProofDesk` in the deployment record (the first before the answer mask, the second with calendar-day limits, the third replaced before use); the app uses only the current one.
 
 `TillRegistry` is reused from the first deployment, so merchants registered earlier survive. 2 earlier set(s) of Books, Credit, Escrow and Router are archived under `previous` in `deployments/bscTestnet.json`; they are still live and verified, and the app does not use them.
 <!-- deployed:end -->
@@ -543,6 +660,8 @@ BscScan has refused ProofDesk every time (six submissions, standard JSON and fla
 | Auditor access, grant on 4 contracts | decrypts today's credit sales: **160 cUSDC** | [`0x01b5c659…`](https://testnet.bscscan.com/tx/0x01b5c65991721a1b83a5724e7a241098d69dca587cfa5d76e76054cc6e3fb581) |
 | Auditor access, after the merchant revokes | refused | [`0x9239c85c…`](https://testnet.bscscan.com/tx/0x9239c85c686a7e72dd8c71c5e1ee2fb50a9a8c9516a60dde1408005b2193eeb2) |
 | Auditor access, after a 1 hour grant expires | refused: Delegation from 0x10eA64bE1a8f4575c935D227296314288B3663aE to 0xf21550E0bF2049ba1361b8329E | n/a |
+
+The ProofDesk rows above ran on the first ProofDesk contract (archived). The current one changed its limits to rolling windows; its tests are in `test/TillProofDesk.t.sol`.
 
 Delegated decryption needs an expiry at least one hour ahead, so the expiry check is a real one-hour wait, not a simulated clock.
 <!-- phase3:end -->

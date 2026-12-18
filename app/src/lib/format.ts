@@ -23,9 +23,10 @@ export function fmtUnits(v: bigint): string {
 /** "12.5" -> 12500000n. Returns undefined for anything that is not a plain non-negative amount with <= 6 decimals. */
 export function parseUnits6(s: string): bigint | undefined {
   const t = s.trim();
-  if (!/^\d+(\.\d{1,6})?$/.test(t)) return undefined;
+  if (!/^\d{1,13}(\.\d{1,6})?$/.test(t)) return undefined;
   const [w, f = ""] = t.split(".");
-  return BigInt(w!) * 1_000_000n + BigInt(f.padEnd(6, "0"));
+  const v = BigInt(w!) * 1_000_000n + BigInt(f.padEnd(6, "0"));
+  return v <= 0xffffffffffffffffn ? v : undefined; // an encrypted amount is a 64-bit number
 }
 
 export const addrUrl = (a: string) => `${EXPLORER}/address/${a}`;
@@ -46,8 +47,10 @@ const REVERTS: Record<string, string> = {
   MerchantInactive: "This till is switched off.",
   BadTerms: "Those terms are not allowed. Check each number.",
   NotGranted: "The books changed since the last permission step. Run it again and the answer will be computed.",
-  VerifierLimit: "This verifier already got an answer from this till today. Another can be approved tomorrow.",
-  MerchantLimit: "This till has reached today's limit of approved proofs. Try again tomorrow.",
+  VerifierLimit: "This verifier already got an answer from this till in the last 24 hours. It can be answered again later.",
+  MerchantLimit: "This till has reached its limit of approved proofs for the last 24 hours. The next one frees up later.",
+  AlreadyPending: "You already have an open request on this till. Wait for the merchant to answer it.",
+  InboxIsClosed: "This merchant is not taking new requests right now.",
   RequestExpired: "This request ran out of time. Ask the verifier to send a new one.",
   NotPending: "This request has already been answered.",
   BadWindow: "Pick between 1 and 8 days.",
@@ -62,7 +65,10 @@ const REVERTS: Record<string, string> = {
 export function errorText(e: unknown): string {
   const err = e as { shortMessage?: string; message?: string; name?: string; cause?: { shortMessage?: string; message?: string }; walk?: (f: (x: unknown) => boolean) => unknown };
   const m = err?.shortMessage ?? err?.cause?.shortMessage ?? err?.message ?? String(e);
-  if (/user rejected|denied|rejected the request/i.test(m)) return "You cancelled the request in your wallet.";
+  if (/user rejected|user denied|denied|rejected|ACTION_REJECTED|code.?4001|cancell?ed/i.test(m)) return "You cancelled the request in your wallet. Nothing was sent.";
+  if (/does not match the target chain|ChainMismatch|chain mismatch|wrong (chain|network)|unrecognized chain|chain.*not configured|network changed/i.test(m)) return "Your wallet is on a different network. Switch to BNB Smart Chain testnet and try again.";
+  if (/disconnected|not connected|connector not connected|ConnectorNotConnected|no account/i.test(m)) return "Your wallet disconnected. Connect it again and try once more.";
+  if (/Failed to fetch|NetworkError|HttpRequestError|fetch failed|timed out|timeout/i.test(m)) return "Could not reach the network. Check your connection (or turn Quiet Route off) and try again.";
   const found = typeof err?.walk === "function" ? (err.walk((x) => typeof (x as { data?: { errorName?: string } })?.data?.errorName === "string") as { data?: { errorName?: string } } | null) : null;
   const name = found?.data?.errorName ?? Object.keys(REVERTS).find((k) => m.includes(k));
   if (name && REVERTS[name]) return REVERTS[name];

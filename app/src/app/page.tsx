@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { Secret, Cipher } from "@/components/Secret";
-import { KV, Receipt, StatusPill, Loading } from "@/components/ui";
+import { KV, PageFor, Receipt, StatusPill, Loading } from "@/components/ui";
 import { A, creditAbi, merchantsFrom, statsFrom, useAdvance, useBuckets, useHandle, useInvoice, useMerchantPublic } from "@/lib/till";
 import { useEvents } from "@/lib/hooks";
 import { ZERO_HANDLE } from "@/lib/format";
@@ -91,12 +91,16 @@ export default function Home() {
           <p className="lede">
             QuietTill is a till for merchants whose sales are nobody else&apos;s business. Customers pay with locked dollars, you borrow against your own sales, and a lender can see only whether you are on schedule.
           </p>
+          <PageFor>The front door: see what the public chain shows next to what the merchant sees, then take the tour or open a till.</PageFor>
           <div className="row">
             <Link className="btn seal" href="/merchant">
               Open a till
             </Link>
             <Link className="btn" href="/lender">
               Lend
+            </Link>
+            <Link className="btn ghost" href="/tour">
+              Take the tour
             </Link>
             <Link className="btn ghost" href="/trust">
               See what stays hidden

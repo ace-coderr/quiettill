@@ -282,7 +282,7 @@ async function main() {
         const missing = await read<Hex[]>(merchant, A.desk, abis.desk, "missingGrants", [merchantId, 7]);
         for (const [i, h] of missing.entries()) await write(merchant, ACL, aclAbi, "allow", [h, A.desk], `proofs:regrantD${i}`);
         rows.merchantLimit = await expectFail("fourth approval of the day from a new address", () => merchant.publicClient.simulateContract({ address: A.desk, abi: abis.desk, functionName: "approve", args: [fresh], account: merchant.account }));
-        rows.approvedToday = Number(await read<number>(merchant, A.desk, abis.desk, "approvedInEpoch", [merchantId, await read<bigint>(merchant, A.desk, abis.desk, "currentEpoch")]));
+        rows.approvedToday = Number(await read<number>(merchant, A.desk, abis.desk, "approvedRecently", [merchantId]));
         await write(merchant, A.desk, abis.desk, "decline", [fresh], "proofs:declineLeftover");
         await write(merchant, A.desk, abis.desk, "decline", [noId], "proofs:declineLeftover2");
       });

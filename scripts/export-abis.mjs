@@ -59,6 +59,7 @@ export const deployments = {
   desk: "${getAddress(dep.ProofDesk)}",
   token: "${getAddress(dep.token)}",
   periodSeconds: ${Number(dep.params.periodSeconds)},
+  proofTtlSeconds: ${Number(dep.params.proofDesk.requestTtlSeconds)},
 } as const;
 `,
 );

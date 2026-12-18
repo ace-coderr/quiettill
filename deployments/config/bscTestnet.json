@@ -1,0 +1,16 @@
+{
+  "name": "bscTestnet",
+  "chainId": 97,
+  "rpcEnv": "BSC_TESTNET_RPC",
+  "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "admin": "0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C",
+  "lender": "0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C",
+  "requireContractAdmin": false,
+  "periodSeconds": 86400,
+  "perPayerCap": "100000000",
+  "settlementWindowSeconds": 300,
+  "proofEpochSeconds": 86400,
+  "proofMaxPerEpoch": 3,
+  "proofTtlSeconds": 172800,
+  "notes": "The live testnet deployment. Running the script with this file in dry-run mode only prints the plan."
+}

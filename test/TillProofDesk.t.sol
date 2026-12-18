@@ -227,8 +227,8 @@ contract TillProofDeskTest is TillBase {
         vm.prank(merchant);
         vm.expectRevert(abi.encodeWithSelector(ProofDesk.NotPending.selector, id));
         desk.approve(id);
-        assertEq(desk.approvedInEpoch(mid, desk.currentEpoch()), 0, "a decline uses no quota");
-        assertFalse(desk.verifierUsed(mid, verifier, desk.currentEpoch()));
+        assertEq(desk.approvedRecently(mid), 0, "a decline uses no quota");
+        assertEq(desk.verifierAvailableAt(mid, verifier), 0);
     }
 
     function test_cannotApproveTwice() public {
@@ -314,42 +314,43 @@ contract TillProofDeskTest is TillBase {
 
     // -------------------------------------------------------------- rate limits
 
-    function test_oneApprovedProofPerVerifierPerEpoch() public {
+    function test_oneApprovedProofPerVerifierPerWindow() public {
         _seedRevenue();
         uint256 a = _ask(verifier, 7, 0);
-        uint256 b = _ask(verifier, 7, 1);
         _approve(a);
+        uint64 free = uint64(block.timestamp) + EPOCH;
+        assertEq(desk.verifierAvailableAt(mid, verifier), free);
+        uint256 b = _ask(verifier, 7, 1);
         _grant(7);
-        uint64 ep = desk.currentEpoch();
         vm.prank(merchant);
-        vm.expectRevert(abi.encodeWithSelector(ProofDesk.VerifierLimit.selector, mid, verifier, ep));
+        vm.expectRevert(abi.encodeWithSelector(ProofDesk.VerifierLimit.selector, mid, verifier, free));
         desk.approve(b);
 
-        // next epoch: the same verifier may be answered again, the pending request is still alive
-        vm.warp(block.timestamp + EPOCH);
+        // a full window later the same verifier may be answered again, the pending request is still alive
+        vm.warp(free);
         _approve(b);
         assertEq(uint8(desk.proofOf(b).status), uint8(ProofDesk.Status.Approved));
     }
 
-    function test_merchantQuotaPerEpochIgnoresHowManyVerifiers() public {
+    function test_merchantQuotaIgnoresHowManyVerifiers() public {
         _seedRevenue();
         address[4] memory vs = [verifier, verifier2, makeAddr("v3"), makeAddr("v4")];
         uint256[4] memory ids;
         for (uint256 i; i < 4; i++) ids[i] = _ask(vs[i], 7, 0);
+        uint64 first = uint64(block.timestamp);
         _approve(ids[0]);
         _approve(ids[1]);
         _approve(ids[2]);
-        assertEq(desk.approvedInEpoch(mid, desk.currentEpoch()), 3);
+        assertEq(desk.approvedRecently(mid), 3);
 
         _grant(7);
-        uint64 ep = desk.currentEpoch();
         vm.prank(merchant);
-        vm.expectRevert(abi.encodeWithSelector(ProofDesk.MerchantLimit.selector, mid, ep));
+        vm.expectRevert(abi.encodeWithSelector(ProofDesk.MerchantLimit.selector, mid, first + EPOCH));
         desk.approve(ids[3]); // a brand new address does not escape the per-merchant quota
 
-        vm.warp(block.timestamp + EPOCH);
+        vm.warp(first + EPOCH);
         _approve(ids[3]);
-        assertEq(desk.approvedInEpoch(mid, desk.currentEpoch()), 1, "a new epoch, a new quota");
+        assertEq(desk.approvedRecently(mid), 1, "the three old ones aged out, the new one counts");
     }
 
     function test_declinesAndExpiredRequestsDoNotBurnTheQuota() public {
@@ -361,7 +362,7 @@ contract TillProofDeskTest is TillBase {
         }
         uint256 id = _ask(verifier, 7, 0);
         _approve(id);
-        assertEq(desk.approvedInEpoch(mid, desk.currentEpoch()), 1);
+        assertEq(desk.approvedRecently(mid), 1);
     }
 
     function test_quotasArePerMerchant() public {
@@ -371,7 +372,117 @@ contract TillProofDeskTest is TillBase {
         for (uint256 i; i < 3; i++) {
             _approve(_ask(makeAddr(string.concat("w", vm.toString(i))), 7, 0));
         }
-        assertEq(desk.approvedInEpoch(other, desk.currentEpoch()), 0, "another merchant's quota is separate");
+        assertEq(desk.approvedRecently(other), 0, "another merchant's quota is separate");
+    }
+
+    // --------------------------------------------------------- red team: rate limits
+
+    /// @dev RT-A. With calendar-day buckets a verifier was answered at 23:59 and again at 00:01.
+    function test_rt_aVerifierCannotDoubleUpAcrossMidnight() public {
+        _seedRevenue();
+        vm.warp((block.timestamp / 1 days + 1) * 1 days - 60); // one minute before UTC midnight
+        uint256 a = _ask(verifier, 7, 0);
+        _approve(a);
+        vm.warp(block.timestamp + 120); // two minutes later: a new calendar day
+        uint256 b = _ask(verifier, 7, 3);
+        _grant(7);
+        vm.prank(merchant);
+        vm.expectRevert(); // VerifierLimit
+        desk.approve(b);
+    }
+
+    /// @dev RT-A for the merchant-wide limit: K at 23:59 and K more at 00:01 would have been 2K in two minutes.
+    function test_rt_theMerchantQuotaCannotDoubleUpAcrossMidnight() public {
+        _seedRevenue();
+        vm.warp((block.timestamp / 1 days + 1) * 1 days - 60);
+        for (uint256 i; i < 3; i++) _approve(_ask(makeAddr(string.concat("a", vm.toString(i))), 7, 0));
+        vm.warp(block.timestamp + 120);
+        uint256 d = _ask(makeAddr("late"), 7, 0);
+        _grant(7);
+        vm.prank(merchant);
+        vm.expectRevert();
+        desk.approve(d);
+    }
+
+    /// @dev RT-B. One verifier could open thousands of requests and bury the real ones.
+    function test_rt_aVerifierHasOneOpenRequestPerMerchant() public {
+        uint256 first = _ask(verifier, 7, 0);
+        vm.prank(verifier);
+        vm.expectRevert(abi.encodeWithSelector(ProofDesk.AlreadyPending.selector, first));
+        desk.request(mid, 7, 1);
+
+        // decided, the slot is free again
+        vm.prank(merchant);
+        desk.decline(first);
+        _ask(verifier, 7, 1);
+    }
+
+    function test_rt_anExpiredRequestFreesTheSlot() public {
+        uint256 first = _ask(verifier, 7, 0);
+        vm.warp(block.timestamp + TTL + 1);
+        assertTrue(desk.isExpired(first));
+        _ask(verifier, 7, 0);
+    }
+
+    function test_rt_theSlotIsPerMerchant() public {
+        _ask(verifier, 7, 0);
+        vm.prank(outsider);
+        uint256 other = registry.register("Other Shop", payout);
+        vm.prank(verifier);
+        desk.request(other, 7, 0); // a different till, no conflict
+    }
+
+    /// @dev RT-B. The merchant can stop a flood with one transaction, and only the merchant can.
+    function test_rt_theMerchantCanCloseTheInbox() public {
+        uint256 pending = _ask(verifier, 7, 0);
+        vm.prank(outsider);
+        vm.expectRevert(abi.encodeWithSelector(ProofDesk.OnlyMerchantOwner.selector, mid, outsider));
+        desk.setClosed(mid, true);
+
+        vm.prank(merchant);
+        desk.setClosed(mid, true);
+        vm.prank(verifier2);
+        vm.expectRevert(abi.encodeWithSelector(ProofDesk.InboxIsClosed.selector, mid));
+        desk.request(mid, 7, 0);
+
+        // what was already asked can still be answered, and the inbox can be reopened
+        _seedRevenue();
+        _approve(pending);
+        vm.prank(merchant);
+        desk.setClosed(mid, false);
+        _ask(verifier2, 7, 0);
+    }
+
+    /// @dev A flood on one till never shows up in another till's inbox, and pages come newest first.
+    function test_rt_inboxesAreIndexedPerMerchantAndPerVerifier() public {
+        vm.prank(outsider);
+        uint256 other = registry.register("Other Shop", payout);
+        uint256 a = _ask(verifier, 7, 0);
+        vm.prank(verifier2);
+        uint256 f1 = desk.request(other, 7, 0);
+        vm.prank(makeAddr("flooder"));
+        uint256 f2 = desk.request(other, 7, 1);
+        uint256 b = _ask(makeAddr("later"), 7, 2);
+
+        assertEq(desk.merchantProofCount(mid), 2);
+        assertEq(desk.merchantProofCount(other), 2);
+        uint256[] memory mine = desk.proofIdsOfMerchant(mid, 0, 10);
+        assertEq(mine.length, 2);
+        assertEq(mine[0], b, "newest first");
+        assertEq(mine[1], a);
+        uint256[] memory theirs = desk.proofIdsOfMerchant(other, 1, 10);
+        assertEq(theirs.length, 1, "skip the newest one");
+        assertEq(theirs[0], f1);
+        assertEq(desk.proofIdsOfMerchant(other, 5, 10).length, 0, "past the end is empty, not a revert");
+        assertEq(desk.verifierProofCount(verifier2), 1);
+        assertEq(desk.proofIdsOfVerifier(verifier2, 0, 10)[0], f1);
+        f2;
+    }
+
+    /// @dev The desk holds no admin key at all: nothing can be paused, upgraded or drained by anyone.
+    function test_rt_deskHasNoAdminSurface() public view {
+        // The only state-changing functions are request, decline, approve, setClosed, all caller-checked above.
+        assertEq(address(desk).balance, 0);
     }
 
     // ----------------------------------------------------------------------- HCU

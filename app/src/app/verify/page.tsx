@@ -4,10 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Gate } from "@/components/Wallet";
 import { Secret } from "@/components/Secret";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt } from "@/components/ui";
+import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor } from "@/components/ui";
 import { useAction, useEvents, useSend, useWallet } from "@/lib/hooks";
 import { A, deskAbi, merchantsFrom, useRefreshAll } from "@/lib/till";
-import { LADDER, MAX_WINDOW, PROOF_MAX_PER_EPOCH, PROOF_TTL, question, useProofs, type ProofRow } from "@/lib/proofs";
+import { LADDER, MAX_WINDOW, PROOF_MAX_PER_EPOCH, PROOF_TTL, PROOF_WINDOW, question, useVerifierProofs, type ProofRow } from "@/lib/proofs";
 import { errorText, shortAddr } from "@/lib/format";
 import { decodeEventLog } from "viem";
 
@@ -17,7 +17,7 @@ function Verify() {
   const w = useWallet();
   const router = useRouter();
   const events = useEvents();
-  const proofs = useProofs();
+  const proofs = useVerifierProofs(w.address);
   const send = useSend();
   const refresh = useRefreshAll();
   const act = useAction();
@@ -28,7 +28,7 @@ function Verify() {
   if (events.isLoading || proofs.isLoading) return <Loading label="Finding tills…" />;
   if (events.isError) return <ErrorNote text="Could not read the chain right now. Check your connection and reload the page." />;
   const tills = merchantsFrom(events.data);
-  const mine = (proofs.data ?? []).filter((r) => r.verifier.toLowerCase() === w.address?.toLowerCase());
+  const mine = proofs.data ?? [];
   const chosen = till === "" ? tills[tills.length - 1]?.id : BigInt(till);
 
   return (
@@ -98,7 +98,7 @@ function Verify() {
                 {act.pending ? "Sending…" : "Send the request"}
               </button>
               <p className="small muted" style={{ margin: 0 }}>
-                The merchant decides. They get {PROOF_TTL / 3600} hours to answer and give at most {PROOF_MAX_PER_EPOCH} answers a day.
+                The merchant decides. They get {PROOF_TTL / 3600} hours to answer, answer you at most once in {PROOF_WINDOW / 3600} hours, and give {PROOF_MAX_PER_EPOCH} answers in {PROOF_WINDOW / 3600} hours to anyone. One open request per till at a time.
               </p>
             </div>
           )}
@@ -149,6 +149,7 @@ export default function VerifyPage() {
         <span className="eyebrow">Verifier · ProofDesk</span>
         <h1>Check a till&apos;s revenue, privately</h1>
         <p className="lede">Landlords, suppliers and marketplaces can ask one question: does this till clear a level? The answer is a yes or no only you can read.</p>
+        <PageFor>Ask a till one revenue question and read the yes or no it sends back, if the merchant agrees.</PageFor>
       </div>
       <Gate>
         <Verify />

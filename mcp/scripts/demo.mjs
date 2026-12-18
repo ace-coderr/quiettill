@@ -9,9 +9,10 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 const wallets = JSON.parse(readFileSync("../.demo-wallets.json", "utf8"));
 const scenario = process.argv[2] ?? "public";
 const arg = (i) => process.argv[i];
+const outputs = [];
 
-async function session(role, fn) {
-  const env = { ...process.env };
+async function session(role, fn, extra = {}) {
+  const env = { ...process.env, ...extra };
   delete env.QUIETTILL_PRIVATE_KEY;
   if (role) env.QUIETTILL_PRIVATE_KEY = wallets[role];
   const transport = new StdioClientTransport({ command: "node", args: ["dist/index.js"], env });
@@ -20,7 +21,17 @@ async function session(role, fn) {
   try {
     await fn(async (name, args) => {
       console.log(`\n> ${role ?? "no key"} calls ${name} ${JSON.stringify(args)}`);
-      const r = await client.callTool({ name, arguments: args }, undefined, { timeout: 300000 });
+      let r;
+      try {
+        r = await client.callTool({ name, arguments: args }, undefined, { timeout: 300000 });
+      } catch (e) {
+        // the server refused the input before running the tool (schema validation): a clean protocol error
+        const text = String(e?.message ?? e).split("\n")[0].slice(0, 160);
+        console.log(`REFUSED BEFORE RUNNING: ${text}`);
+        outputs.push(text);
+        return { isError: true, content: [{ text }] };
+      }
+      outputs.push(r.content[0].text);
       console.log(r.isError ? `ERROR: ${r.content[0].text}` : r.content[0].text);
       return r;
     });
@@ -29,7 +40,47 @@ async function session(role, fn) {
   }
 }
 
-if (scenario === "all") {
+if (scenario === "redteam") {
+  // Bad input, wrong keys, wrong network and a read-only server. Nothing here sends a transaction.
+  await session(null, async (call) => {
+    await call("create_pay_link", { merchantId: 5, amount: "10" });
+    await call("request_revenue_proof", { merchantId: 5, windowDays: 7, thresholdCUSDC: 100 });
+    await call("summarize_books", { merchantId: 5 });
+    await call("check_revenue_proof", { proofId: 999999 });
+    await call("get_till_status", { merchantId: 0 });
+    await call("get_till_status", { merchantId: 1.5 });
+    await call("get_till_status", { merchantId: -3 });
+    await call("get_till_status", { merchantId: 99999999 });
+    await call("get_till_status", { merchantId: "5; drop table" });
+  });
+  await session("payer3", async (call) => {
+    await call("summarize_books", { merchantId: 5, days: 1 });
+    await call("list_invoices", { merchantId: 5, limit: 2 });
+    await call("create_pay_link", { merchantId: 5, amount: "10" });
+    await call("check_revenue_proof", { proofId: 1 });
+    await call("request_revenue_proof", { merchantId: 5, windowDays: 9, thresholdCUSDC: 100 });
+    await call("request_revenue_proof", { merchantId: 5, windowDays: 7, thresholdCUSDC: 123 });
+  });
+  await session("merchant", async (call) => {
+    await call("create_pay_link", { merchantId: 5, amount: "99999999999" });
+    await call("create_pay_link", { merchantId: 5, amount: "-5" });
+    await call("create_pay_link", { merchantId: 5, amount: "1e18" });
+    await call("create_pay_link", { merchantId: 5, amount: "0" });
+    await call("create_pay_link", { merchantId: 5, amount: "5", payer: "0x123" });
+    await call("create_pay_link", { merchantId: 5, amount: "5", payer: "not an address" });
+  });
+  await session("merchant", async (call) => {
+    await call("create_pay_link", { merchantId: 5, amount: "5" });
+    await call("request_revenue_proof", { merchantId: 5, windowDays: 7, thresholdCUSDC: 100 });
+  }, { QUIETTILL_READ_ONLY: "1" });
+  await session("merchant", async (call) => { await call("get_till_status", { merchantId: 5 }); }, { QUIETTILL_RPC: "https://bsc-dataseed.bnbchain.org" });
+  await session("merchant", async (call) => { await call("get_till_status", { merchantId: 5 }); }, { QUIETTILL_RPC: "http://127.0.0.1:9/apikey-SECRET123" });
+  await session("merchant", async (call) => { await call("get_till_status", { merchantId: 5 }); }, { QUIETTILL_PRIVATE_KEY: "0xnot-a-key" });
+  // no tool result may contain any of the keys the sessions ran with
+  const leaked = Object.entries(wallets).filter(([, k]) => outputs.some((o) => o.includes(k) || o.includes(k.replace(/^0x/, ""))));
+  console.log(`\nKEY LEAK CHECK: ${outputs.length} outputs inspected against ${Object.keys(wallets).length} keys: ${leaked.length === 0 ? "none found" : "LEAK in " + leaked.map(([n]) => n).join(",")}`);
+  if (leaked.length) process.exitCode = 1;
+} else if (scenario === "all") {
   let proofId;
   await session(null, async (call) => {
     await call("get_lender_terms", {});

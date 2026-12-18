@@ -28,7 +28,7 @@ const TITLES: Record<StepKey, [string, string]> = {
 
 export default function PayPage({ params }: { params: Promise<{ merchantId: string; invoiceId: string }> }) {
   const p = use(params);
-  const parsed = /^\d+$/.test(p.merchantId) && /^\d+$/.test(p.invoiceId);
+  const parsed = /^\d{1,12}$/.test(p.merchantId) && /^\d{1,12}$/.test(p.invoiceId) && p.merchantId !== "0" && p.invoiceId !== "0";
   if (!parsed) {
     return (
       <div className="wrap page">
@@ -58,6 +58,7 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
   const [outcome, setOutcome] = useState<"paid" | "refunded" | "already" | null>(null);
   const [owed, setOwed] = useState<bigint | null>(null);
   const [typed, setTyped] = useState("");
+  const [sure, setSure] = useState(false);
 
   const usdc = useReadContract({ address: A.usdc, abi: erc20Abi, functionName: "balanceOf", args: [w.address!], chainId: bscTestnet.id, query: { enabled: !!w.address, refetchInterval: 12_000 } });
 
@@ -70,6 +71,8 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
   const open = !!data?.exists && data.payer === zeroAddress;
   const hashAmount = typeof window === "undefined" ? undefined : new URLSearchParams(window.location.hash.slice(1)).get("amount");
   const openAmount = parseUnits6(typed || hashAmount || "");
+  // The amount of an open invoice comes from the link or from what was typed, not from the chain, and an overpayment is not refunded.
+  const bigOpen = open && openAmount !== undefined && openAmount > 500_000_000n;
   const wrongPayer = !!(w.address && data?.exists && !open && data.payer.toLowerCase() !== w.address.toLowerCase());
   const mintOnly = async () => {
     setError(null);
@@ -96,6 +99,7 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
         // An open invoice cannot be read by the customer: the merchant shares the amount in the link.
         amount = openAmount;
         if (amount === undefined || amount === 0n) throw new Error("Enter the amount the merchant asked for.");
+        if (bigOpen && !sure) throw new Error("That is a large amount. Tick the box to confirm you checked it with the merchant.");
       } else {
         mark("unlock", "now", "Waiting for your wallet…");
         first = await reveal([
@@ -263,6 +267,17 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
                       The payment was lower than the invoice, so it was sent straight back to you and the invoice stays open. Nothing was taken. Press <b>Pay</b> again to retry.
                     </p>
                   </div>
+                )}
+                {open && (
+                  <p className="small muted" style={{ margin: 0 }}>
+                    This invoice is open, so the amount comes from the link and your wallet cannot check it against the chain. Pay only what the merchant told you: anything above the invoice is not sent back.
+                  </p>
+                )}
+                {bigOpen && (
+                  <label className="row small" style={{ gap: 8, alignItems: "flex-start" }}>
+                    <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />
+                    <span>I checked this large amount ({fmtUnits(openAmount!)} cUSDC) with the merchant.</span>
+                  </label>
                 )}
                 {started && <Steps items={stepItems} />}
                 {running && <div className="bar" />}

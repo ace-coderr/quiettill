@@ -3,6 +3,16 @@
 import type { ReactNode } from "react";
 import { STATUS_LABEL, type StatusName } from "@/lib/format";
 
+/** The one-line "what is this page for" under every page title. */
+export function PageFor({ children }: { children: ReactNode }) {
+  return (
+    <p className="pagefor">
+      <b>What this page is for</b>
+      <span>{children}</span>
+    </p>
+  );
+}
+
 export function Pill({ tone, children, pulse }: { tone: "ok" | "warn" | "bad" | "seal" | "idle"; children: ReactNode; pulse?: boolean }) {
   return (
     <span className={`pill ${tone}${pulse ? " pulse" : ""}`}>

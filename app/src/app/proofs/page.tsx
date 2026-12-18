@@ -6,10 +6,10 @@ import { parseAbi } from "viem";
 import { Gate } from "@/components/Wallet";
 import { MerchantBar } from "@/components/MerchantBar";
 import { Secret } from "@/components/Secret";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt } from "@/components/ui";
+import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor } from "@/components/ui";
 import { ACL_ADDRESS, useAction, useSend, usePc, useWallet } from "@/lib/hooks";
 import { A, deskAbi, useActiveMerchant, useRefreshAll } from "@/lib/till";
-import { LADDER, PROOF_EPOCH, PROOF_MAX_PER_EPOCH, PROOF_TTL, question, useProofs, useQuota, type ProofRow } from "@/lib/proofs";
+import { LADDER, PROOF_MAX_PER_EPOCH, PROOF_TTL, PROOF_WINDOW, question, useMerchantProofs, useQuota, type ProofRow } from "@/lib/proofs";
 import { errorText, shortAddr, txUrl } from "@/lib/format";
 
 const aclAllow = parseAbi(["function allow(bytes32 handle, address account)"]);
@@ -25,10 +25,10 @@ function Request({ r, merchantId }: { r: ProofRow; merchantId: bigint }) {
   const quota = useQuota(merchantId, r.verifier);
   const [phase, setPhase] = useState("");
   const pending = r.state === "Pending";
-  const blocked = quota.data?.verifierUsed
-    ? "This verifier has already been answered today."
-    : quota.data && quota.data.used >= PROOF_MAX_PER_EPOCH
-      ? `This till has given its ${PROOF_MAX_PER_EPOCH} answers for today.`
+  const blocked = quota.data?.verifierBlocked
+    ? `This verifier was answered in the last ${PROOF_WINDOW / 3600} hours. It can be answered again in ${left(quota.data.verifierAt - Math.floor(Date.now() / 1000))}.`
+    : quota.data?.merchantBlocked
+      ? `This till has given its ${PROOF_MAX_PER_EPOCH} answers for the last ${PROOF_WINDOW / 3600} hours. The next one frees up in ${left(quota.data.merchantAt - Math.floor(Date.now() / 1000))}.`
       : "";
 
   async function approve() {
@@ -107,14 +107,18 @@ function Request({ r, merchantId }: { r: ProofRow; merchantId: bigint }) {
 function Inbox() {
   const w = useWallet();
   const m = useActiveMerchant(w.address);
-  const proofs = useProofs();
   const id = m.active?.id;
+  const proofs = useMerchantProofs(id);
+  const send = useSend();
+  const refresh = useRefreshAll();
+  const closing = useAction();
+  const quota = useQuota(id);
 
   if (m.isLoading || proofs.isLoading) return <Loading label="Opening your inbox…" />;
   if (m.isError || proofs.isError) return <ErrorNote text="Could not read the chain right now. Check your connection and reload the page." />;
   if (!m.active || id === undefined) return <Empty title="Open a till first">Proof requests arrive once you have a till. <a href="/merchant">Open one</a>.</Empty>;
 
-  const mine = (proofs.data ?? []).filter((r) => r.merchantId === id);
+  const mine = proofs.data?.rows ?? [];
   const open = mine.filter((r) => r.state === "Pending");
   const history = mine.filter((r) => r.state !== "Pending");
 
@@ -129,15 +133,33 @@ function Inbox() {
           <KV k="What a verifier asks" hint="Always one of these amounts">{LADDER.map((n) => n.toLocaleString("en-US")).join(" · ")} cUSDC</KV>
           <KV k="What they learn" hint="Nothing else">Yes or no</KV>
           <KV k="Counts">Verified credit sales, no wash trades</KV>
-          <KV k="Answers per verifier">1 a day per till</KV>
-          <KV k="Answers per till">{PROOF_MAX_PER_EPOCH} a day, from anyone</KV>
+          <KV k="Answers per verifier">1 in any {PROOF_WINDOW / 3600} hours</KV>
+          <KV k="Answers per till">{PROOF_MAX_PER_EPOCH} in any {PROOF_WINDOW / 3600} hours, from anyone</KV>
           <KV k="Requests expire after">{PROOF_TTL / 3600} hours</KV>
+          <KV k="Open requests per verifier">1 at a time</KV>
           <p className="small muted" style={{ marginTop: 10 }}>
-            Day = {PROOF_EPOCH / 3600} hours since the contract started counting. You decide every request; declining costs nothing.
+            The limits roll: there is no midnight to wait for, and none to exploit. You decide every request; declining costs nothing.
           </p>
+          <ErrorNote text={closing.error} />
+          <button
+            className="btn ghost small"
+            type="button"
+            disabled={closing.pending || quota.data === undefined}
+            onClick={() =>
+              closing.run(async () => {
+                await send({ address: A.desk, abi: deskAbi, functionName: "setClosed", args: [id, !quota.data?.closed] });
+                await quota.refetch();
+                await refresh();
+              }, errorText)
+            }
+          >
+            {closing.pending ? "Working…" : quota.data?.closed ? "Open my inbox again" : "Close my inbox to new requests"}
+          </button>
+          {quota.data?.closed && <p className="small muted" style={{ marginTop: 8 }}>Your inbox is closed. Nobody can send a new request until you reopen it.</p>}
         </Receipt>
       </div>
       <Receipt title="History" tag={`${history.length}`}>
+        {proofs.data && proofs.data.total > proofs.data.rows.length && <p className="small muted">Showing the newest {proofs.data.rows.length} of {proofs.data.total}.</p>}
         {history.length === 0 ? <p className="muted">Answered requests show up here.</p> : <div className="stack">{history.map((r) => <Request key={String(r.id)} r={r} merchantId={id} />)}</div>}
       </Receipt>
     </div>
@@ -151,6 +173,7 @@ export default function ProofsPage() {
         <span className="eyebrow">Merchant · ProofDesk</span>
         <h1>Prove your revenue without showing it</h1>
         <p className="lede">A landlord or supplier asks whether you clear a level. You say yes or no to the request, and they get a yes or no back. Never a number.</p>
+        <PageFor>Answer a landlord's or supplier's question about your revenue with a yes or no, without showing them any figures.</PageFor>
       </div>
       <Gate>
         <Inbox />

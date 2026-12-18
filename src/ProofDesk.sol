@@ -27,11 +27,14 @@ interface ITillBooksReader {
 ///
 ///      Anti binary search (a verifier that may ask any threshold can bisect the exact revenue):
 ///        1. thresholds come from a fixed ladder, no arbitrary number can be asked;
-///        2. at most ONE approved proof per verifier per merchant per epoch;
-///        3. at most `maxPerEpoch` approved proofs per merchant per epoch, whoever asks;
+///        2. at most ONE approved proof per verifier per merchant in any rolling `epochLength` seconds;
+///        3. at most `maxPerEpoch` approved proofs per merchant in any rolling `epochLength` seconds, whoever asks;
 ///        4. the merchant approves each request, and requests expire after `requestTtl`.
+///      Limits 2 and 3 are ROLLING windows, not calendar days: with calendar buckets a verifier could be answered at
+///      23:59 and again at 00:01, doubling the rate at every boundary (red-team finding RT-A).
+///      Spam control: one open request per verifier per merchant, and the merchant can close its inbox with `setClosed`.
 ///      What this bounds and what it does not: a fresh verifier address gets around (2) but never around (3), and the
-///      merchant is the last gate. Across epochs a patient verifier can still narrow revenue to the width of the
+///      merchant is the last gate. Over many windows a patient verifier can still narrow revenue to the width of the
 ///      ladder rungs it sees, which is disclosed by design (see README "What still leaks").
 contract ProofDesk is ZamaBscConfig, ReentrancyGuard {
     enum Status {
@@ -66,12 +69,23 @@ contract ProofDesk is ZamaBscConfig, ReentrancyGuard {
 
     uint256 public proofCount;
     mapping(uint256 id => Proof) private _proofs;
-    mapping(uint256 merchantId => mapping(uint64 epoch => uint16)) private _approvedInEpoch;
-    mapping(uint256 merchantId => mapping(address verifier => mapping(uint64 epoch => bool))) private _verifierUsed;
+    /// @dev Last `maxPerEpoch` approval times per merchant, used as a ring: the slot at `_head` holds the oldest one.
+    mapping(uint256 merchantId => mapping(uint16 slot => uint64)) private _ring;
+    mapping(uint256 merchantId => uint16) private _head;
+    mapping(uint256 merchantId => mapping(address verifier => uint64)) private _lastApproved;
+    /// @dev The request a verifier currently has open on a merchant (0 = none).
+    mapping(uint256 merchantId => mapping(address verifier => uint256)) private _openRequest;
+    /// @dev Request ids per merchant and per verifier, so an inbox reads only its own requests, newest page first, no
+    ///      matter how many requests other tills receive (a flood on one till cannot bury another's inbox).
+    mapping(uint256 merchantId => uint256[]) private _byMerchant;
+    mapping(address verifier => uint256[]) private _byVerifier;
+    /// @notice A merchant that closed its inbox accepts no new requests.
+    mapping(uint256 merchantId => bool) public closed;
 
     event ProofRequested(uint256 indexed id, uint256 indexed merchantId, address indexed verifier, uint8 window, uint8 rung);
     event ProofApproved(uint256 indexed id, uint256 indexed merchantId, address indexed verifier, bytes32 answerHandle);
     event ProofDeclined(uint256 indexed id, uint256 indexed merchantId, address indexed verifier);
+    event InboxClosed(uint256 indexed merchantId, bool closed);
 
     error ZeroAddress();
     error BadParams();
@@ -82,9 +96,12 @@ contract ProofDesk is ZamaBscConfig, ReentrancyGuard {
     error NotPending(uint256 id);
     error OnlyMerchantOwner(uint256 merchantId, address caller);
     error RequestExpired(uint256 id);
-    error VerifierLimit(uint256 merchantId, address verifier, uint64 epoch);
-    error MerchantLimit(uint256 merchantId, uint64 epoch);
+    /// @dev `availableAt` is the unix time at which the limit frees up again.
+    error VerifierLimit(uint256 merchantId, address verifier, uint64 availableAt);
+    error MerchantLimit(uint256 merchantId, uint64 availableAt);
     error NotGranted(uint64 period);
+    error AlreadyPending(uint256 id);
+    error InboxIsClosed(uint256 merchantId);
 
     constructor(address registry_, address books_, uint64 epochLength_, uint16 maxPerEpoch_, uint64 requestTtl_) {
         if (registry_ == address(0) || books_ == address(0)) revert ZeroAddress();
@@ -117,8 +134,20 @@ contract ProofDesk is ZamaBscConfig, ReentrancyGuard {
         if (window == 0 || window > MAX_WINDOW) revert BadWindow(window);
         if (rung >= RUNGS) revert BadRung(rung);
         if (!registry.isActive(merchantId)) revert MerchantInactive(merchantId);
+        if (closed[merchantId]) revert InboxIsClosed(merchantId);
+
+        uint256 open = _openRequest[merchantId][msg.sender];
+        if (open != 0) {
+            Proof storage prev = _proofs[open];
+            if (prev.status == Status.Pending && block.timestamp <= uint256(prev.createdAt) + requestTtl) {
+                revert AlreadyPending(open);
+            }
+        }
 
         id = ++proofCount;
+        _openRequest[merchantId][msg.sender] = id;
+        _byMerchant[merchantId].push(id);
+        _byVerifier[msg.sender].push(id);
         _proofs[id] = Proof({
             verifier: msg.sender,
             merchantId: merchantId,
@@ -140,20 +169,31 @@ contract ProofDesk is ZamaBscConfig, ReentrancyGuard {
         emit ProofDeclined(id, p.merchantId, p.verifier);
     }
 
+    /// @notice The merchant opens or closes its inbox. A closed inbox refuses new requests (pending ones stay).
+    function setClosed(uint256 merchantId, bool value) external {
+        if (registry.merchantOwner(merchantId) != msg.sender) revert OnlyMerchantOwner(merchantId, msg.sender);
+        closed[merchantId] = value;
+        emit InboxClosed(merchantId, value);
+    }
+
     /// @notice The merchant says yes. Computes the answer and lets only the verifier and the merchant decrypt it.
     function approve(uint256 id) external nonReentrant {
         Proof storage p = _pendingFor(id);
         if (block.timestamp > uint256(p.createdAt) + requestTtl) revert RequestExpired(id);
 
-        uint64 epoch = uint64(block.timestamp) / epochLength;
-        if (_verifierUsed[p.merchantId][p.verifier][epoch]) revert VerifierLimit(p.merchantId, p.verifier, epoch);
-        if (_approvedInEpoch[p.merchantId][epoch] >= maxPerEpoch) revert MerchantLimit(p.merchantId, epoch);
+        uint64 nowTs = uint64(block.timestamp);
+        uint64 last = _lastApproved[p.merchantId][p.verifier];
+        if (last != 0 && nowTs < last + epochLength) revert VerifierLimit(p.merchantId, p.verifier, last + epochLength);
+        uint16 head = _head[p.merchantId];
+        uint64 oldest = _ring[p.merchantId][head];
+        if (oldest != 0 && nowTs < oldest + epochLength) revert MerchantLimit(p.merchantId, oldest + epochLength);
 
         // Effects first: nothing below can re-enter this proof or the counters.
         p.status = Status.Approved;
-        p.decidedAt = uint64(block.timestamp);
-        _verifierUsed[p.merchantId][p.verifier][epoch] = true;
-        _approvedInEpoch[p.merchantId][epoch] += 1;
+        p.decidedAt = nowTs;
+        _lastApproved[p.merchantId][p.verifier] = nowTs;
+        _ring[p.merchantId][head] = nowTs;
+        _head[p.merchantId] = (head + 1) % maxPerEpoch;
 
         // The encrypted bit is XOR-ed with a fresh random bit twice. The value does not change, but the handle is new for
         // every approval: identical questions on identical books would otherwise produce the same handle, which would let
@@ -181,16 +221,47 @@ contract ProofDesk is ZamaBscConfig, ReentrancyGuard {
         return p.status == Status.Pending && block.timestamp > uint256(p.createdAt) + requestTtl;
     }
 
-    function approvedInEpoch(uint256 merchantId, uint64 epoch) external view returns (uint16) {
-        return _approvedInEpoch[merchantId][epoch];
+    function merchantProofCount(uint256 merchantId) external view returns (uint256) {
+        return _byMerchant[merchantId].length;
     }
 
-    function verifierUsed(uint256 merchantId, address verifier, uint64 epoch) external view returns (bool) {
-        return _verifierUsed[merchantId][verifier][epoch];
+    function verifierProofCount(address verifier) external view returns (uint256) {
+        return _byVerifier[verifier].length;
     }
 
-    function currentEpoch() external view returns (uint64) {
-        return uint64(block.timestamp) / epochLength;
+    /// @notice The `count` newest request ids of a merchant, newest first, skipping the `skip` newest.
+    function proofIdsOfMerchant(uint256 merchantId, uint256 skip, uint256 count) external view returns (uint256[] memory) {
+        return _page(_byMerchant[merchantId], skip, count);
+    }
+
+    /// @notice The `count` newest request ids of a verifier, newest first, skipping the `skip` newest.
+    function proofIdsOfVerifier(address verifier, uint256 skip, uint256 count) external view returns (uint256[] memory) {
+        return _page(_byVerifier[verifier], skip, count);
+    }
+
+    /// @notice Approved proofs of this merchant inside the rolling window that ends now.
+    function approvedRecently(uint256 merchantId) external view returns (uint16 n) {
+        for (uint16 i; i < maxPerEpoch; i++) {
+            uint64 t = _ring[merchantId][i];
+            if (t != 0 && block.timestamp < uint256(t) + epochLength) n++;
+        }
+    }
+
+    /// @notice When the merchant can approve again (0 or a past time = now).
+    function merchantAvailableAt(uint256 merchantId) external view returns (uint64) {
+        uint64 oldest = _ring[merchantId][_head[merchantId]];
+        return oldest == 0 ? 0 : oldest + epochLength;
+    }
+
+    /// @notice When this verifier can be answered again by this merchant (0 or a past time = now).
+    function verifierAvailableAt(uint256 merchantId, address verifier) external view returns (uint64) {
+        uint64 last = _lastApproved[merchantId][verifier];
+        return last == 0 ? 0 : last + epochLength;
+    }
+
+    /// @notice The request this verifier currently has open on the merchant (0 = none; may be expired or decided).
+    function openRequestOf(uint256 merchantId, address verifier) external view returns (uint256) {
+        return _openRequest[merchantId][verifier];
     }
 
     /// @notice Period buckets of the window that exist but have not been granted to this contract yet. The merchant
@@ -210,6 +281,14 @@ contract ProofDesk is ZamaBscConfig, ReentrancyGuard {
     }
 
     // --------------------------------------------------------------------- private
+
+    function _page(uint256[] storage ids, uint256 skip, uint256 count) private view returns (uint256[] memory out) {
+        uint256 n = ids.length;
+        if (skip >= n) return new uint256[](0);
+        uint256 take = n - skip < count ? n - skip : count;
+        out = new uint256[](take);
+        for (uint256 i; i < take; i++) out[i] = ids[n - 1 - skip - i];
+    }
 
     function _pendingFor(uint256 id) private view returns (Proof storage p) {
         if (id == 0 || id > proofCount) revert UnknownProof(id);

@@ -16,10 +16,12 @@ const MERCHANT = [
 ];
 
 const LINKS = [
+  { href: "/tour", label: "Tour" },
   { href: "/lender", label: "Lender" },
   { href: "/verify", label: "Verify" },
   { href: "/audit", label: "Audit" },
   { href: "/trust", label: "Privacy" },
+  { href: "/docs", label: "Docs" },
 ];
 
 export function Nav() {
@@ -52,6 +54,9 @@ export function Nav() {
           QuietTill
         </Link>
         <nav className="navlinks" aria-label="Main" ref={box}>
+          <Link href="/" aria-current={path === "/" ? "page" : undefined}>
+            Home
+          </Link>
           <button type="button" className="navgroup" aria-expanded={menu} aria-controls="merchant-menu" aria-current={inMerchant ? "page" : undefined} onClick={() => setMenu((m) => !m)}>
             Merchant <span aria-hidden="true">▾</span>
           </button>

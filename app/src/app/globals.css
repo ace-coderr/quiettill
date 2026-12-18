@@ -1206,3 +1206,133 @@ table.t.acl th:first-child {
     right: 6px;
   }
 }
+
+
+/* ------------------------------------------------------------ page subtitle */
+.pagefor {
+  margin: 4px 0 0;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+.pagefor b {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- the tour */
+.seats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.seat {
+  border: 1px solid var(--ink-3);
+  background: #fff;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.seat h4 {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.seat .value {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  min-height: 2.2rem;
+  overflow-wrap: anywhere;
+}
+.seat.no .value {
+  font-size: 1rem;
+  color: var(--bad);
+}
+.tourbar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tourbar i {
+  height: 6px;
+  flex: 1 1 18px;
+  background: var(--ink-3);
+  opacity: 0.25;
+}
+.tourbar i.on {
+  opacity: 1;
+  background: var(--seal);
+}
+@media (max-width: 760px) {
+  .seats {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Eight links on a phone: let the row wrap instead of squeezing */
+@media (max-width: 760px) {
+  .navlinks {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+}
+@media (max-width: 460px) {
+  .navlinks {
+    justify-content: flex-start;
+  }
+}
+
+/* ---------------------------------------------------------------- the docs */
+.docs ul,
+.docs ol {
+  padding-left: 1.2em;
+}
+.flow {
+  list-style: none;
+  padding: 0 !important;
+  display: grid;
+  gap: 10px;
+}
+.flow li {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 14px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid var(--ink-3);
+}
+.flow li b {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--seal-deep);
+}
+.code {
+  background: var(--ink);
+  color: #d8d4c6;
+  padding: 14px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .flow li {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
