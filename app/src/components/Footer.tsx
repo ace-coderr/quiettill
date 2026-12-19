@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Mark } from "./Mark";
 import { FooterPeek } from "./FooterPeek";
-import { REPO_URL } from "@/lib/chain";
+import { REPO_URL } from "@/lib/consts";
 
 const COLS: { h: string; links: [string, string][] }[] = [
   { h: "Merchant", links: [["Till", "/merchant"], ["Books", "/merchant/books"], ["Advance", "/merchant/advance"], ["ProofDesk", "/proofs"], ["Access", "/merchant/access"]] },
@@ -18,7 +18,7 @@ export function Footer() {
         <div className="foot-top">
           <p className="foot-line">Your sales are your business.</p>
           <div className="foot-cta">
-            <Link className="btn seal big" href="/merchant">
+            <Link prefetch={false} className="btn seal big" href="/merchant">
               Open a till
             </Link>
             <Link className="btn ghost big" href="/tour">
@@ -43,7 +43,7 @@ export function Footer() {
                   <ul>
                     {c.links.map(([t, h]) => (
                       <li key={t}>
-                        <Link href={h}>{t}</Link>
+                        <Link prefetch={false} href={h}>{t}</Link>
                       </li>
                     ))}
                   </ul>

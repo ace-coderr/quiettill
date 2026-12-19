@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createPublicClient, http, parseAbiItem, type Address, type PublicClient } from "viem";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
-import { RPC_LOGS, RPC_PRIMARY } from "./chain";
+import { RPC_LOGS, RPC_PRIMARY } from "./consts";
 import { routedFetch } from "./route";
 import { deployments as D } from "./deployments";
 import { usePc } from "./hooks";

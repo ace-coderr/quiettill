@@ -1,4 +1,4 @@
-import { EXPLORER } from "./chain";
+import { EXPLORER } from "./consts";
 
 export const ZERO_HANDLE = "0x0000000000000000000000000000000000000000000000000000000000000000" as const;
 

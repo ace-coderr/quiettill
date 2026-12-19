@@ -1,150 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useReadContract } from "wagmi";
-import { useZamaSDK } from "@zama-fhe/react-sdk";
-import { ErrorNote, PageFor, Receipt, Steps, PageHead } from "@/components/ui";
-import { WalletButton } from "@/components/Wallet";
-import { FAUCET_URL, bscTestnet } from "@/lib/chain";
-import { erc20Abi, useAction, usePc, useSend, useTbnb, useWallet } from "@/lib/hooks";
-import { A, invoicesFor, payLink, useActiveMerchant } from "@/lib/till";
-import { errorText, fmtUnits } from "@/lib/format";
+import dynamic from "next/dynamic";
+import { PageHead, Receipt, Steps } from "@/components/ui";
+import { NavWallet } from "@/components/NavWallet";
+import { useLiteWallet } from "@/lib/walletlite";
 
-/** The shortest road from an empty wallet to a paid invoice. Every step reads the chain, so it shows what is really done. */
+/** The checklist reads the chain and signs, so its code loads only once a wallet is connected. */
+const TryFlow = dynamic(() => import("./TryFlow"), { ssr: false });
+
+const INTRO = [
+  { title: "Connect a wallet", detail: "MetaMask or any wallet in your browser.", state: "now" as const },
+  { title: "Switch to BNB Smart Chain testnet", detail: "One click. Your wallet adds the network if it does not have it.", state: "todo" as const },
+  { title: "Get free test BNB for fees", detail: "From the official faucet. It is worth nothing and takes a minute.", state: "todo" as const },
+  { title: "Get test dollars", detail: "One click mints free test dollars and locks them, so nobody can see your balance.", state: "todo" as const },
+  { title: "Open a till", detail: "Give your business a name. You are the merchant now.", state: "todo" as const },
+  { title: "Create an invoice", detail: "Type an amount. It is locked on your device before it is sent.", state: "todo" as const },
+  { title: "Pay it from a second wallet", detail: "Open the pay link with another account. Its owner sees the amount, and nobody else can.", state: "todo" as const },
+];
+
+/** The shortest road from an empty wallet to a paid invoice. The first screen needs no wallet code at all. */
 export default function TryPage() {
-  const w = useWallet();
-  const gas = useTbnb(w.address);
-  const sdk = useZamaSDK();
-  const pc = usePc();
-  const send = useSend();
-  const dollars = useAction();
-  const network = useAction();
-  const [phase, setPhase] = useState("");
-  const m = useActiveMerchant(w.address);
-  const usdc = useReadContract({ address: A.usdc, abi: erc20Abi, functionName: "balanceOf", args: [w.address!], chainId: bscTestnet.id, query: { enabled: !!w.address } });
-
-  const hasGas = (gas.value ?? 0n) >= 3_000_000_000_000_000n;
-  const hasTill = !!m.active;
-  const rows = m.active ? invoicesFor(m.data, m.active.id) : [];
-  const latest = rows[rows.length - 1];
-  const origin = typeof window === "undefined" ? "" : window.location.origin;
-  const link = hasTill && latest ? payLink(origin, m.active!.id, latest.invoiceId) : null;
-  const hadDollars = (usdc.data ?? 0n) > 0n;
-  const [shielded, setShielded] = useState(false);
-
-  const state = (done: boolean, now: boolean): "done" | "now" | "todo" => (done ? "done" : now ? "now" : "todo");
-  const s1 = w.isConnected;
-  const s2 = w.ready;
-  const s3 = s2 && hasGas;
-  const s4 = s3 && (hadDollars || shielded);
-  const s5 = s4 && hasTill;
-  const s6 = s5 && rows.length > 0;
-  const firstOpen = !s1 ? 1 : !s2 ? 2 : !s3 ? 3 : !s4 ? 4 : !s5 ? 5 : !s6 ? 6 : 7;
-  const items = [
-    { title: "Connect a wallet", detail: "MetaMask or any wallet in your browser.", state: state(s1, firstOpen === 1) },
-    { title: "Switch to BNB Smart Chain testnet", detail: "One click. Your wallet adds the network if it does not have it.", state: state(s2, firstOpen === 2) },
-    { title: "Get free test BNB for fees", detail: "From the official faucet. It is worth nothing and takes a minute.", state: state(s3, firstOpen === 3) },
-    { title: "Get test dollars", detail: "One click mints free test dollars and locks them, so nobody can see your balance.", state: state(s4, firstOpen === 4) },
-    { title: "Open a till", detail: "Give your business a name. You are the merchant now.", state: state(s5, firstOpen === 5) },
-    { title: "Create an invoice", detail: "Type an amount. It is locked on your device before it is sent.", state: state(s6, firstOpen === 6) },
-    { title: "Pay it from a second wallet", detail: "Open the pay link with another account. Its owner sees the amount, and nobody else can.", state: state(false, firstOpen === 7) },
-  ] as const;
-
+  const { address } = useLiteWallet();
+  if (address) return <TryFlow />;
   return (
     <div className="wrap page">
       <PageHead eyebrow="Try it yourself · about five minutes" title="From an empty wallet to a paid invoice" lede={<>Seven small steps, all on the BNB testnet with free test money. Each step turns green when the chain confirms it.</>}>Get a brand new wallet through setup, open a till, create a locked invoice and pay it from a second account, with a hint at every step.</PageHead>
 
       <div className="grid2">
-        <Receipt title="Your checklist" tag={`step ${Math.min(firstOpen, 7)} of 7`}>
-          <Steps items={items.map((i) => ({ ...i }))} />
+        <Receipt title="Your checklist" tag="step 1 of 7">
+          <Steps items={INTRO.map((i) => ({ ...i }))} />
         </Receipt>
 
         <Receipt title="Do this next" tag="one click each">
           <div className="stack">
-            {firstOpen === 1 && (
-              <>
-                <p>You need a wallet to hold your test money and sign. Nothing is sent until you approve it.</p>
-                <WalletButton />
-              </>
-            )}
-            {firstOpen === 2 && (
-              <>
-                <p>Your wallet is on another network. Switching is free and changes nothing about your accounts.</p>
-                <ErrorNote text={network.error} />
-                <button className="btn seal" type="button" disabled={network.pending || w.switching} onClick={() => network.run(async () => void (await w.switchToBsc()), errorText)}>
-                  {network.pending || w.switching ? "Waiting for your wallet…" : "Add and switch to BNB testnet"}
-                </button>
-              </>
-            )}
-            {firstOpen === 3 && (
-              <>
-                <p>
-                  Fees on the testnet are paid in test BNB. The official faucet gives some away for free. Paste your address there, then come back: this page notices by itself.
-                </p>
-                <a className="btn seal" href={FAUCET_URL} target="_blank" rel="noreferrer">
-                  Open the BNB testnet faucet
-                </a>
-                <p className="small muted" style={{ margin: 0 }}>
-                  Your balance now: {gas.loading ? "…" : `${(Number(gas.value ?? 0n) / 1e18).toFixed(4)} test BNB`}. You need about 0.003.
-                </p>
-              </>
-            )}
-            {firstOpen === 4 && (
-              <>
-                <p>Test dollars are free to create. We make 100 and lock them (turn them into encrypted dollars) in two confirmations.</p>
-                <ErrorNote text={dollars.error} />
-                <button
-                  className="btn seal"
-                  type="button"
-                  disabled={dollars.pending}
-                  onClick={() =>
-                    dollars.run(async () => {
-                      const wrapped = sdk.createWrappedToken(A.token);
-                      const amount = 100_000_000n;
-                      setPhase("Making test dollars… confirm in your wallet");
-                      await send({ address: A.usdc, abi: erc20Abi, functionName: "mint", args: [w.address!, amount] });
-                      setPhase("Locking them… confirm in your wallet");
-                      const s = await wrapped.shield(amount);
-                      await pc.waitForTransactionReceipt({ hash: s.txHash, timeout: 180_000 });
-                      setShielded(true);
-                      await usdc.refetch();
-                    }, errorText).finally(() => setPhase(""))
-                  }
-                >
-                  {dollars.pending ? phase || "Working…" : "Get test dollars"}
-                </button>
-                {dollars.pending && <div className="bar" />}
-                <p className="small muted" style={{ margin: 0 }}>Test dollars in your wallet now: {usdc.data !== undefined ? fmtUnits(usdc.data) : "…"}</p>
-              </>
-            )}
-            {(firstOpen === 5 || firstOpen === 6) && (
-              <>
-                <p>{firstOpen === 5 ? "Open a till: give your business a name." : "Your till is open. Create an invoice and copy its link."}</p>
-                <Link className="btn seal" href="/merchant">
-                  {firstOpen === 5 ? "Open my till" : "Create an invoice"}
-                </Link>
-                <p className="small muted" style={{ margin: 0 }}>Come back to this page afterwards, the checklist updates by itself.</p>
-              </>
-            )}
-            {firstOpen === 7 && (
-              <>
-                <p>
-                  Your invoice is live. Now play the customer: switch to a <b>second account</b> in your wallet (or another browser profile), open the link below, and pay. That wallet gets test dollars on the pay page too.
-                </p>
-                {link && (
-                  <>
-                    <input className="input" readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Pay link" />
-                    <Link className="btn seal" href={link.replace(origin, "")}>
-                      Open the pay page
-                    </Link>
-                  </>
-                )}
-                <p className="small muted" style={{ margin: 0 }}>
-                  Afterwards look at <Link href="/merchant/books">Books</Link>: the sale is there, and only your wallet can unlock the figure. Anyone else sees locked strips.
-                </p>
-              </>
-            )}
+            <p>You need a wallet to hold your test money and sign. Nothing is sent until you approve it.</p>
+            <NavWallet menu />
           </div>
         </Receipt>
       </div>

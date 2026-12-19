@@ -1,0 +1,32 @@
+// Read-only check of the lazy wallet: connect from the nav on the home page, move to wallet pages, confirm the pill stays and wagmi follows. No transactions.
+// BASE=http://localhost:3311 node scripts/defer-check.mjs
+import { readFileSync } from "node:fs";
+import puppeteer from "puppeteer-core";
+import { injectWallet } from "./test-wallet.mjs";
+const BASE = process.env.BASE || "http://localhost:3311";
+const keys = JSON.parse(readFileSync(".demo-wallets.json", "utf8"));
+const b = await puppeteer.launch({ executablePath: "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", headless: "new", args: ["--no-sandbox"] });
+const p = await b.newPage();
+await p.setViewport({ width: 1440, height: 900 });
+await p.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 160)));
+await injectWallet(p, keys.merchant);
+const scripts = () => p.evaluate(() => performance.getEntriesByType("resource").filter((e) => /\.js/.test(e.name)).length);
+const pill = () => p.evaluate(() => document.querySelector(".navwallet")?.innerText?.replace(/\s+/g, " ") ?? (document.querySelector(".navconnect") ? "[Connect]" : "none"));
+const step = async (label, f) => { const r = await f(); console.log(label.padEnd(44), r); };
+await p.goto(BASE + "/", { waitUntil: "load" }); await new Promise((r) => setTimeout(r, 1500));
+await step("home, disconnected, scripts", async () => `${await scripts()} | ${await pill()}`);
+await p.click(".navconnect"); await new Promise((r) => setTimeout(r, 800));
+await step("after clicking Connect", pill);
+await p.evaluate(() => window.scrollTo(0, 2400)); await new Promise((r) => setTimeout(r, 4000));
+await step("after scrolling the home page (islands)", async () => `${await scripts()} scripts | ${await pill()}`);
+await p.evaluate(() => document.querySelector('a.navlink[href="/tour"], a[href="/tour"]').click()); await new Promise((r) => setTimeout(r, 2500));
+await step("client-side nav to /tour", async () => `${p.url().replace(BASE, "")} | ${await pill()}`);
+await p.goto(BASE + "/merchant/books", { waitUntil: "load" }); await new Promise((r) => setTimeout(r, 9000));
+await step("hard load /merchant/books (remembered)", async () => `${await pill()} | ${await p.evaluate(() => /Unlock|Books|connect/i.test(document.body.innerText) ? document.querySelector("main h1")?.innerText : "?")}`);
+const gate = await p.evaluate(() => /Connect your wallet/.test(document.body.innerText));
+console.log("wagmi followed (no connect gate shown):", !gate);
+await p.click(".navwallet"); await p.evaluate(() => [...document.querySelectorAll(".walletmenu button")].find((x) => /Disconnect/.test(x.innerText))?.click()); await new Promise((r) => setTimeout(r, 1500));
+await step("after Disconnect", async () => `${await pill()} | gate shown: ${await p.evaluate(() => /Connect your wallet/.test(document.body.innerText))}`);
+console.log("errors:", errs.filter((e) => !/Failed to load resource|favicon/.test(e)).slice(0, 5));
+await b.close();

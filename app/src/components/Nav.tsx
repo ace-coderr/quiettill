@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Mark } from "./Mark";
-import { NavWallet, WalletButton } from "./Wallet";
+import { NavWallet } from "./NavWallet";
 import { useHow } from "./HowDrawer";
 import { QuietRoute } from "./QuietRoute";
 
@@ -140,7 +140,7 @@ export function Nav() {
             const on = entryOn(path, e);
             if (!e.items) {
               return (
-                <Link key={e.label} href={e.href!} className="navlink" aria-current={on ? "page" : undefined}>
+                <Link prefetch={false} key={e.label} href={e.href!} className="navlink" aria-current={on ? "page" : undefined}>
                   {e.label}
                 </Link>
               );
@@ -153,7 +153,7 @@ export function Nav() {
                 {openKey === e.label && (
                   <div className="navmenu" id={`menu-${e.label}`}>
                     {e.items.map((i) => (
-                      <Link key={i.href + i.label} href={i.href} aria-current={here(path, i) ? "page" : undefined}>
+                      <Link prefetch={false} key={i.href + i.label} href={i.href} aria-current={here(path, i) ? "page" : undefined}>
                         <b>{i.label}</b>
                         <small>{i.note}</small>
                       </Link>
@@ -171,7 +171,7 @@ export function Nav() {
           <span className="hide-m">
             <NavWallet />
           </span>
-          <Link href="/merchant" className="navcta hide-m">
+          <Link prefetch={false} href="/merchant" className="navcta hide-m">
             Open a till
           </Link>
           <button className="menubtn" type="button" aria-expanded={menu} aria-controls="mobile-menu" onClick={() => setMenu(true)}>
@@ -194,7 +194,7 @@ export function Nav() {
             <section key={g.key}>
               <h3>{g.label}</h3>
               {g.items.map((i, ii) => (
-                <Link key={i.href + i.label} className="big" style={{ ["--i" as string]: gi * 2 + ii } as React.CSSProperties} href={i.href} aria-current={here(path, i) ? "page" : undefined}>
+                <Link prefetch={false} key={i.href + i.label} className="big" style={{ ["--i" as string]: gi * 2 + ii } as React.CSSProperties} href={i.href} aria-current={here(path, i) ? "page" : undefined}>
                   {i.label}
                   <small>{i.note}</small>
                 </Link>
@@ -226,9 +226,9 @@ export function Nav() {
           </section>
           <section className="mtools">
             <QuietRoute />
-            <WalletButton />
+            <NavWallet menu />
           </section>
-          <Link href="/merchant" className="navcta full">
+          <Link prefetch={false} href="/merchant" className="navcta full">
             Open a till
           </Link>
         </div>

@@ -36,18 +36,37 @@ export function ScrollFx() {
     let raf = 0;
     const mo = new MutationObserver(() => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(scan);
+      raf = requestAnimationFrame(() => {
+        scan();
+        watchBands();
+      });
     });
     mo.observe(document.body, { childList: true, subtree: true });
 
-    const bands = () => Array.from(document.querySelectorAll<HTMLElement>("[data-band]"));
+    // Only bands near the screen are measured on scroll; the rest cost nothing.
+    const near = new Set<HTMLElement>();
+    const bandIo = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) (e.isIntersecting ? near.add(e.target as HTMLElement) : near.delete(e.target as HTMLElement));
+        onScroll();
+      },
+      { rootMargin: "100px 0px" },
+    );
+    const watched = new WeakSet<Element>();
+    const watchBands = () =>
+      document.querySelectorAll<HTMLElement>("[data-band]").forEach((b) => {
+        if (watched.has(b)) return;
+        watched.add(b);
+        bandIo.observe(b);
+      });
+    watchBands();
     let tick = 0;
     const onScroll = () => {
       if (tick || reduce) return;
       tick = requestAnimationFrame(() => {
         tick = 0;
         const h = window.innerHeight;
-        for (const b of bands()) {
+        for (const b of near) {
           const r = b.getBoundingClientRect();
           const p = Math.min(1, Math.max(0, (h - r.top) / (h + r.height)));
           b.style.setProperty("--p", p.toFixed(3));
@@ -58,6 +77,7 @@ export function ScrollFx() {
     onScroll();
     return () => {
       io.disconnect();
+      bandIo.disconnect();
       mo.disconnect();
       window.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(raf);

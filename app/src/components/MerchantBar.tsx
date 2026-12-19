@@ -21,7 +21,7 @@ export function MerchantBar({ merchants, active, choose }: { merchants: Merchant
             ))}
           </select>
         )}
-        <Link href="/merchant" className="link">
+        <Link prefetch={false} href="/merchant" className="link">
           Manage tills
         </Link>
       </span>

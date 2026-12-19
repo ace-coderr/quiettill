@@ -3039,3 +3039,9 @@ table.t.acl th:first-child {
     display: none;
   }
 }
+
+/* Room kept for the live home-page panels until their code arrives (measured heights), so the page does not jump. */
+.island-tiles { min-height: 400px; }
+.island-split { min-height: 1960px; }
+@media (min-width: 701px) { .island-tiles { min-height: 370px; } .island-split { min-height: 1790px; } }
+@media (min-width: 1101px) { .island-tiles { min-height: 206px; } .island-split { min-height: 952px; } }

@@ -18,7 +18,7 @@ export default function NotFound() {
               <Link href="/" className="btn seal">
                 Back to the front door
               </Link>
-              <Link href="/merchant" className="btn ghost">
+              <Link prefetch={false} href="/merchant" className="btn ghost">
                 Open a till
               </Link>
             </div>

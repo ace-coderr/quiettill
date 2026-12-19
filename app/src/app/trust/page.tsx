@@ -3,7 +3,7 @@ import { ACL_COLUMNS, ACL_NOTES, ACL_ROWS, ADMIN, FINDINGS, HCU, INFERENCE, LEAK
 import routeReport from "@/lib/route-report.json";
 import { deployments as D } from "@/lib/deployments";
 import { addrUrl } from "@/lib/format";
-import { SOURCIFY } from "@/lib/chain";
+import { SOURCIFY } from "@/lib/consts";
 
 export const metadata = { title: "How privacy works" };
 

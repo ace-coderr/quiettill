@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Address, Hex } from "viem";
 import { deployments as D } from "./deployments";
 import { booksAbi, creditAbi, registryAbi, routerAbi, escrowAbi, deskAbi } from "./abi";
-import { useEvents, usePc } from "./hooks";
+import { useEvents, usePc } from "./chain-read";
 import type { TillEvent } from "./events";
 import { STATUS_NAMES, type StatusName } from "./format";
 

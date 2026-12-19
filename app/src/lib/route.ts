@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { RPC_PRIMARY } from "./chain";
+import { RPC_PRIMARY } from "./consts";
 import { RouteError, bringUp, createRouter, median, type Fetch, type HostCounts, type RouteStatus } from "./route-core";
 
 export { RouteError };

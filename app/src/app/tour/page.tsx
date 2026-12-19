@@ -2,13 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import type { Address, Hex } from "viem";
-import { Cipher, PrintOut, formatClear } from "@/components/Secret";
-import { PageFor, Pill, Receipt, StatusPill, PageHead } from "@/components/ui";
-import { usePc } from "@/lib/hooks";
-import { A } from "@/lib/till";
-import { booksAbi, creditAbi, routerAbi } from "@/lib/abi";
+import dynamic from "next/dynamic";
+import type { Hex } from "viem";
+import { Cipher, PrintOut, formatClear } from "@/components/cipher";
+import { PageFor, Receipt, StatusPill, PageHead } from "@/components/ui";
 import { txUrl } from "@/lib/format";
 import type { StatusName } from "@/lib/format";
 import data from "@/lib/tour-data.json";
@@ -39,8 +36,8 @@ interface TourTill {
 }
 
 const TILLS = data.tills as unknown as TourTill[];
-const ABIS = { books: booksAbi, router: routerAbi, credit: creditAbi } as const;
-const ADDR = { books: A.books, router: A.router, credit: A.credit } as const;
+/** The live line pulls in the chain reader, so it loads only when a step is on screen. */
+const LiveCheck = dynamic(() => import("./LiveCheck"), { ssr: false, loading: () => <>Checking the chain…</> });
 /** The steps that carry the story, per till. The data holds more; the tour keeps it short. */
 const PICK: Record<number, string[]> = { 5: ["invoice", "books", "limit", "approved", "debt", "holdback"], 2: ["approved", "debt"], 4: ["approved", "debt"] };
 
@@ -50,28 +47,6 @@ interface Flat {
   n: number;
 }
 const FLAT: Flat[] = TILLS.flatMap((t) => (PICK[t.id] ?? []).map((k) => t.steps.find((s) => s.key === k)).filter((s): s is TourStep => !!s).map((step) => ({ till: t, step, n: 0 }))).map((f, i) => ({ ...f, n: i }));
-
-/** Reads the same value from the chain right now, so the page can say whether the recorded handle is still the current one. */
-function useStillCurrent(step: TourStep) {
-  const pc = usePc();
-  return useQuery({
-    queryKey: ["tour-current", step.handle],
-    staleTime: 60_000,
-    retry: 1,
-    enabled: step.read.fn !== "__event",
-    queryFn: async (): Promise<"current" | "changed"> => {
-      if (step.read.fn === "__event") {
-        const r = await pc.getTransactionReceipt({ hash: step.tx });
-        const needle = step.handle.slice(2).toLowerCase();
-        return r.logs.some((l) => l.data.toLowerCase().includes(needle) || l.topics.some((t) => t.toLowerCase().includes(needle))) ? "current" : "changed";
-      }
-      const args = step.read.args.map((a) => BigInt(a));
-      const res = await pc.readContract({ address: ADDR[step.read.contract] as Address, abi: ABIS[step.read.contract] as never, functionName: step.read.fn as never, args: args as never });
-      const now = (step.read.pick !== undefined ? (res as readonly unknown[])[step.read.pick] : res) as string;
-      return now.toLowerCase() === step.handle.toLowerCase() ? "current" : "changed";
-    },
-  });
-}
 
 /** The real refusal, with the two long hex values left out so it reads on a phone. */
 function refusalText(r: string) {
@@ -95,7 +70,6 @@ function SeatCard({ who, subtitle, handle, seat, kind, revealed, hiddenText }: {
 function StepView({ f, total, onPrev, onNext }: { f: Flat; total: number; onPrev: () => void; onNext: () => void }) {
   const { till, step } = f;
   const [revealed, setRevealed] = useState(false);
-  const live = useStillCurrent(step);
   return (
     <Receipt title={`${till.name} · till #${till.id}`} tag={`step ${f.n + 1} of ${total}`}>
       <div className="stack">
@@ -121,7 +95,7 @@ function StepView({ f, total, onPrev, onNext }: { f: Flat; total: number; onPrev
           </a>
         </div>
         <p className="small muted" style={{ margin: 0 }}>
-          {step.read.fn === "__event" ? "This value was written by the payment on BscScan above, not read from the chain now." : live.isLoading ? "Checking the chain…" : live.data === "current" ? <><Pill tone="ok">live</Pill> This is the value the chain holds for this till right now.</> : live.isError ? "Could not reach the chain to double-check." : <><Pill tone="warn">older</Pill> A later payment has replaced this value. What you see is what it was when recorded.</>}
+          {step.read.fn === "__event" ? "This value was written by the payment on BscScan above, not read from the chain now." : <LiveCheck handle={step.handle} tx={step.tx} read={step.read} />}
         </p>
         <div className="spread">
           <button className="btn ghost small" type="button" onClick={onPrev} disabled={f.n === 0}>

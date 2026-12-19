@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { STATUS_LABEL, type StatusName } from "@/lib/format";
 import { Display } from "./Display";
 import { Clerk } from "./Clerk";
-import { WarmLine } from "./Warmup";
+import { WarmLine } from "./WarmLine";
 
 /** The one-line "what is this page for" under every page title. */
 export function PageFor({ children }: { children: ReactNode }) {

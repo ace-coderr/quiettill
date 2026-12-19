@@ -1,23 +1,17 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useAccount, useBalance, usePublicClient, useReadContract, useSwitchChain, useWriteContract } from "wagmi";
-import { useQuery } from "@tanstack/react-query";
+import { useAccount, useBalance, useReadContract, useSwitchChain, useWriteContract } from "wagmi";
 import { parseAbi, type Abi, type Address, type Hex } from "viem";
 import { bscTestnet, FEES } from "./chain";
-import { loadEvents, type TillEvent } from "./events";
-import { deployments as D } from "./deployments";
+import { usePc } from "./chain-read";
 import { ZERO_HANDLE } from "./format";
 
 export const ACL_ADDRESS = "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36" as const;
 const aclAbi = parseAbi(["function persistAllowed(bytes32 handle, address account) view returns (bool)"]);
 export const erc20Abi = parseAbi(["function balanceOf(address) view returns (uint256)", "function mint(address to, uint256 amount)"]);
 
-export function usePc() {
-  const pc = usePublicClient({ chainId: bscTestnet.id });
-  if (!pc) throw new Error("public client unavailable");
-  return pc;
-}
+export { usePc, useEvents } from "./chain-read";
 
 /** Wallet state in one place. `ready` means connected on BNB Smart Chain testnet. */
 export function useWallet() {
@@ -60,16 +54,6 @@ export function useEntitled(handle: Hex | undefined, contract: Address, user: Ad
     query: { enabled },
   });
   return { entitled: mine.data === true && ctr.data === true, loading: enabled && (mine.isLoading || ctr.isLoading), known: enabled };
-}
-
-export function useEvents() {
-  const pc = usePc();
-  return useQuery<TillEvent[]>({
-    queryKey: ["till-events", D.router],
-    queryFn: () => loadEvents(pc),
-    refetchInterval: 20_000,
-    staleTime: 10_000,
-  });
 }
 
 /** Sends a transaction with fees pinned to 1 gwei and waits for it to be mined. */

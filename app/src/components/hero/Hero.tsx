@@ -86,7 +86,7 @@ export function Hero() {
             <p className="lede">A till for merchants whose sales are nobody else&apos;s business. Customers pay with locked dollars, you borrow against your own sales, and a lender sees only whether you are on schedule.</p>
           </div>
           <div className="ctas">
-            <Link className="btn seal big" href="/merchant">
+            <Link prefetch={false} className="btn seal big" href="/merchant">
               Open a till
             </Link>
             <Link className="btn ghost big" href="/tour">

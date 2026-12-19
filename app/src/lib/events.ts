@@ -2,7 +2,7 @@
 
 import { createPublicClient, decodeEventLog, http, toHex, type Abi, type Hex, type PublicClient } from "viem";
 import seed from "./events-seed.json";
-import { RPC_LOGS, RPC_PRIMARY } from "./chain";
+import { RPC_LOGS, RPC_PRIMARY } from "./consts";
 import { routedFetch } from "./route";
 import { deployments as D } from "./deployments";
 import { creditAbi, escrowAbi, registryAbi, routerAbi, booksAbi } from "./abi";

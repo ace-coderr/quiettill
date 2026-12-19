@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Address, Hex } from "viem";
 import { deployments as D } from "./deployments";
 import { A, deskAbi } from "./till";
-import { usePc } from "./hooks";
+import { usePc } from "./chain-read";
 
 /** The only thresholds a verifier can ask about, in whole cUSDC. Mirrors ProofDesk.ladder(). */
 export const LADDER = [100, 250, 500, 1000, 2500, 5000, 10000] as const;

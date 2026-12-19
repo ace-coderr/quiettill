@@ -2,116 +2,11 @@
 
 import { Clerk } from "./Clerk";
 import { useAccount, useConnect, useDisconnect } from "wagmi";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useWallet, useTbnb } from "@/lib/hooks";
-import { EXPLORER, FAUCET_URL } from "@/lib/chain";
+import { FAUCET_URL } from "@/lib/chain";
 import { shortAddr } from "@/lib/format";
 import { useQuietRoute } from "@/lib/route";
-
-/** The wallet control in the top bar: an outline "Connect" button, or a short address with a small menu. */
-export function NavWallet() {
-  const { address, isConnected } = useAccount();
-  const { connectors, connectAsync, isPending } = useConnect();
-  const { disconnect } = useDisconnect();
-  const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", away);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
-  useEffect(() => {
-    if (!err) return;
-    const t = window.setTimeout(() => setErr(null), 6000);
-    return () => window.clearTimeout(t);
-  }, [err]);
-
-  if (isConnected && address) {
-    const short = `${address.slice(0, 4)}…${address.slice(-4)}`;
-    return (
-      <div className="navdrop navwallet-box" ref={box}>
-        <button type="button" className="navwallet" aria-expanded={open} aria-haspopup="menu" title={address} onClick={() => setOpen((o) => !o)}>
-          <i aria-hidden="true" />
-          {short}
-          <span className="caret" aria-hidden="true" />
-        </button>
-        {open && (
-          <div className="navmenu walletmenu" role="menu">
-            <button
-              type="button"
-              role="menuitem"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(address);
-                  setCopied(true);
-                  window.setTimeout(() => setCopied(false), 1600);
-                } catch {
-                  setErr("Could not copy.");
-                }
-              }}
-            >
-              <b>{copied ? "Copied" : "Copy address"}</b>
-              <small className="mono">{shortAddr(address)}</small>
-            </button>
-            <a role="menuitem" href={`${EXPLORER}/address/${address}`} target="_blank" rel="noreferrer">
-              <b>View on BscScan</b>
-              <small>Opens in a new tab</small>
-            </a>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                disconnect();
-              }}
-            >
-              <b>Disconnect</b>
-              <small>Forget this wallet here</small>
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  }
-  const injected = connectors[0];
-  return (
-    <div className="navdrop navwallet-box">
-      <button
-        type="button"
-        className="navconnect"
-        disabled={isPending}
-        onClick={async () => {
-          setErr(null);
-          if (!injected || typeof window === "undefined" || !("ethereum" in window)) {
-            setErr("No wallet found. Install MetaMask or open this page in a wallet browser.");
-            return;
-          }
-          try {
-            await connectAsync({ connector: injected });
-          } catch {
-            setErr("Connection cancelled.");
-          }
-        }}
-      >
-        {isPending ? "Connecting…" : "Connect"}
-      </button>
-      {err && (
-        <span className="navwallet-err" role="alert">
-          {err}
-        </span>
-      )}
-    </div>
-  );
-}
 
 export function WalletButton() {
   const { address, isConnected } = useAccount();

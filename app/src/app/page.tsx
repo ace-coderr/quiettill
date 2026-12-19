@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Display } from "@/components/Display";
 import { Hero } from "@/components/hero/Hero";
-import { Closing, Faq, LiveTiles, Split, Steps4, WhoSees } from "./HomeSections";
+import { Closing, Faq, Steps4, WhoSees } from "./HomeSections";
+import { LiveTilesIsland, SplitIsland } from "./HomeIslands";
 
 export default function Home() {
   return (
@@ -28,14 +29,14 @@ export default function Home() {
             </div>
           </div>
           <div style={{ marginTop: 40 }}>
-            <LiveTiles />
+            <LiveTilesIsland />
           </div>
           <div style={{ marginTop: 48 }}>
             <h3 style={{ fontSize: "1.4rem" }}>The same record, from two seats</h3>
             <p className="muted" style={{ maxWidth: "60ch" }}>
               Real values from a live till. The first panel is everything a stranger can read. The second is what the owner can unlock.
             </p>
-            <Split />
+            <SplitIsland />
           </div>
         </div>
       </section>

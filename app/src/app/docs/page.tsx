@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageFor, PageHead } from "@/components/ui";
 import { deployments as D } from "@/lib/deployments";
 import { addrUrl } from "@/lib/format";
-import { REPO_URL, SOURCIFY } from "@/lib/chain";
+import { REPO_URL, SOURCIFY } from "@/lib/consts";
 import { HCU } from "@/lib/trust-data";
 
 export const metadata = { title: "Docs" };
