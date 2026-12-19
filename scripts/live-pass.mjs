@@ -32,9 +32,16 @@ if (STAGE === "all" || STAGE === "invoice") {
   log("  open /merchant through the nav (client-side)");
   await goClient(p, "/merchant"); await sleep(3000);
   await until(p, () => !!document.querySelector('input[placeholder="25.00"]'), 90000, "invoice form");
+  // test invoices go on till 1 only (tills 5, 2 and 4 stay in their demo states)
+  const tills = await p.evaluate(() => [...document.querySelectorAll("select option")].map((o) => [o.value, o.textContent.trim()]));
+  log("  tills in the picker:", JSON.stringify(tills));
+  const one = tills.find(([, t]) => /#1\)/.test(t));
+  if (!one) { log("  till 1 is not in the picker; stopping before any transaction"); process.exit(1); }
+  await p.select("select", one[0]); await sleep(2500);
+  log("  active till:", await p.evaluate(() => document.body.innerText.match(/Till:\s*[^\n]*/)?.[0]));
   await p.type('input[placeholder="25.00"]', "1");
   await p.screenshot({ path: `${OUT}/02-merchant-form.png` });
-  await p.evaluate(() => [...document.querySelectorAll("button")].find((x) => /^Create invoice$/.test(x.innerText.trim()))?.click());
+  await p.evaluate(() => [...document.querySelectorAll("button")].find((x) => /^create invoice$/i.test(x.innerText.trim()))?.click());
   const ok = await until(p, () => !!document.querySelector('input[aria-label="Pay link"]') && /\/pay\//.test(document.querySelector('input[aria-label="Pay link"]').value), 240000, "pay link");
   link = ok ? await p.evaluate(() => document.querySelector('input[aria-label="Pay link"]').value) : "";
   log("  invoice link:", link || "none");
@@ -49,9 +56,9 @@ if ((STAGE === "all" || STAGE === "pay") && (link ||= readFileSync(`${OUT}/link.
   log("  pill:", await connectFromNav(p));
   await p.goto(link, { waitUntil: "load" }); await sleep(3000);
   log("  pill after hard load of the pay link:", await p.evaluate(() => document.querySelector(".navwallet")?.innerText.replace(/\s+/g, " ")));
-  await until(p, () => [...document.querySelectorAll("button")].some((x) => /^Pay this invoice$/.test(x.innerText.trim()) && !x.disabled), 120000, "pay button enabled");
+  await until(p, () => [...document.querySelectorAll("button")].some((x) => /^pay this invoice$/i.test(x.innerText.trim()) && !x.disabled), 120000, "pay button enabled");
   await p.screenshot({ path: `${OUT}/04-pay-ready.png` });
-  await p.evaluate(() => [...document.querySelectorAll("button")].find((x) => /^Pay this invoice$/.test(x.innerText.trim()))?.click());
+  await p.evaluate(() => [...document.querySelectorAll("button")].find((x) => /^pay this invoice$/i.test(x.innerText.trim()))?.click());
   const paid = await until(p, () => /Done\./.test(document.body.innerText) || /Already paid/.test(document.body.innerText), 300000, "paid");
   log("  paid:", paid);
   await p.screenshot({ path: `${OUT}/05-paid.png` });
@@ -63,8 +70,11 @@ if (STAGE === "all" || STAGE === "books") {
   await p.goto(BASE + "/", { waitUntil: "load" }); await sleep(1200);
   await connectFromNav(p);
   await goClient(p, "/merchant/books"); await sleep(4000);
-  await until(p, () => [...document.querySelectorAll("button")].some((x) => /Unlock/.test(x.innerText) && !x.disabled), 120000, "unlock button");
-  await p.evaluate(() => [...document.querySelectorAll("button")].find((x) => /Unlock/.test(x.innerText))?.click());
+  await until(p, () => !!document.querySelector("select"), 60000, "till picker");
+  await p.select("select", "1"); await sleep(3000);
+  log("  active till:", await p.evaluate(() => document.body.innerText.match(/Till:\s*[^\n]*/)?.[0]));
+  await until(p, () => [...document.querySelectorAll("button")].some((x) => /open my books/i.test(x.innerText) && !x.disabled), 120000, "open books button");
+  await p.evaluate(() => [...document.querySelectorAll("button")].find((x) => /open my books/i.test(x.innerText))?.click());
   const open = await until(p, () => /cUSDC/.test(document.querySelector("main")?.innerText ?? ""), 240000, "figures");
   log("  figures shown:", open);
   await p.screenshot({ path: `${OUT}/06-books-unlocked.png`, fullPage: true });

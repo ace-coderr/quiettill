@@ -1,0 +1,36 @@
+{
+  "base": "https://quiettill.vercel.app",
+  "when": "2026-12-19T05:59:10.745Z",
+  "pages": {
+    "/pay/1/19#amount=1": {
+      "runs": [
+        {
+          "score": 68,
+          "tbt": 2602,
+          "lcp": 1471,
+          "cls": 0.025,
+          "js": 673
+        },
+        {
+          "score": 68,
+          "tbt": 2295,
+          "lcp": 1563,
+          "cls": 0.025,
+          "js": 673
+        },
+        {
+          "score": 69,
+          "tbt": 2983,
+          "lcp": 1519,
+          "cls": 0.025,
+          "js": 673
+        }
+      ],
+      "median": {
+        "score": 68,
+        "tbt": 2602,
+        "lcp": 1519
+      }
+    }
+  }
+}

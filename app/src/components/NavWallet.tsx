@@ -41,7 +41,7 @@ export function NavWallet({ menu = false }: { menu?: boolean }) {
   if (address) {
     if (menu) {
       return (
-        <button className="btn ghost small" onClick={() => disconnectLite()} title="Disconnect" type="button">
+        <button className="btn ghost small" style={{ textTransform: "none" }} onClick={() => disconnectLite()} title="Disconnect" type="button">
           {short(address, 6)}
         </button>
       );
