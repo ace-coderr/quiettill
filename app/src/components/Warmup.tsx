@@ -9,6 +9,35 @@ import { publishWarm } from "@/lib/warm";
 
 type State = "warming" | "ready" | "failed";
 
+/**
+ * Runs `fn` once the page has finished loading and settled: at the first sign of the visitor (a tap, a key, a scroll) or after
+ * a few quiet seconds, whichever comes first. The engine start is heavy, so it must not compete with the first paint and the
+ * page's own scripts, and a page nobody has touched yet does not need it at once. Returns a cleanup.
+ */
+function whenSettled(fn: () => void, quietMs = 5000) {
+  let done = false;
+  let timer = 0;
+  const events = ["pointerdown", "keydown", "touchstart", "wheel", "scroll"] as const;
+  const go = () => {
+    if (done) return;
+    done = true;
+    cleanup();
+    fn();
+  };
+  const cleanup = () => {
+    window.clearTimeout(timer);
+    window.removeEventListener("load", onLoad);
+    events.forEach((e) => window.removeEventListener(e, go));
+  };
+  const onLoad = () => {
+    timer = window.setTimeout(go, quietMs);
+  };
+  events.forEach((e) => window.addEventListener(e, go, { passive: true, once: true }));
+  if (document.readyState === "complete") onLoad();
+  else window.addEventListener("load", onLoad, { once: true });
+  return cleanup;
+}
+
 // One warm-up per page load, shared by every component that mounts.
 let started: Promise<number> | undefined;
 
@@ -32,7 +61,7 @@ export function Warmup() {
   useEffect(() => {
     if (!wants) return;
     let alive = true;
-    const t = window.setTimeout(() => {
+    const stop = whenSettled(() => {
       started ??= (async () => {
         const t0 = performance.now();
         await sdk.encrypt({ values: [{ value: 0n, type: "euint64" }], contractAddress: A.router, userAddress: "0x000000000000000000000000000000000000dEaD" });
@@ -44,16 +73,17 @@ export function Warmup() {
           started = undefined;
           if (alive) setState("failed");
         });
-    }, 400);
+    });
     return () => {
       alive = false;
-      window.clearTimeout(t);
+      stop();
     };
   }, [sdk, wants]);
 
   // Once a wallet is connected, also prepare the decryption key pair.
   useEffect(() => {
-    if (address && wants) sdk.permits.warmTransportKeyPair().catch(() => {});
+    if (!address || !wants) return;
+    return whenSettled(() => void sdk.permits.warmTransportKeyPair().catch(() => {}), 6000);
   }, [address, sdk, wants]);
 
   const [hidden, setHidden] = useState(false);
