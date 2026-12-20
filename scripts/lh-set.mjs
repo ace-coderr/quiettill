@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const [, , base, tag] = process.argv;
 const PAGES = process.env.PAGES ? process.env.PAGES.split(",") : ["/", "/tour", "/docs", "/pay/1/19#amount=1", "/merchant/books"];
 const RUNS = +(process.env.RUNS || 3);
-process.env.CHROME_PATH = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
+process.env.CHROME_PATH ||= "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const med = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 mkdirSync("reports/lh", { recursive: true });
 const out = {};

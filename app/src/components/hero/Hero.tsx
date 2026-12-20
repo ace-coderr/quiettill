@@ -21,7 +21,7 @@ class Guard extends Component<{ children: ReactNode; onFail: () => void }, { fai
   }
 }
 
-/** The home hero. The settled poster paints first; the WebGL sequence loads after the page is idle, on large screens only. */
+/** The home hero. The settled poster paints first; the WebGL sequence loads after the page is idle, from 768px up. */
 export function Hero() {
   const stage = useRef<HTMLDivElement>(null);
   const clerk = useRef<HTMLDivElement>(null);
@@ -32,7 +32,7 @@ export function Hero() {
   const [landed, setLanded] = useState(false);
 
   useEffect(() => {
-    const big = window.matchMedia("(min-width: 901px)").matches;
+    const big = window.matchMedia("(min-width: 768px)").matches;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const save = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     if (!big || calm || save) return;

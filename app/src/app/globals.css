@@ -2528,13 +2528,16 @@ table.t.acl th:first-child {
   max-width: 54ch;
   color: #e6e6e6;
 }
-@media (max-width: 900px) {
+/* Phones get the stacked poster with Clerk under it. From 768px up the animated stage is used, with Clerk beside the wordmark. */
+@media (max-width: 767.98px) {
   .hero-stage {
     display: none;
   }
   .hero-mobile {
     display: block;
   }
+}
+@media (max-width: 900px) {
   .hero-copy {
     grid-template-columns: 1fr;
   }
