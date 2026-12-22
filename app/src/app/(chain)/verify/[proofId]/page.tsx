@@ -1,6 +1,7 @@
 "use client";
 
 import { use } from "react";
+import { BaseError, ContractFunctionRevertedError } from "viem";
 import { Secret } from "@/components/Secret";
 import { AgentIdentity } from "@/components/AgentIdentity";
 import { ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
@@ -17,7 +18,12 @@ function Receipted({ id }: { id: bigint }) {
   const till = useMerchantPublic(p.data?.merchantId);
 
   if (p.isLoading) return <Loading label="Reading the receipt…" />;
-  if (p.isError || !p.data || p.data.verifier === "0x0000000000000000000000000000000000000000") return <ErrorNote text="No proof with that number exists." />;
+  // A receipt that has loaded stays on screen if a later refresh fails. "No such proof" is only said when the contract says so:
+  // a read that never arrived (the mixnet drops some) is reported as that.
+  if (!p.data || p.data.verifier === "0x0000000000000000000000000000000000000000") {
+    const unread = p.isError && !(p.error instanceof BaseError && p.error.walk((e) => e instanceof ContractFunctionRevertedError));
+    return <ErrorNote text={unread ? "Could not read the chain just now. Trying again…" : "No proof with that number exists."} />;
+  }
   const r = p.data;
   const mine = w.address?.toLowerCase() === r.verifier.toLowerCase();
 

@@ -18,10 +18,11 @@ const ALLOWED = [
   { test: (h) => h === own, why: "the page's own files" },
   { test: (h) => h === "validator.nymtech.net", why: "mixnet topology (the tunnel itself)" },
   { test: (h, t, u) => t === "WebSocket" && u.startsWith("wss://"), why: "websocket to a mixnet gateway (the tunnel itself)" },
-  { test: (h) => /^zama-[a-z0-9-]+\.s3\.[a-z0-9-]+\.amazonaws\.com$/.test(h), why: "public Zama key files (documented exception)" },
   { test: (h, t, u) => /^(blob|data):/.test(u), why: "in-page data and blob URLs (local)" },
 ];
-const ROUTED_HOSTS = ["bsc-testnet-rpc.publicnode.com", "bsc-prebsc-dataseed.bnbchain.org", "data-seed-prebsc-2-s1.bnbchain.org", "relayer.testnet.zama.org", "ethereum-sepolia-rpc.publicnode.com"];
+// Zama's key storage is in this list: the web app serves its own copy, so the browser must not contact it with the route on.
+const ZAMA_KEYS = "zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com";
+const ROUTED_HOSTS = [ZAMA_KEYS, "bsc-testnet-rpc.publicnode.com", "bsc-prebsc-dataseed.bnbchain.org", "data-seed-prebsc-2-s1.bnbchain.org", "relayer.testnet.zama.org", "ethereum-sepolia-rpc.publicnode.com"];
 
 async function capture(route) {
   const browser = await puppeteer.launch({ executablePath: BROWSER, headless: "new", args: ["--no-sandbox"] });
@@ -34,7 +35,7 @@ async function capture(route) {
     session.on("sessionattached", async (s) => watch(s, "worker or frame"));
   };
   const rows = [];
-  for (const path of PAGES) {
+  for (const path of PAGES) for (let attempt = 1; attempt <= (route ? 3 : 1); attempt++) {
     const page = await browser.newPage();
     const url = new URL(BASE);
     if (route) {
@@ -50,13 +51,20 @@ async function capture(route) {
     while (Date.now() - t0 < WAIT_MS) {
       await new Promise((r) => setTimeout(r, 3000));
       chip = await page.evaluate(() => document.querySelector(".qroute-chip")?.innerText.replace(/\n/g, " ") ?? "");
+      if (route && (await page.evaluate(() => window.__quietRoute?.status === "failed"))) break;
       const idle = await page.evaluate(() => !document.querySelector("main .skeleton, main [aria-busy=true]"));
       if ((!route || /routed/i.test(chip)) && idle && Date.now() - t0 > 30000) break;
     }
     const text = (await page.evaluate(() => document.querySelector("main")?.innerText ?? "")).replace(/\s+/g, " ").slice(0, 160);
     const ledger = await page.evaluate(() => window.__quietRoute ?? null);
-    rows.push({ path, chip, text, ledger, requests: seen.length - before });
+    const agent = await page.evaluate(() => document.querySelector(".agent")?.innerText.replace(/\s+/g, " ") ?? null);
     await page.close();
+    const up = !route || ledger?.status === "routed";
+    // a page whose tunnel never came up proves nothing (nothing is sent at all), so it is tried again
+    if (!up && attempt < 3) continue;
+    const sum = (k) => Object.values(ledger?.hosts ?? {}).reduce((n, h) => n + h[k], 0);
+    rows.push({ path, chip, text, agent, ledger, requests: seen.length - before, up, attempt, routed: sum("routed"), failed: sum("blocked") });
+    break;
   }
   await browser.close();
   const hosts = {};
@@ -72,7 +80,8 @@ async function capture(route) {
   const list = Object.values(hosts).sort((a, b) => b.count - a.count);
   const bypass = list.filter((x) => !x.allowed);
   const routedDirect = list.filter((x) => ROUTED_HOSTS.includes(x.host));
-  return { route, pages: rows, hosts: list, bypass, routedHostsSeenDirect: routedDirect };
+  const keyCopies = seen.filter((r) => r.url.startsWith(`${BASE}/zama-keys/`)).length;
+  return { route, pages: rows, hosts: list, bypass, routedHostsSeenDirect: routedDirect, keyCopies };
 }
 
 const on = await capture(true);
@@ -82,7 +91,7 @@ const result = {
   base: BASE,
   quietRouteOn: on,
   quietRouteOff: { hosts: off.hosts, routedHostsSeenDirect: off.routedHostsSeenDirect },
-  verdict: on.bypass.length === 0 && on.routedHostsSeenDirect.length === 0 && off.routedHostsSeenDirect.length > 0 ? "PASS" : "FAIL",
+  verdict: on.bypass.length || on.routedHostsSeenDirect.length || !off.routedHostsSeenDirect.length ? "FAIL" : on.pages.every((p) => p.up) ? "PASS" : "INCOMPLETE",
   limits: "Covers requests the browser makes for the page, its workers and websockets. It does not see a wallet extension's own connection, a hardware wallet, or the DNS lookups of the browser.",
 };
 mkdirSync("reports", { recursive: true });
@@ -95,6 +104,15 @@ writeFileSync(
 Generated ${result.generatedAt} against ${BASE}. Pages: ${PAGES.join(", ")}.
 
 Verdict: **${result.verdict}**. With Quiet Route on, no request went from the browser to an RPC or relayer host (${ROUTED_HOSTS.join(", ")}). With it off, the same pages did, which shows the audit can see such requests.
+
+${on.keyCopies ? `With the route on, Zama's key files were asked of this site's own copy (${on.keyCopies} requests to /zama-keys/) and never of Zama's storage.` : "With the route on, none of these pages needed Zama's key files, so this run does not exercise the site's own copy; nothing was asked of Zama's storage. A payment does need them: see the live pass."}
+${on.pages.filter((p) => p.agent).map((p) => `Identity shown on ${p.path} with the route on: "${p.agent}"`).join("\n")}
+
+## Quiet Route ON: was each page really routed?
+
+| Page | Tunnel | Attempts | Requests through the mixnet | Requests that failed there (not sent directly) |
+|---|---|---:|---:|---:|
+${on.pages.map((p) => `| ${p.path} | ${p.up ? "up" : "**did not come up**"} | ${p.attempt} | ${p.routed} | ${p.failed} |`).join("\n")}
 
 ## Quiet Route ON: every host the browser contacted
 

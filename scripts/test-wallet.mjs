@@ -1,9 +1,11 @@
 // A browser wallet for test runs: window.ethereum backed by a private key held in this node process (never sent to the page).
-import { createWalletClient, http, createPublicClient } from "viem";
+import { createWalletClient, http, createPublicClient, parseGwei } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 
 const RPC = process.env.BSC_TESTNET_RPC || "https://bsc-testnet-rpc.publicnode.com";
+// What the test wallets offer per unit of gas. The testnet accepts far less than the default.
+const GAS_PRICE = parseGwei(process.env.GAS_GWEI || "1");
 
 export async function injectWallet(page, privateKey, log = () => {}) {
   const account = privateKeyToAccount(privateKey);
@@ -33,8 +35,9 @@ export async function injectWallet(page, privateKey, log = () => {}) {
       }
       case "eth_sendTransaction": {
         const t = params[0];
-        log("tx", t.to);
-        return wallet.sendTransaction({ to: t.to, data: t.data, value: t.value ? BigInt(t.value) : 0n, gas: t.gas ? BigInt(t.gas) : undefined, maxFeePerGas: 1_000_000_000n, maxPriorityFeePerGas: 1_000_000_000n });
+        const hash = await wallet.sendTransaction({ to: t.to, data: t.data, value: t.value ? BigInt(t.value) : 0n, gas: t.gas ? BigInt(t.gas) : undefined, maxFeePerGas: GAS_PRICE, maxPriorityFeePerGas: GAS_PRICE });
+        log("tx", t.to, hash);
+        return hash;
       }
       default:
         return pub.request({ method, params });

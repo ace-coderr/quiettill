@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { PageFor, PageHead } from "@/components/ui";
 import { deployments as D } from "@/lib/deployments";
-import { addrUrl } from "@/lib/format";
+import { addrUrl, txUrl } from "@/lib/format";
 import { REPO_URL, SOURCIFY } from "@/lib/consts";
 import { HCU } from "@/lib/trust-data";
+import { BNB_STACK } from "@/lib/bnb-stack";
 
 export const metadata = { title: "Docs" };
 
@@ -105,7 +106,10 @@ export default function DocsPage() {
           A small MCP server in the repository lets an agent read a till, create a pay link or ask for a revenue proof. It holds no keys of its own: you give it a wallet key in its environment, it only reads what that wallet is entitled to, caps what it will write, and has a read-only mode.
         </p>
         <pre className="code">{`cd mcp && npm install && npm run build
-QUIETTILL_READ_ONLY=1 PRIVATE_KEY=<your test key> node dist/index.js`}</pre>
+QUIETTILL_READ_ONLY=1 QUIETTILL_PRIVATE_KEY=<your test key> node dist/index.js`}</pre>
+        <p>
+          An agent that asks for proofs or reads books can give itself an on-chain identity (ERC-8004). <code>register_agent_identity</code> shows the cost first and sends only after you confirm; it refuses a wallet that belongs to a till. <code>get_agent_identity</code> looks one up. The key is read from the server&apos;s own environment and is never passed to a tool.
+        </p>
         <p className="small muted">Set QUIET_ROUTE=1 to send every network call of the server (RPC reads, transaction broadcast, relayer) through the Nym mixnet. It refuses to send anything until the mixnet is up. The tool quiet_route_status shows where traffic went.</p>
       </section>
 
@@ -133,6 +137,28 @@ QUIETTILL_READ_ONLY=1 PRIVATE_KEY=<your test key> node dist/index.js`}</pre>
         <p className="small muted">
           Source code: <a href={REPO_URL} target="_blank" rel="noreferrer">{REPO_URL.replace("https://", "")}</a>
         </p>
+      </section>
+
+      <section className="stack" id="bnb" style={{ marginTop: 40 }}>
+        <h2>Built on the BNB stack</h2>
+        {BNB_STACK.map((b) => (
+          <div key={b.what} className="plain">
+            <h3>{b.what}</h3>
+            <p className="muted" style={{ marginBottom: b.links.length ? 8 : 0 }}>{b.use}</p>
+            {b.links.length > 0 && (
+              <p className="small" style={{ marginBottom: 0 }}>
+                {b.links.map((l, i) => (
+                  <span key={l.label}>
+                    {i > 0 && " · "}
+                    <a href={l.tx ? txUrl(l.tx) : addrUrl(l.address!)} target="_blank" rel="noreferrer">
+                      {l.label}
+                    </a>
+                  </span>
+                ))}
+              </p>
+            )}
+          </div>
+        ))}
       </section>
 
       <section className="stack" style={{ marginTop: 40 }}>

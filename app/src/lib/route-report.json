@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-18T14:25:24.590Z",
-  "tunnelSetupMs": 26022,
+  "generatedAt": "2026-12-22T12:51:23.937Z",
+  "tunnelSetupMs": 20340,
   "bypassCheck": "PASS",
   "ipMasking": "Our own address is masked (first two parts only). Mixnet exit addresses belong to Nym and are shown in full.",
   "flows": [
@@ -8,63 +8,105 @@
       "key": "books",
       "title": "Read the books and the logs",
       "mixnet": {
-        "p50Ms": 5995,
-        "p95Ms": 16901,
+        "p50Ms": 3814,
+        "p95Ms": 10744,
         "ok": 5,
         "runs": 5,
-        "endpointSawIp": "185.246.188.218",
-        "routed": 20,
+        "endpointSawIp": "128.127.180.85",
+        "routed": 19,
         "exception": 0,
         "bypass": 0
       },
       "direct": {
-        "p50Ms": 888,
-        "p95Ms": 2928,
-        "ok": 4,
+        "p50Ms": 873,
+        "p95Ms": 3409,
+        "ok": 5,
         "runs": 5,
-        "endpointSawIp": "102.90.x.x"
+        "endpointSawIp": "197.210.x.x"
       }
     },
     {
       "key": "decrypt",
       "title": "Unlock a ProofDesk answer through the relayer",
       "mixnet": {
-        "p50Ms": 3128,
-        "p95Ms": 24439,
+        "p50Ms": 1932,
+        "p95Ms": 17648,
         "ok": 3,
         "runs": 3,
-        "endpointSawIp": "185.246.188.218",
+        "endpointSawIp": "128.127.180.85",
         "routed": 16,
         "exception": 0,
         "bypass": 0
       },
       "direct": {
-        "p50Ms": 679,
-        "p95Ms": 738,
+        "p50Ms": 428,
+        "p95Ms": 763,
         "ok": 3,
         "runs": 3,
-        "endpointSawIp": "102.90.x.x"
+        "endpointSawIp": "197.210.x.x"
       }
     },
     {
       "key": "mcp",
       "title": "MCP server: create a pay link and broadcast it",
       "mixnet": {
-        "p50Ms": 25193,
-        "p95Ms": 86540,
-        "ok": 3,
-        "runs": 3,
-        "endpointSawIp": "132.243.172.123",
-        "routed": 61,
+        "p50Ms": 58919,
+        "p95Ms": 58919,
+        "ok": 1,
+        "runs": 2,
+        "endpointSawIp": "unavailable",
+        "routed": 39,
         "exception": 2,
         "bypass": 0
       },
       "direct": {
-        "p50Ms": 9218,
-        "p95Ms": 17311,
-        "ok": 3,
-        "runs": 3,
-        "endpointSawIp": "102.90.x.x"
+        "p50Ms": 8845,
+        "p95Ms": 17117,
+        "ok": 2,
+        "runs": 2,
+        "endpointSawIp": "197.210.x.x"
+      }
+    },
+    {
+      "key": "identity",
+      "title": "Look up an agent identity (ERC-8004)",
+      "mixnet": {
+        "p50Ms": 1485,
+        "p95Ms": 1935,
+        "ok": 5,
+        "runs": 5,
+        "endpointSawIp": "128.127.180.85",
+        "routed": 6,
+        "exception": 0,
+        "bypass": 0
+      },
+      "direct": {
+        "p50Ms": 235,
+        "p95Ms": 237,
+        "ok": 5,
+        "runs": 5,
+        "endpointSawIp": "197.210.x.x"
+      }
+    },
+    {
+      "key": "register",
+      "title": "MCP server: register an agent identity, up to the broadcast",
+      "mixnet": {
+        "p50Ms": 9559,
+        "p95Ms": 15522,
+        "ok": 2,
+        "runs": 2,
+        "endpointSawIp": "40.160.137.75",
+        "routed": 24,
+        "exception": 0,
+        "bypass": 0
+      },
+      "direct": {
+        "p50Ms": 1740,
+        "p95Ms": 2173,
+        "ok": 2,
+        "runs": 2,
+        "endpointSawIp": "197.210.x.x"
       }
     }
   ]

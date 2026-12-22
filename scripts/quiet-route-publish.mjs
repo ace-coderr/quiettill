@@ -12,7 +12,7 @@ const out = {
   tunnelSetupMs: r.tunnelSetupMs,
   bypassCheck: r.bypassCheck.result,
   ipMasking: "Our own address is masked (first two parts only). Mixnet exit addresses belong to Nym and are shown in full.",
-  flows: [flow("books", "Read the books and the logs"), flow("decrypt", "Unlock a ProofDesk answer through the relayer"), flow("mcp", "MCP server: create a pay link and broadcast it")],
+  flows: [flow("books", "Read the books and the logs"), flow("decrypt", "Unlock a ProofDesk answer through the relayer"), flow("mcp", "MCP server: create a pay link and broadcast it"), flow("identity", "Look up an agent identity (ERC-8004)"), flow("register", "MCP server: register an agent identity, up to the broadcast")],
 };
 writeFileSync("app/src/lib/route-report.json", JSON.stringify(out, null, 2) + "\n");
 console.log("wrote app/src/lib/route-report.json");

@@ -8,6 +8,7 @@
 * A **lender** advances money against the merchant's encrypted sales and is repaid automatically from a share of each sale. The lender never reads the books: at each progress check the chain publishes one yes or no (behind or not, repaid or not).
 * A **landlord or supplier** can ask one fixed-ladder revenue question ("at least 1,000 over the last 7 days?") and get a single yes or no, only if the merchant approves.
 * An **accountant** can be let in for 1 to 30 days, then loses access by itself.
+* A verifier or auditor agent can carry an on-chain **ERC-8004 identity**, so the merchant sees who is asking. Merchants are never offered one.
 * Nothing is mocked. Every figure you can unlock in the app comes from a real transaction on BSC testnet. An **MCP server** lets an AI agent use the same till under the same rules, and **Quiet Route** sends app and agent network traffic through the Nym mixnet so the RPC provider cannot link your IP to your wallet.
 
 | Look | Where |
@@ -31,15 +32,27 @@ A small business that takes payments on a public chain shows every sale to its c
 
 Prefer to look first? The [tour](https://quiettill.vercel.app/tour) needs no wallet.
 
+## Built on the BNB stack
+
+<!-- bnb:start -->
+* **BNB Smart Chain testnet (chain 97).** Every contract, sale, advance, check and proof happens here. Fees are paid in test BNB.
+  [TillRegistry deployed](https://testnet.bscscan.com/tx/0x01a95fef2b5dac0d5a34ce936a7b33896675637334885e75b1f03fbc2bd0a0cf) · [TillBooks deployed](https://testnet.bscscan.com/tx/0x6cddd78ddd2c79aa1b2ba9d7266d3d3e2ce713779d628c331d82957b1be66e3c) · [TillCredit deployed](https://testnet.bscscan.com/tx/0x9db0aaca54438e2853968536e2f393003ee15e80b46a0b2ac3b7d5a30499d876) · [TillEscrow deployed](https://testnet.bscscan.com/tx/0x89fa4e37cdba362aaa423b6127f6a5b0924e953d87414c7d0011fc5d793cf50f) · [TillRouter deployed](https://testnet.bscscan.com/tx/0x6e9868f1e32ae758aeb06f1c2be162782c614a38d61b52c03effb3c45a7b53b7) · [ProofDesk deployed](https://testnet.bscscan.com/tx/0x4e9570544faf97c5099b3b50533ab98e87fb39b97941eb195536e43f39e713dc)
+* **BNB Chain RPC.** bsc-prebsc-dataseed.bnbchain.org serves the event history, and data-seed-prebsc-2-s1.bnbchain.org is the fallback for reads. Everyday reads use a third-party public endpoint (publicnode).
+* **ERC-8004 Identity Registry.** An optional on-chain identity for verifier and auditor agents, shown to a merchant next to a proof request. QuietTill uses the official testnet registry and deploys nothing of its own for it.
+  [Registry contract](https://testnet.bscscan.com/address/0x8004A818BFB912233c491871b3d84c89A494BD9e) · [Demo verifier registered as agent #3331](https://testnet.bscscan.com/tx/0xa02f68cdb00936cefaf7877b2ebc5df682ad57da36a22f40fbd84b90ab8e49ad)
+* **Verified contracts.** The source of every QuietTill contract is verified on BscScan and Sourcify, so what runs can be read.
+  [TillRouter](https://testnet.bscscan.com/address/0x73d6fd90045ed39986fea18252b842ac3c584b65) · [TillCredit](https://testnet.bscscan.com/address/0xfd85a0ed11c31545aeedb051a034bcc5a8dd590e) · [ProofDesk](https://testnet.bscscan.com/address/0xb49b336c1d33852ed179da9c1eed66a21c9cd96c)
+<!-- bnb:end -->
+
 ## Tests
 
-Run `forge test` for the contracts (**216 tests**, including fuzz tests, a red-team suite and a legacy-contract regression) `cd mcp && npm test` for the MCP safety and routing tests (5) and `npm run test:route` for the Quiet Route unit tests (11: on, off, failure asks the user, retries stay on the mixnet, the single documented exception, bring-up). The Zama test tools run the real encrypted operations locally and measure the HCU costs shown below. `npm run phase1` and `scripts/phase3.ts` run the same flows against the live testnet through the real relayer and key service.
+Run `forge test` for the contracts and the identity lookup helper (**223 tests**, including fuzz tests, a red-team suite and a legacy-contract regression), `cd mcp && npm test` for the MCP safety, routing and identity tests (15: hostile metadata, private addresses, found, not found, registry down), `npm run test:route` for the Quiet Route unit tests (11: on, off, failure asks the user, retries stay on the mixnet, the direct exception, bring-up) and `npm run test:app` for the app's identity lookup with routing on and off and the key-file checks (9). The Zama test tools run the real encrypted operations locally and measure the HCU costs shown below. `npm run phase1` and `scripts/phase3.ts` run the same flows against the live testnet through the real relayer and key service.
 
 ```powershell
 npm install
 forge test
 cd mcp; npm install; npm test
-cd ..; npm run test:route
+cd ..; npm run test:route; npm run test:app
 ```
 
 ## How it works
@@ -182,8 +195,9 @@ Confidential does not mean invisible. With this design an observer, the lender, 
 * **That an advance is active**: the status is public, and a payment during an active advance causes an extra token transfer to the escrow, which shows on chain. A refunded underpayment shows as a transfer followed by a transfer back.
 * **One bit per checkpoint** (behind / not behind, repaid / not repaid), by design.
 * **The lender learns approximate revenue over the loan term.** The lender can read each settled amount, which is `holdbackBps` of the gross revenue collected during that settlement window (summed over all merchants with an advance, so with a single borrower it is exact up to rounding). Together with the public checkpoint flags this gives the lender a good estimate of the merchant's average revenue while the advance is open. It cannot read debt, limit, per-merchant escrow, invoices or revenue buckets.
+* **A registered identity links requests.** A verifier or auditor that registers an ERC-8004 identity ties a name to its wallet permanently: every proof it has asked for, past and future, and every merchant that granted it access, can be read as that name's. Quiet Route hides the network address, not this.
 * **A coarse revenue bucket, by design.** Each approved ProofDesk answer tells one verifier whether revenue clears one rung of a public ladder. Over days and rungs a verifier can place revenue between two rungs, never closer, and only with the merchant's approval each time.
-* **Your network address.** Without Quiet Route, the RPC provider and the Zama relayer see your IP address next to your wallet address. With Quiet Route on, the app's reads, unlocks and encryption and all traffic of the MCP server go through the Nym mixnet, so they see a mixnet exit. Not covered: the transaction your browser wallet broadcasts through its own RPC, the public Zama key files (a plain GET with nothing about you in it), and the page itself. See [Quiet Route (Nym)](#quiet-route-nym).
+* **Your network address.** Without Quiet Route, the RPC provider and the Zama relayer see your IP address next to your wallet address. With Quiet Route on, the app's reads, unlocks and encryption and all traffic of the MCP server go through the Nym mixnet, so they see a mixnet exit. Not covered: the transaction your browser wallet broadcasts through its own RPC, and the page itself (with the public key files the same server hands out). The MCP server also fetches the two public Zama key files directly. See [Quiet Route (Nym)](#quiet-route-nym).
 * **Gas usage** of a transaction hints at which branch ran only weakly, because every branch executes the same homomorphic operations (everything runs through `select`).
 
 ### Every channel we checked
@@ -213,27 +227,33 @@ On a public chain, the servers you talk to see your internet address next to you
 | Flow | Route | Why |
 |---|---|---|
 | Your browser wallet's broadcast of a transaction | clearnet | Your wallet (MetaMask or another) sends it with its own connection, which no web page can change. The app says so next to every action while Quiet Route is on. Choose a private RPC in your wallet if it matters to you. |
-| Public Zama key files (`zama-*.s3.*.amazonaws.com`, a plain GET) | clearnet | Two static files, the same for everybody (33 KB and 4.5 MB). The request has no address, wallet or amount in it. The mixnet could not carry the 4.5 MB inside a request time limit (measured: not finished after 150 s). Counted separately. |
+| Zama's public key files, web app (`quiettill.vercel.app/zama-keys/`) | clearnet | Two static files (33 KB and 4.5 MB), asked of the same server as the page, so no third party is contacted. See below. |
+| Zama's public key files, MCP server (`zama-*.s3.*.amazonaws.com`, a plain GET) | clearnet | The same two files. The request has no address, wallet or amount in it. The mixnet could not carry the 4.5 MB inside a request time limit (measured: not finished after 150 s). Counted separately. |
+| QuietTill's own agent registration files, web app | clearnet | Same server as the page. The MCP server reads them through the mixnet. |
 | The page and its scripts (`quiettill.vercel.app`) | clearnet | The page has to load before it can route anything. |
 | Mixnet topology (`validator.nymtech.net`) and the entry gateway (wss, port 9001) | clearnet | This is the tunnel itself. The gateway sees your address, not where your requests go. |
 
-**It never falls back silently.** If the mixnet cannot be reached, nothing is sent: the chip turns to "Not connected" and a panel offers **Try again** or **Turn it off and continue directly**, with a sentence saying what going direct reveals. A routed request that fails is tried again through the mixnet and, failing that, refused with a plain message. It is never retried over the clearnet. (`app/src/lib/route-core.ts` holds this logic with no browser or Nym code in it; the unit tests in `app/test/route-core.test.ts` cover on, off, failure, retry and the single exception.)
+**Zama's key files from our own origin.** The build step `app/scripts/fetch-keys.mjs` downloads the two files from Zama, checks each against the SHA-256 pinned in `app/src/lib/key-files.json`, and fails the build with the reason if Zama's relayer now lists a different file or a hash differs (`npm run keys:update` in `app/` re-pins after a key rotation). With Quiet Route on, the route answers the library's request for those two addresses from our copy. The library still checks the bytes against the digests on chain: in a test, a copy with one flipped bit was rejected (`FheEncryptionKeyVerificationError`). If Zama rotates the key while the site is running, encryption with Quiet Route on fails with a plain message and nothing goes direct. The SDK's own `fheEncryptionKey` option was not used because it needs the bytes before the encryption client is built, which would have made every wallet page wait for 4.5 MB.
+
+**It never falls back silently.** If the mixnet cannot be reached, nothing is sent: the chip turns to "Not connected" and a panel offers **Try again** or **Turn it off and continue directly**, with a sentence saying what going direct reveals. A routed request that fails is tried again through the mixnet and, failing that, refused with a plain message. It is never retried over the clearnet. (`app/src/lib/route-core.ts` holds this logic with no browser or Nym code in it; the unit tests in `app/test/route-core.test.ts` cover on, off, failure, retry and the exception; `app/test/key-files.test.ts` covers the key copy.)
 
 **Detecting an accidental bypass.**
-1. In the browser a page policy (`Content-Security-Policy: connect-src 'self' wss: https://validator.nymtech.net <the key host>`, set only while Quiet Route is on) makes the browser itself refuse any direct request to an RPC or relayer host. A request that goes around the route fails instead of leaking. A guard also counts requests it cannot divert (XHR).
+1. In the browser a page policy (`Content-Security-Policy: connect-src 'self' data: blob: wss: https://validator.nymtech.net`, set only while Quiet Route is on) makes the browser itself refuse any direct request to an RPC or relayer host. A request that goes around the route fails instead of leaking. A guard also counts requests it cannot divert (XHR).
 2. In Node (the MCP server and the report script) every new TCP connection is observed on the `net.client.socket` diagnostics channel. Anything after the tunnel is up that is not the tunnel's own host is reported as a bypass. Limits: it sees new connections only (not reused sockets, UDP or other threads), and it detects, it cannot stop.
 3. `scripts/quiet-route-audit.mjs` opens the app in a real browser with Quiet Route on and off and lists every host the browser contacted (page, workers, websockets): `reports/quiet-route-audit.md`.
 
-**The routing report** (`npm run quiet-route:report`) runs three real flows against BNB Smart Chain testnet, each directly and through the mixnet: reading the books with `getLogs`, unlocking a ProofDesk answer through the relayer, and the MCP server creating a pay link and broadcasting the transaction. It records the address an echo service saw through each route (our own address is masked), p50 and p95 latency, success rate, and routed against not routed calls. Output: `reports/quiet-route.md` and `reports/quiet-route.json`. The latest numbers are on the [privacy page](https://quiettill.vercel.app/trust#quiet-route) and below.
+**The routing report** (`npm run quiet-route:report`) runs five real flows against BNB Smart Chain testnet, each directly and through the mixnet: reading the books with `getLogs`, unlocking a ProofDesk answer through the relayer, the MCP server creating a pay link and broadcasting the transaction, the agent identity lookup, and the MCP server preparing an identity registration (every step up to the broadcast; the one real registration, sent through the mixnet, is recorded in `reports/agent-registration.json`). It records the address an echo service saw through each route (our own address is masked), p50 and p95 latency, success rate, and routed against not routed calls. Output: `reports/quiet-route.md` and `reports/quiet-route.json`. The latest numbers are on the [privacy page](https://quiettill.vercel.app/trust#quiet-route) and below.
 
 <!-- route:start -->
-Latest run (2026-12-18, Node 24.20.0, tunnel setup 26.0 s, bypass check **PASS**, detector self-test: a deliberate direct request while the tunnel was up was detected). Our own address is masked (first two parts only); mixnet exit addresses belong to Nym and are shown in full.
+Latest run (2026-12-22, Node 24.20.0, tunnel setup 20.3 s, bypass check **PASS**, detector self-test: a deliberate direct request while the tunnel was up was detected). Our own address is masked (first two parts only); mixnet exit addresses belong to Nym and are shown in full.
 
 | Flow | Address the echo service saw (mixnet / direct) | Mixnet p50 / p95 | Direct p50 / p95 | Success (mixnet / direct) | Requests routed / key GETs direct / bypassed |
 |---|---|---|---|---|---|
-| Read the books and the logs | 185.246.188.218 / 102.90.x.x | 6.0 s / 16.9 s | 0.9 s / 2.9 s | 5/5 / 4/5 | 20 / 0 / 0 |
-| Unlock a ProofDesk answer through the relayer | 185.246.188.218 / 102.90.x.x | 3.1 s / 24.4 s | 0.7 s / 0.7 s | 3/3 / 3/3 | 16 / 0 / 0 |
-| MCP: create a pay link and broadcast it | 132.243.172.123 / 102.90.x.x | 25.2 s / 86.5 s | 9.2 s / 17.3 s | 3/3 / 3/3 | 61 / 2 / 0 |
+| Read the books and the logs | 128.127.180.85 / 197.210.x.x | 3.8 s / 10.7 s | 0.9 s / 3.4 s | 5/5 / 5/5 | 19 / 0 / 0 |
+| Unlock a ProofDesk answer through the relayer | 128.127.180.85 / 197.210.x.x | 1.9 s / 17.6 s | 0.4 s / 0.8 s | 3/3 / 3/3 | 16 / 0 / 0 |
+| MCP: create a pay link and broadcast it | unavailable / 197.210.x.x | 58.9 s / 58.9 s | 8.8 s / 17.1 s | 1/2 / 2/2 | 39 / 2 / 0 |
+| Look up an agent identity | 128.127.180.85 / 197.210.x.x | 1.5 s / 1.9 s | 0.2 s / 0.2 s | 5/5 / 5/5 | 6 / 0 / 0 |
+| MCP: register an identity, up to the broadcast | 40.160.137.75 / 197.210.x.x | 9.6 s / 15.5 s | 1.7 s / 2.2 s | 2/2 / 2/2 | 24 / 0 / 0 |
 
 Reports: [`reports/quiet-route.md`](reports/quiet-route.md), [`reports/quiet-route.json`](reports/quiet-route.json), [`reports/quiet-route-audit.md`](reports/quiet-route-audit.md).
 <!-- route:end -->
@@ -400,6 +420,9 @@ npm run build        # writes dist/index.js
 | `QUIETTILL_PRIVATE_KEY` | The key of the wallet acting: the merchant, a verifier or an auditor. Optional for the public tools. Use a throwaway testnet key. |
 | `QUIETTILL_RPC` | BNB Smart Chain testnet RPC (default: a public endpoint) |
 | `QUIETTILL_APP_URL` | Base of the pay links (default: `https://quiettill.vercel.app`) |
+| `QUIETTILL_READ_ONLY` | `1` disables every tool that sends a transaction |
+| `QUIETTILL_MAX_INVOICE`, `QUIETTILL_MAX_WRITES` | Largest invoice (default 10000 cUSDC) and most transactions per server process (default 20) |
+| `QUIET_ROUTE` | `1` sends all of the server's traffic through the Nym mixnet |
 
 **Example client configuration** (the exact file name and location depend on the client)
 
@@ -429,6 +452,20 @@ npm run build        # writes dist/index.js
 | `request_revenue_proof(merchantId, windowDays, thresholdCUSDC)` | Sends a ProofDesk request; the threshold must be on the ladder | a verifier's |
 | `check_revenue_proof(proofId)` | Status; the yes or no only for the verifier or the merchant | optional |
 | `summarize_books(merchantId)` | Totals per day; only with the owner's key or a valid delegated auditor key | the owner's or an auditor's |
+| `get_agent_identity(address?)` | Whether an address has an ERC-8004 identity, and what it says about itself (untrusted text) | no, unless looking up your own |
+| `register_agent_identity(role, metadataUrl?, confirm?)` | Registers this wallet as a verifier or auditor agent. Without `confirm` it only shows the cost | a verifier's or auditor's |
+| `quiet_route_status(echo?)` | Where this server's traffic went | no |
+
+**Agent identity (ERC-8004).** The registry is the official one on BSC testnet, [`0x8004A818BFB912233c491871b3d84c89A494BD9e`](https://testnet.bscscan.com/address/0x8004A818BFB912233c491871b3d84c89A494BD9e), listed in [erc-8004/erc-8004-contracts](https://github.com/erc-8004/erc-8004-contracts) and used by [bnb-chain/bnbagent-sdk](https://github.com/bnb-chain/bnbagent-sdk); `npx tsx scripts/check-registry.ts` confirms its code and interface on chain.
+
+To register an agent:
+
+1. Set `QUIETTILL_PRIVATE_KEY` in the server's environment to the verifier's or auditor's key (never a merchant's: the tool refuses a wallet that owns or is paid by a till), and `QUIET_ROUTE=1` to send it through the mixnet.
+2. Host a registration file at a public https address. It is JSON with `type` `https://eips.ethereum.org/EIPS/eip-8004#registration-v1`, a `name`, a `description` and your `services`; [`app/public/agents/verifier.json`](app/public/agents/verifier.json) is an example.
+3. Call `register_agent_identity` with `role` and `metadataUrl`. Read the cost, then call it again with `confirm: true`.
+4. Add the returned agent id to your file under `registrations`.
+
+The lookup asks the registry one question with a single read-only call (a small helper, [`scripts/lens/AgentLens.sol`](scripts/lens/AgentLens.sol), sent with `eth_call` and never deployed). An address counts as registered only when it both holds the identity and is its verified agent wallet, so nobody can push a name onto a stranger's address. Registered means it has an on-chain identity; it does not mean QuietTill vouches for it. Metadata is treated as hostile: plain text, length limits, no images, a size limit and a deadline; the MCP server refuses private and internal addresses; and the web app asks somebody else's server for a file only through the mixnet, or when you press the button.
 
 Every tool returns a plain error instead of failing: no key, wrong key ("No access"), an expired or revoked grant ("Access ended"), a wrong network, a threshold off the ladder, an unknown till.
 

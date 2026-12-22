@@ -2,6 +2,7 @@
 // the app renders and from the deployment records, so the README and the web app cannot drift apart.
 import { readFileSync, writeFileSync } from "node:fs";
 import { getAddress } from "viem";
+import { BNB_STACK } from "../app/src/lib/bnb-stack.ts";
 import { ACL_COLUMNS, ACL_NOTES, ACL_ROWS, ADMIN, FINDINGS, HCU, INFERENCE, MAINNET, RUNBOOK } from "../app/src/lib/trust-data.ts";
 
 const dep = JSON.parse(readFileSync("deployments/bscTestnet.json", "utf8"));
@@ -143,6 +144,14 @@ section(
 );
 section("mainnet", MAINNET.map((m) => `* **${m.title}.** ${m.body}`).join("\n"));
 
+section(
+  "bnb",
+  BNB_STACK.map((b) => {
+    const links = b.links.map((l) => `[${l.label}](https://testnet.bscscan.com/${l.tx ? `tx/${l.tx}` : `address/${l.address}`})`).join(" · ");
+    return `* **${b.what}.** ${b.use}${links ? `\n  ${links}` : ""}`;
+  }).join("\n"),
+);
+
 const qr = JSON.parse(readFileSync("reports/quiet-route.json", "utf8"));
 const secs = (ms?: number) => (ms === undefined ? "n/a" : `${(ms / 1000).toFixed(1)} s`);
 const qf = (k: string, t: string) => {
@@ -156,7 +165,7 @@ section(
     `Latest run (${qr.generatedAt.slice(0, 10)}, Node ${qr.node}, tunnel setup ${secs(qr.tunnelSetupMs)}, bypass check **${qr.bypassCheck.result}**, detector self-test: ${qr.bypassCheck.selfTest}). Our own address is masked (first two parts only); mixnet exit addresses belong to Nym and are shown in full.`,
     "",
     md2(
-      [qf("books", "Read the books and the logs"), qf("decrypt", "Unlock a ProofDesk answer through the relayer"), qf("mcp", "MCP: create a pay link and broadcast it")],
+      [qf("books", "Read the books and the logs"), qf("decrypt", "Unlock a ProofDesk answer through the relayer"), qf("mcp", "MCP: create a pay link and broadcast it"), qf("identity", "Look up an agent identity"), qf("register", "MCP: register an identity, up to the broadcast")],
       ["Flow", "Address the echo service saw (mixnet / direct)", "Mixnet p50 / p95", "Direct p50 / p95", "Success (mixnet / direct)", "Requests routed / key GETs direct / bypassed"],
     ),
     "",

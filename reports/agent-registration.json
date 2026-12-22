@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-22",
+  "what": "The one ERC-8004 registration of the demo verifier, sent by the MCP server with QUIET_ROUTE=1. Recorded from that run; it is not repeated by the report, since each registration is a new permanent identity.",
+  "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+  "agentId": 3331,
+  "wallet": "0x61F065409E0246c985219D05A157404a26d551b0",
+  "tx": "0xa02f68cdb00936cefaf7877b2ebc5df682ad57da36a22f40fbd84b90ab8e49ad",
+  "block": 149959956,
+  "feeTBNB": "0.000177804",
+  "tunnelSetupMs": 27586,
+  "registerCallMs": 14457,
+  "requests": { "bsc-testnet-rpc.publicnode.com": { "routed": 20, "direct": 0 }, "quiettill.vercel.app": { "routed": 3, "direct": 0 } },
+  "bypassCheck": "PASS"
+}

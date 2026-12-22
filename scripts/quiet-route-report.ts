@@ -22,6 +22,7 @@ import { bscTestnet as zamaBsc, type FheChain } from "@zama-fhe/sdk/chains";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { KEY_MATERIAL_HOST, TUNNEL_HOSTS, bringUp, createRouter, median, type Fetch } from "../app/src/lib/route-core.ts";
+import { findAgent } from "../app/src/lib/agent-identity.ts";
 import { clients } from "./lib.ts";
 
 const RUNS = { read: Number(process.env.RUNS_READ ?? 5), decrypt: Number(process.env.RUNS_DECRYPT ?? 3), mcp: Number(process.env.RUNS_MCP ?? 3) };
@@ -225,9 +226,31 @@ function decryptFlow(route: Route) {
   };
 }
 
-// ----------------------------------------------------------------------------------------------------------- flow 3
-async function mcpFlow(route: Route, n: number) {
-  const env = { ...process.env, QUIETTILL_PRIVATE_KEY: wallets.merchant!, QUIET_ROUTE: route === "mixnet" ? "1" : "0" } as Record<string, string>;
+// ------------------------------------------------------------------------------------------------ flow: identity lookup
+function identityFlow(route: Route) {
+  const pc = createPublicClient({ chain: viemBsc, transport: http(RPC, { fetchFn: fetchFor(route), timeout: 150_000, retryCount: 0 }) });
+  const who = privateKeyToAccount(wallets.verifier!).address;
+  return async () => {
+    const found = await findAgent(pc as never, who);
+    if (!found) throw new Error("the demo verifier's identity was not found");
+    return { agentId: Number(found.agentId) };
+  };
+}
+
+// ------------------------------------------------------------------------------------------ flows through the MCP server
+interface McpSpec {
+  /** Whose key the server gets. */
+  who: "merchant" | "auditor";
+  tool: string;
+  args: Record<string, unknown>;
+  check?: (result: Record<string, any>) => boolean;
+}
+const PAY_LINK: McpSpec = { who: "merchant", tool: "create_pay_link", args: { merchantId: 1, amount: "1" } };
+// Everything registration does except the broadcast: merchant-wallet check, registry lookup, the metadata file, gas and balance.
+const REGISTER_QUOTE: McpSpec = { who: "auditor", tool: "register_agent_identity", args: { role: "auditor" }, check: (r) => r.needsConfirmation === true };
+
+async function mcpFlow(route: Route, n: number, spec: McpSpec) {
+  const env = { ...process.env, QUIETTILL_PRIVATE_KEY: wallets[spec.who]!, QUIET_ROUTE: route === "mixnet" ? "1" : "0" } as Record<string, string>;
   const transport = new StdioClientTransport({ command: "node", args: ["mcp/dist/index.js"], env, stderr: "pipe" });
   const client = new Client({ name: "route-report", version: "0.0.1" });
   await client.connect(transport);
@@ -245,12 +268,13 @@ async function mcpFlow(route: Route, n: number) {
   for (let i = 0; i < n; i++) {
     const s = performance.now();
     try {
-      await call("create_pay_link", { merchantId: 1, amount: "1" });
+      const out = await call(spec.tool, spec.args);
+      if (spec.check && !spec.check(out)) throw new Error("unexpected answer");
       lat.push(Math.round(performance.now() - s));
-      console.log(`  mcp ${route} run ${i + 1}/${n}: ${lat[lat.length - 1]} ms`);
+      console.log(`  ${spec.tool} ${route} run ${i + 1}/${n}: ${lat[lat.length - 1]} ms`);
     } catch (e) {
-      errors.push(String((e as Error).message).slice(0, 160));
-      console.log(`  mcp ${route} run ${i + 1}/${n}: FAILED ${errors[errors.length - 1]}`);
+      errors.push(String((e as Error).message).replace(/\s+/g, " ").slice(0, 160));
+      console.log(`  ${spec.tool} ${route} run ${i + 1}/${n}: FAILED ${errors[errors.length - 1]}`);
     }
   }
   const status = await call("quiet_route_status", { echo: true });
@@ -265,11 +289,11 @@ async function mcpFlow(route: Route, n: number) {
   }
 }
 
-async function mcpFlowRetry(route: Route, n: number) {
+async function mcpFlowRetry(route: Route, n: number, spec: McpSpec) {
   let last: unknown;
   for (let i = 1; i <= 3; i++) {
     try {
-      return await mcpFlow(route, n);
+      return await mcpFlow(route, n, spec);
     } catch (e) {
       last = e;
       console.log(`  mcp ${route}: server did not start or connect (attempt ${i}/3): ${String((e as Error).message).slice(0, 140)}`);
@@ -334,6 +358,7 @@ async function main() {
   const flows = [
     { key: "books", title: "Reading the books: contract reads and getLogs", runs: RUNS.read, make: booksFlow, calls: "6 contract reads (batched), block number, getLogs over 4,000 blocks" },
     { key: "decrypt", title: "Unlocking a ProofDesk answer through the relayer", runs: RUNS.decrypt, make: decryptFlow, calls: "proofOf read, key-pair and permit, relayer user-decrypt round trip" },
+    { key: "identity", title: "Looking up an ERC-8004 agent identity", runs: RUNS.read, make: identityFlow, calls: "one eth_call that searches the registry" },
   ] as const;
 
   console.log("\n== through the mixnet ==");
@@ -343,13 +368,17 @@ async function main() {
   void ipsMix;
   await m.disconnectMixTunnel();
   console.log("  mcp mixnet…");
-  const mcpMix = await mcpFlowRetry("mixnet", RUNS.mcp);
+  const mcpMix = await mcpFlowRetry("mixnet", RUNS.mcp, PAY_LINK);
+  console.log("  register (quote) mixnet…");
+  const regMix = await mcpFlowRetry("mixnet", RUNS.mcp, REGISTER_QUOTE);
 
   phase = "baseline";
   console.log("\n== direct ==");
   for (const f of flows) results[`${f.key}:direct`] = await measure(f.key, "direct", f.runs, f.make("direct"));
   console.log("  mcp direct…");
-  const mcpDirect = await mcpFlowRetry("direct", RUNS.mcp);
+  const mcpDirect = await mcpFlowRetry("direct", RUNS.mcp, PAY_LINK);
+  console.log("  register (quote) direct…");
+  const regDirect = await mcpFlowRetry("direct", RUNS.mcp, REGISTER_QUOTE);
   phase = "app";
 
   const mine = [results["books:direct"]!.endpointSawIp, results["decrypt:direct"]!.endpointSawIp, String(mcpDirect.status.sourceAddressSeenByEchoService ?? "")].filter((x) => x && x !== "unavailable");
@@ -371,6 +400,9 @@ async function main() {
   });
   results["mcp:mixnet"] = mcpRow("mixnet", mcpMix, mcpMix.lat);
   results["mcp:direct"] = mcpRow("direct", mcpDirect, mcpDirect.lat);
+  results["register:mixnet"] = mcpRow("mixnet", regMix, regMix.lat);
+  results["register:direct"] = mcpRow("direct", regDirect, regDirect.lat);
+  const registration = JSON.parse(readFileSync("reports/agent-registration.json", "utf8"));
 
   // This process's bypass check: after the tunnel was up and before the baseline, nothing but tunnel hosts.
   const afterTunnel = conns.filter((c) => c.phase === "app" && !tunnelHosts.includes(c.host));
@@ -390,7 +422,13 @@ async function main() {
     bypassCheck: { result: bypass.length === 0 && selfTestDetected ? "PASS" : "FAIL", selfTest: selfTestDetected ? "a deliberate direct request while the tunnel was up was detected" : "NOT DETECTED",  directConnectionsAfterTunnelUp: bypass, documentedExceptionConnections: exceptionConns, limits: "net.client.socket sees new TCP connections only: not reused sockets, UDP or other threads. It detects, it cannot stop." },
     testBnbSpentOnFlow3: formatEther(bal - balAfter),
     runs: RUNS,
-    flows: flows.map((f) => ({ key: f.key, title: f.title, calls: f.calls })).concat([{ key: "mcp", title: "MCP server: create_pay_link and broadcast of the transaction", calls: "RPC reads, encrypt through the relayer, eth_sendRawTransaction, receipt" }]),
+    registration,
+    flows: flows
+      .map((f) => ({ key: f.key as string, title: f.title as string, calls: f.calls as string }))
+      .concat([
+        { key: "mcp", title: "MCP server: create_pay_link and broadcast of the transaction", calls: "RPC reads, encrypt through the relayer, eth_sendRawTransaction, receipt" },
+        { key: "register", title: "MCP server: register_agent_identity, every step up to the broadcast", calls: "merchant-wallet check, registry lookup, metadata file, gas estimate, balance" },
+      ]),
     results: Object.fromEntries(Object.entries(results).map(([k, v]) => [k, { ...v, endpointSawIp: maskIp(v.endpointSawIp, mine) }])),
   };
   mkdirSync("reports", { recursive: true });
@@ -419,14 +457,20 @@ ${o.ipMasking}
 | Flow | Destination | Route with Quiet Route on | Why anything is not routed |
 |---|---|---|---|
 | Contract reads, block number, logs | bsc-testnet-rpc.publicnode.com, bsc-prebsc-dataseed.bnbchain.org | mixnet | |
+| Check of the encryption keys against the on-chain record (read-only) | ethereum-sepolia-rpc.publicnode.com | mixnet | |
 | Unlock a value (keys, permit, user decrypt) | relayer.testnet.zama.org | mixnet | |
 | Encrypt an amount (input proof) | relayer.testnet.zama.org | mixnet | In the web app this needs encryption on the page's main thread; the app switches to that when Quiet Route is on |
 | Broadcast of a transaction from the MCP server | bsc-testnet-rpc.publicnode.com (eth_sendRawTransaction) | mixnet | |
-| Public key material of the encryption service (plain GET, no body) | zama-mpc-*.s3.eu-west-1.amazonaws.com | **clearnet** | Two static public files (a 33 KB key and a 4.5 MB common reference string) that are the same for everybody and carry no address, wallet or amount. The mixnet could not carry the 4.5 MB inside a request time limit (measured: not finished after 150 s). Counted separately below. |
+| Agent identity lookup (ERC-8004 registry) | bsc-testnet-rpc.publicnode.com, one eth_call | mixnet | |
+| Agent identity registration (MCP server) | bsc-testnet-rpc.publicnode.com (reads and eth_sendRawTransaction) | mixnet | |
+| Agent registration file on QuietTill's site | quiettill.vercel.app | MCP server: mixnet. Web app: **clearnet** | In the web app it is the same server as the page, so it learns nothing new. |
+| Agent registration file on anybody else's server | the host the identity names | mixnet | With Quiet Route off the web app does not request it unless asked to. |
+| Public key material of the encryption service, web app | quiettill.vercel.app (a copy checked against Zama's files at build time) | **clearnet** | Two static public files (33 KB and 4.5 MB). Asked of the same server as the page; no third party is contacted. The encryption library checks the bytes against the record on chain. |
+| Public key material of the encryption service, MCP server (plain GET, no body) | zama-mpc-*.s3.eu-west-1.amazonaws.com | **clearnet** | The same two files, with no address, wallet or amount in the request. The mixnet could not carry the 4.5 MB inside a request time limit (measured: not finished after 150 s). Counted separately below. |
 | Broadcast of a transaction from a browser wallet | the wallet's own RPC | **clearnet** | The wallet sends it with its own connection. Quiet Route cannot change that. |
 | Page and scripts of the web app | quiettill.vercel.app | **clearnet** | The page has to load before it can route anything. |
 | Topology of the mixnet | validator.nymtech.net | **clearnet** | The tunnel itself: the client needs the topology before it can send a packet. |
-| Entry gateway of the mixnet | wss://<gateway>:9001 (${o.tunnelHosts.join(", ")}) | **clearnet** | The tunnel itself. The gateway sees your address, not where your requests go. |
+| Entry gateway of the mixnet | wss://<gateway>:9001 (this run: ${o.tunnelHosts.filter((h: string) => !TUNNEL_HOSTS.includes(h)).join(", ")}) | **clearnet** | The tunnel itself. The gateway sees your address, not where your requests go. |
 | Echo service for this report | api.ipify.org | both, to compare | Measures the address a server sees. |
 
 ## 2. Address seen by an echo service
@@ -438,6 +482,8 @@ The same echo service asked through each route. A different address on the mixne
 ${ip("books")}
 ${ip("decrypt")}
 ${ip("mcp")}
+${ip("identity")}
+${ip("register")}
 
 ## 3. Bypass check
 
@@ -458,8 +504,12 @@ Tunnel setup, once per process: ${o.tunnelSetupMs} ms. Milliseconds, p50 and p95
 ${row("books", "Reads and getLogs")}
 ${row("decrypt", "Unlock a ProofDesk answer")}
 ${row("mcp", "MCP create_pay_link and broadcast")}
+${row("identity", "Agent identity lookup")}
+${row("register", "MCP register_agent_identity, up to the broadcast")}
 
-Runs per flow and route: reads ${o.runs.read}, unlock ${o.runs.decrypt}, MCP ${o.runs.mcp}. The MCP routed server's first call, which includes bringing its own tunnel up, took ${ms(f("mcp:mixnet").extra?.firstCallIncludingTunnelMs as number)} ms and is not part of the p50 and p95.
+The one registration that was broadcast (${o.registration.date}, agent #${o.registration.agentId}, ${o.registration.tx}) went through the mixnet: the confirmed call took ${o.registration.registerCallMs} ms after a ${o.registration.tunnelSetupMs} ms tunnel setup, and the server's bypass check was ${o.registration.bypassCheck}. It is recorded in reports/agent-registration.json and not repeated by this script.
+
+Runs per flow and route: reads and lookups ${o.runs.read}, unlock ${o.runs.decrypt}, MCP ${o.runs.mcp}. The MCP routed server's first call, which includes bringing its own tunnel up, took ${ms(f("mcp:mixnet").extra?.firstCallIncludingTunnelMs as number)} ms and is not part of the p50 and p95.
 
 ## 5. Routed against not routed
 
@@ -468,6 +518,8 @@ Runs per flow and route: reads ${o.runs.read}, unlock ${o.runs.decrypt}, MCP ${o
 | books | ${f("books:mixnet").requestsRouted} | ${f("books:mixnet").requestsException} | ${f("books:mixnet").requestsNotRouted} |
 | decrypt | ${f("decrypt:mixnet").requestsRouted} | ${f("decrypt:mixnet").requestsException} | ${f("decrypt:mixnet").requestsNotRouted} |
 | mcp | ${f("mcp:mixnet").requestsRouted} | ${f("mcp:mixnet").requestsException} | ${f("mcp:mixnet").requestsNotRouted} |
+| identity | ${f("identity:mixnet").requestsRouted} | ${f("identity:mixnet").requestsException} | ${f("identity:mixnet").requestsNotRouted} |
+| register (quote) | ${f("register:mixnet").requestsRouted} | ${f("register:mixnet").requestsException} | ${f("register:mixnet").requestsNotRouted} |
 
 Test BNB spent on the transactions of flow 3: ${o.testBnbSpentOnFlow3}.
 ${[...Object.values(o.results as Record<string, RouteResult>)].some((r) => r.errors.length) ? "\n## Errors\n\n" + Object.entries(o.results as Record<string, RouteResult>).filter(([, r]) => r.errors.length).map(([k, r]) => `* ${k}: ${r.errors.join("; ")}`).join("\n") + "\n" : ""}`;
