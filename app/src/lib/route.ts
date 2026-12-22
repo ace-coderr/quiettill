@@ -82,7 +82,24 @@ async function probe(mix: Fetch) {
 
 let tunnel: Promise<Fetch> | undefined;
 
-/** One bring-up per page, shared by every caller. A failed bring-up is forgotten so Retry can try again. */
+/**
+ * Every page load is a new mixnet client. The library would otherwise keep one identity, and with it one gateway, in the browser:
+ * when that gateway will not take the client back, every later load fails until site data is cleared. A kept identity would also
+ * let the gateway tie visits together. Stored identities of earlier loads are deleted (one open in another tab goes when it closes).
+ */
+function freshClientId() {
+  const id = `qt-${crypto.randomUUID()}`;
+  void indexedDB
+    .databases?.()
+    .then((dbs) => dbs.forEach(({ name }) => name?.startsWith("wasm-client-storage-") && !name.endsWith(id) && indexedDB.deleteDatabase(name)))
+    .catch(() => {});
+  return id;
+}
+
+/**
+ * One bring-up per page, shared by every caller. The library cannot set the tunnel up twice in a page, so a failure is kept:
+ * every later request fails with the first reason, and Retry is a reload.
+ */
 function ensureTunnel(): Promise<Fetch> {
   tunnel ??= (async () => {
     status = "connecting";
@@ -91,8 +108,9 @@ function ensureTunnel(): Promise<Fetch> {
     const t0 = performance.now();
     try {
       const m = await import("@nymproject/mix-fetch");
+      const clientId = freshClientId();
       await bringUp({
-        setup: () => m.setupMixTunnel(),
+        setup: () => m.setupMixTunnel({ clientId }),
         setupAttempts: 1, // the tunnel can only be set up once per page or process; another try means a new page or process
         probe: () => probe(m.mixFetch as unknown as Fetch),
         log: (x) => console.info("quiet route:", x),
@@ -104,7 +122,6 @@ function ensureTunnel(): Promise<Fetch> {
     } catch (e) {
       status = "failed";
       error = e instanceof Error ? e.message : String(e);
-      tunnel = undefined;
       emit();
       throw e;
     }

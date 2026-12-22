@@ -28,7 +28,14 @@ async function session(who, width = 1440) {
   });
   await p.goto(BASE + "/", { waitUntil: "load" });
   await sleep(1500);
-  await p.click(width < 500 ? ".navconnect, .navmenu" : ".navconnect").catch(() => {});
+  // on a phone the connect control is inside the menu
+  if (width < 500) {
+    await p.click(".menubtn");
+    await sleep(800);
+    await p.evaluate(() => [...document.querySelectorAll(".mnav button")].find((x) => /^connect wallet$/i.test(x.innerText.trim()))?.click());
+    await sleep(1000);
+    await p.click(".mnav .menubtn");
+  } else await p.click(".navconnect");
   await sleep(1000);
   return p;
 }
@@ -95,7 +102,7 @@ if (STAGE === "inbox" || STAGE === "approve") {
       const clicked = await p.evaluate(`(() => { const c = (${card})(${state.registered}); const x = c && [...c.querySelectorAll("button")].find((b) => /^approve$/i.test(b.innerText.trim()) && !b.disabled); x?.click(); return !!x; })()`);
       log("  approve pressed:", clicked);
       if (clicked) {
-        log("  approved:", await until(p, `(() => /Approved/.test((${card})(${state.registered})?.innerText ?? ""))()`, 300_000, "approved"));
+        log("  approved:", await until(p, `(() => /approved/i.test((${card})(${state.registered})?.innerText ?? ""))()`, 300_000, "approved"));
         await shot(p, "inbox-approved");
       }
     }
@@ -163,8 +170,16 @@ if (STAGE === "pay") {
   const up = await routeOn(p);
   log("  Quiet Route up:", up, await p.evaluate(() => window.__quietRoute?.status));
   if (up) {
-    await p.goto(state.payLink, { waitUntil: "load" });
-    await until(p, () => window.__quietRoute?.status === "routed", 240_000, "route up on the pay page");
+    p.on("console", (m) => m.type() === "error" && log("  console:", m.text().slice(0, 200)));
+    // every page load brings up its own tunnel, and a gateway sometimes fails, so the load is tried up to three times
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      await p.goto(state.payLink, { waitUntil: "load" });
+      await until(p, () => ["routed", "failed"].includes(window.__quietRoute?.status), 120_000, "route up on the pay page");
+      const status = await p.evaluate(() => window.__quietRoute?.status);
+      log(`  pay page, attempt ${attempt}: route ${status}`);
+      if (status === "routed") break;
+      await shot(p, `pay-route-attempt-${attempt}`);
+    }
     routed = true;
     if (await enabled(p, "^pay this invoice$", 240_000)) {
       await shot(p, `pay-ready-${width}`);
@@ -176,6 +191,9 @@ if (STAGE === "pay") {
       log("  route ledger:", await p.evaluate(() => JSON.stringify({ status: window.__quietRoute?.status, ...(window.__quietRoute?.ledger ?? {}) }).slice(0, 300)));
       log("  browser requests while routed:", JSON.stringify(seen));
       await shot(p, `paid-${width}`);
+    } else {
+      log("  pay button never enabled:", await p.evaluate(() => JSON.stringify({ route: window.__quietRoute, text: document.querySelector("main").innerText.replace(/\s+/g, " ").slice(0, 700) })));
+      await shot(p, `pay-stuck-${width}`);
     }
   }
 }
