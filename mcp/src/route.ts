@@ -125,7 +125,7 @@ export function routeReport() {
     tunnelHosts: [...tunnelHosts],
     bypassConnections: bypass.map((c) => `${c.host}:${c.port}`),
     documentedExceptionConnections: exceptions.map((c) => `${c.host}:${c.port}`),
-    bypassCheck: !QUIET ? "not running (Quiet Route is off)" : bypass.length === 0 ? "PASS: no direct connection after the tunnel was up, other than the documented public key files" : "FAIL: a connection went around the mixnet",
+    bypassCheck: !QUIET ? "not running (Quiet Route is off)" : status !== "routed" && bypass.length === 0 ? "not run: the tunnel is not up, so nothing was sent" : bypass.length === 0 ? "PASS: no direct connection after the tunnel was up, other than the documented public key files" : "FAIL: a connection went around the mixnet",
     limits: "Detects new TCP connections only (not reused sockets, UDP or other threads). It detects, it cannot stop a connection.",
     clearnetExceptions: QUIET
       ? [...TUNNEL_HOSTS, "the entry gateway (wss, the mixnet's own connection)", "public Zama key files from zama-*.s3.*.amazonaws.com (plain GET, same static files for everyone, 4.5 MB, no address or amount in the request)"]
