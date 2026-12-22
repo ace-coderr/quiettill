@@ -6,6 +6,7 @@ import { parseAbi } from "viem";
 import { Gate } from "@/components/Wallet";
 import { MerchantBar } from "@/components/MerchantBar";
 import { Secret } from "@/components/Secret";
+import { AgentIdentity } from "@/components/AgentIdentity";
 import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
 import { ACL_ADDRESS, useAction, useSend, usePc, useWallet } from "@/lib/hooks";
 import { A, deskAbi, useActiveMerchant, useRefreshAll } from "@/lib/till";
@@ -64,6 +65,9 @@ function Request({ r, merchantId }: { r: ProofRow; merchantId: bigint }) {
       </div>
       <KV k="Asked by" hint="The verifier's wallet">
         <span className="mono">{shortAddr(r.verifier)}</span>
+      </KV>
+      <KV k="Agent identity" hint="Public, ERC-8004">
+        <AgentIdentity address={r.verifier} />
       </KV>
       <KV k="Asked">{when(r.createdAt)}</KV>
       {pending && <KV k="Time left to answer"><span className="mono">{left(r.createdAt + PROOF_TTL - Math.floor(Date.now() / 1000))}</span></KV>}

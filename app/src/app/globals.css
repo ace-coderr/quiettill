@@ -3048,3 +3048,19 @@ table.t.acl th:first-child {
 .island-split { min-height: 1960px; }
 @media (min-width: 701px) { .island-tiles { min-height: 370px; } .island-split { min-height: 1790px; } }
 @media (min-width: 1101px) { .island-tiles { min-height: 206px; } .island-split { min-height: 952px; } }
+
+/* Who is asking: an ERC-8004 identity, or the fact that there is none. Its name is a stranger's text, so it may wrap anywhere. */
+.agent {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-family: var(--font-body);
+}
+@media (max-width: 520px) {
+  .agent {
+    align-items: flex-start;
+  }
+}

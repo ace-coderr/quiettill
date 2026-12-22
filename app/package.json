@@ -3,8 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/fetch-keys.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/fetch-keys.mjs",
     "build": "next build",
+    "keys:update": "node scripts/fetch-keys.mjs --update",
     "start": "next start",
     "typecheck": "tsc --noEmit"
   },

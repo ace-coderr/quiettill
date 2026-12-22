@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { RPC_PRIMARY } from "./consts";
+import keyFiles from "./key-files.json";
 import { RouteError, bringUp, createRouter, median, type Fetch, type HostCounts, type RouteStatus } from "./route-core";
 
 export { RouteError };
@@ -118,6 +119,11 @@ const router = createRouter({
   nativeFetch: (...a) => nativeFetch(...a),
   getMix: ensureTunnel,
   origin: typeof window === "undefined" ? undefined : window.location.origin,
+  // Zama's two public key files come from this site's own checked copy, so no third party is asked for them.
+  mirror: (url) => {
+    const file = keyFiles.files.find((f) => f.url === url);
+    return file ? `${window.location.origin}${file.path}` : null;
+  },
   onChange: () => {
     // Counters change on every request; the chip refreshes at most a few times a second.
     if (!pending) {

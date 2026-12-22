@@ -1,0 +1,19 @@
+{
+  "listing": "https://relayer.testnet.zama.org/v2/keyurl",
+  "files": [
+    {
+      "name": "publicKey",
+      "url": "https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com/PUB-p1/PublicKey/0400000000000000000000000000000000000000000000000000000000000003",
+      "path": "/zama-keys/publicKey-1e18dd0084362fbe.bin",
+      "bytes": 33018,
+      "sha256": "1e18dd0084362fbe7cf1be0bb8a867ed8d568e66d0915f6d57145998cc15b2ba"
+    },
+    {
+      "name": "crs2048",
+      "url": "https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com/PUB-p1/CRS/0500000000000000000000000000000000000000000000000000000000000004",
+      "path": "/zama-keys/crs2048-23ea32659dc8e503.bin",
+      "bytes": 4571368,
+      "sha256": "23ea32659dc8e503e2c4d6381b9012ab1407a1b3f5aa13482c1280eff5434389"
+    }
+  ]
+}

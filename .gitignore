@@ -31,3 +31,5 @@ Thumbs.db
 next-env.d.ts
 *.tsbuildinfo
 app/AGENTS.md
+# Zama's public key files, copied in before each build by app/scripts/fetch-keys.mjs
+app/public/zama-keys/

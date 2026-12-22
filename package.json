@@ -14,7 +14,8 @@
     "test:route": "tsx --test app/test/route-core.test.ts",
     "quiet-route:report": "tsx --env-file=.env scripts/quiet-route-report.ts",
     "quiet-route:audit": "node scripts/quiet-route-audit.mjs",
-    "quiet-route:publish": "node scripts/quiet-route-publish.mjs"
+    "quiet-route:publish": "node scripts/quiet-route-publish.mjs",
+    "test:app": "tsx --test app/test/agent-identity.test.ts app/test/key-files.test.ts"
   },
   "overrides": {
     "@openzeppelin/confidential-contracts": {

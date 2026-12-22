@@ -1,5 +1,6 @@
 import { PageFor, PageHead } from "@/components/ui";
 import { ACL_COLUMNS, ACL_NOTES, ACL_ROWS, ADMIN, FINDINGS, HCU, INFERENCE, LEAKS, LIMITS, MAINNET, PROOF_RULES, ROUTE_FLOWS, RUNBOOK, type Cell } from "@/lib/trust-data";
+import { IDENTITY_CAVEAT, IDENTITY_REGISTRY } from "@/lib/agent-identity";
 import routeReport from "@/lib/route-report.json";
 import { deployments as D } from "@/lib/deployments";
 import { addrUrl } from "@/lib/format";
@@ -191,6 +192,39 @@ export default function TrustPage() {
             <li key={l}>{l}</li>
           ))}
         </ul>
+      </section>
+
+      <section className="stack" id="agent-identity" style={{ marginTop: 44 }}>
+        <h2>Agent identity: who is asking</h2>
+        <p className="lede">
+          A verifier or an auditor can register an identity in the ERC-8004 Identity Registry on BSC testnet, so a merchant sees a name and an agent id next to a request instead of only an address. {IDENTITY_CAVEAT} Anyone can register any name; the name is the registrant&apos;s own words.
+        </p>
+        <div className="grid3">
+          <div className="plain line">
+            <h3>Merchants are never offered it</h3>
+            <p className="muted" style={{ marginBottom: 0 }}>
+              An identity is public and permanent. On a till&apos;s wallet it would tie a name to every sale&apos;s timing, every payer and every advance that wallet has. The app has no way to register one, and the MCP server refuses a wallet that owns or is paid by a till.
+            </p>
+          </div>
+          <div className="plain line">
+            <h3>What counts as registered</h3>
+            <p className="muted" style={{ marginBottom: 0 }}>
+              The address must both hold the identity and be its verified agent wallet. An identity minted by someone else and sent to an address does not count, so nobody can pin a name on you.
+            </p>
+          </div>
+          <div className="plain line">
+            <h3>The text is treated as hostile</h3>
+            <p className="muted" style={{ marginBottom: 0 }}>
+              Plain text with length limits, no links or images taken from the file, a deadline and a size limit. A file on QuietTill&apos;s own site is only believed for the agent ids it lists.
+            </p>
+          </div>
+        </div>
+        <p className="small muted">
+          Registry:{" "}
+          <a className="mono" href={addrUrl(IDENTITY_REGISTRY)} target="_blank" rel="noreferrer">
+            {IDENTITY_REGISTRY}
+          </a>
+        </p>
       </section>
 
       <section className="stack" style={{ marginTop: 44 }}>

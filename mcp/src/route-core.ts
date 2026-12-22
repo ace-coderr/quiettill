@@ -22,8 +22,9 @@ export class RouteError extends Error {
 export const TUNNEL_HOSTS = ["validator.nymtech.net"];
 
 /**
- * The one kind of request that is sent directly while Quiet Route is on. It is listed here, shown in the interface and
- * counted on its own, and it only applies to a plain GET without a body:
+ * The one kind of request that may be sent directly while Quiet Route is on, and only for a plain GET without a body.
+ * The web app does not use it: it has its own copy of these files (see `mirror` below) and asks its own server for them.
+ * The MCP server does, and counts it on its own:
  *  - the public FHE key material of the Zama network (a 33 KB public key and a 4.5 MB common reference string, the same
  *    static files for everybody). They carry no address, no wallet and no amount, and the mixnet cannot move 4.5 MB inside
  *    a request time limit. The files are cached by the encryption service after the first download.
@@ -53,6 +54,11 @@ export interface RouterOptions {
   getMix: () => Promise<Fetch>;
   /** The page's own origin: its own files are not part of the route. */
   origin?: string;
+  /**
+   * Own copy of the public key files. Given the address a library asks for, returns the address of the copy, or null when
+   * there is no copy of that file (Zama changed its key). With a mirror the direct exception is never used.
+   */
+  mirror?: (url: string) => string | null;
   now?: () => number;
   timeoutMs?: number;
   /** How many more times a routed request is tried through the mixnet after a failure. Never a direct attempt. */
@@ -111,6 +117,17 @@ export function createRouter(o: RouterOptions) {
   const routedFetch: Fetch = async (input, init) => {
     const host = hostOf(input, o.origin) ?? "unknown";
     if (o.isOn() && KEY_MATERIAL_HOST.test(host) && isPlainGet(input, init)) {
+      if (o.mirror) {
+        const copy = o.mirror(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+        if (copy) {
+          bump(ledger, originHost ?? "own site", "direct");
+          o.onChange?.();
+          return o.nativeFetch(copy, init);
+        }
+        bump(ledger, host, "blocked");
+        o.onChange?.();
+        throw new RouteError("request", "Zama's encryption key files have changed and this site's copy is out of date. Nothing was sent. Turn Quiet Route off to continue.");
+      }
       bump(ledger, host, "exception");
       o.onChange?.();
       return o.nativeFetch(input, init);

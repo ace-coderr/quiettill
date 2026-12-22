@@ -2,6 +2,7 @@
 
 import { use } from "react";
 import { Secret } from "@/components/Secret";
+import { AgentIdentity } from "@/components/AgentIdentity";
 import { ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
 import { useWallet } from "@/lib/hooks";
 import { A, useMerchantPublic } from "@/lib/till";
@@ -31,6 +32,9 @@ function Receipted({ id }: { id: bigint }) {
           <a className="mono" href={addrUrl(r.verifier)} target="_blank" rel="noreferrer">
             {shortAddr(r.verifier)}
           </a>
+        </KV>
+        <KV k="Agent identity" hint="Public, ERC-8004">
+          <AgentIdentity address={r.verifier} />
         </KV>
         <KV k="Asked">{when(r.createdAt)}</KV>
         <KV k="Status" hint="Public">

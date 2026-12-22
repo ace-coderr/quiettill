@@ -56,6 +56,7 @@ export const LEAKS: { title: string; body: string }[] = [
   { title: "The lender can estimate revenue", body: "A payout to the lender is the share taken from every sale in that window, pooled over all merchants with an advance. With a single borrower it is exact up to rounding. The lender still cannot read debt, limit, per-merchant escrow, invoices or daily totals." },
   { title: "A coarse revenue bucket, by design", body: "When a merchant approves a proof, the verifier learns a yes or no for one rung of a public ladder. Over several days and rungs a verifier can place revenue between two rungs. Nothing finer, and only with the merchant's approval each time." },
   { title: "Gas", body: "A transaction's gas only weakly hints at which branch ran, because every branch runs the same locked operations." },
+  { title: "A registered identity links requests", body: "A verifier or auditor that registers an ERC-8004 identity ties a name to its wallet for good. Every proof it has asked for, past and future, and every merchant who granted it access, can then be read as that name's. Quiet Route hides the network address, not this." },
 ];
 
 export const LIMITS: string[] = [
@@ -151,11 +152,16 @@ export const FINDINGS: { id: string; area: string; severity: "medium" | "low" | 
 /** Quiet Route: every outbound flow, whether it goes through the Nym mixnet, and why anything does not. Mirrors reports/quiet-route.md. */
 export const ROUTE_FLOWS: { flow: string; to: string; route: "mixnet" | "clearnet"; why: string }[] = [
   { flow: "Contract reads, block number, event logs", to: "BSC testnet RPC (bsc-testnet-rpc.publicnode.com, bsc-prebsc-dataseed.bnbchain.org)", route: "mixnet", why: "" },
+  { flow: "Agent identity lookup (ERC-8004 registry)", to: "BSC testnet RPC, one read-only call", route: "mixnet", why: "" },
+  { flow: "Register an agent identity (MCP server)", to: "BSC testnet RPC (eth_sendRawTransaction)", route: "mixnet", why: "" },
+  { flow: "Agent registration file on somebody else's server", to: "Whatever host the identity names", route: "mixnet", why: "With Quiet Route off the web app does not request it unless you ask it to." },
+  { flow: "QuietTill's own agent registration files (web app)", to: "quiettill.vercel.app", route: "clearnet", why: "Same server as the page you are reading, so it learns nothing new. The MCP server reads them through the mixnet." },
   { flow: "Unlock a value (keys, signed permit, user decrypt)", to: "Zama relayer (relayer.testnet.zama.org)", route: "mixnet", why: "" },
   { flow: "Encrypt an amount (input proof)", to: "Zama relayer and its host chain RPC", route: "mixnet", why: "The web app runs encryption on the page's own thread while Quiet Route is on, so the route can carry it." },
   { flow: "Broadcast a transaction from the MCP server", to: "BSC testnet RPC (eth_sendRawTransaction)", route: "mixnet", why: "" },
   { flow: "Broadcast a transaction from your browser wallet", to: "Your wallet's own RPC", route: "clearnet", why: "Your wallet sends it with its own connection. Quiet Route cannot change that. Pick a private RPC in your wallet if it matters." },
-  { flow: "Public key files of the encryption service", to: "zama-*.s3.eu-west-1.amazonaws.com (plain GET)", route: "clearnet", why: "Two static public files, the same for everybody (33 KB and 4.5 MB), with no address, wallet or amount in the request. The mixnet could not carry the 4.5 MB in a request time limit. Counted separately in every report." },
+  { flow: "Public key files of the encryption service (web app)", to: "quiettill.vercel.app, a copy checked against Zama's files at build time", route: "clearnet", why: "Two static public files, the same for everybody (33 KB and 4.5 MB). Asked of the same server as the page, so nobody new learns anything; the encryption library still checks the bytes against the record on chain." },
+  { flow: "Public key files of the encryption service (MCP server)", to: "zama-*.s3.eu-west-1.amazonaws.com (plain GET)", route: "clearnet", why: "The same two files, with no address, wallet or amount in the request. The mixnet could not carry the 4.5 MB in a request time limit. Counted separately in every report." },
   { flow: "The page and its scripts", to: "quiettill.vercel.app", route: "clearnet", why: "The page has to load before it can route anything." },
   { flow: "Mixnet topology", to: "validator.nymtech.net", route: "clearnet", why: "The tunnel itself: the client needs the topology before it can send a single packet." },
   { flow: "Entry gateway of the mixnet", to: "wss gateway on port 9001", route: "clearnet", why: "The tunnel itself. The gateway sees your address, not where your requests go." },
