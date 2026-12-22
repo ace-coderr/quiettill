@@ -1,0 +1,15 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "QuietTill demo auditor",
+  "description": "Test agent on BNB Smart Chain testnet. Through the QuietTill MCP server it reads a till's daily totals, only while the merchant has granted it time-limited read access. It cannot change anything.",
+  "image": "https://quiettill.vercel.app/icon.svg",
+  "services": [
+    {
+      "name": "web",
+      "endpoint": "https://quiettill.vercel.app/verify"
+    }
+  ],
+  "x402Support": false,
+  "active": true,
+  "registrations": []
+}

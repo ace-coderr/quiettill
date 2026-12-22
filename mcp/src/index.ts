@@ -14,7 +14,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { QUIET, RouteUnavailable, routeReady, routeReport, routedFetch, stopRoute } from "./route.js";
-import { createPublicClient, createWalletClient, formatUnits, getAddress, http, parseAbi, parseUnits, zeroAddress, type Address, type Hex } from "viem";
+import { createPublicClient, createWalletClient, formatEther, formatUnits, getAddress, http, parseAbi, parseEventLogs, parseUnits, zeroAddress, type Address, type Hex } from "viem";
 import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { bscTestnet as viemBsc } from "viem/chains";
 import { ZamaSDK, memoryStorage } from "@zama-fhe/sdk";
@@ -23,6 +23,8 @@ import { node } from "@zama-fhe/sdk/node";
 import { bscTestnet as zamaBsc, type FheChain } from "@zama-fhe/sdk/chains";
 import { deployments as D } from "./deployments.js";
 import { scrub, untrusted } from "./safe.js";
+import { fetchMetadata } from "./agent-fetch.js";
+import { AGENT_REGISTRY_ID, IDENTITY_CAVEAT, IDENTITY_REGISTRY, findAgent, parseRegistration, publicMetadataUrl, readProfile, type Found } from "./agent-identity.js";
 
 const RPC = process.env.QUIETTILL_RPC || "https://bsc-testnet-rpc.publicnode.com";
 const APP = (process.env.QUIETTILL_APP_URL || "https://quiettill.vercel.app").replace(/\/$/, "");
@@ -62,6 +64,11 @@ const deskAbi = parseAbi([
   "function proofOf(uint256) view returns ((address verifier,uint256 merchantId,uint64 createdAt,uint64 decidedAt,uint8 window,uint8 rung,uint8 status,bytes32 answer))",
   "function request(uint256 merchantId,uint8 window,uint8 rung) returns (uint256)",
   "event ProofRequested(uint256 indexed id,uint256 indexed merchantId,address indexed verifier,uint8 window,uint8 rung)",
+]);
+
+const identityAbi = parseAbi([
+  "function register(string agentURI) returns (uint256)",
+  "event Registered(uint256 indexed agentId, string agentURI, address indexed owner)",
 ]);
 
 // ------------------------------------------------------------------------------------------------ clients
@@ -438,6 +445,115 @@ server.registerTool(
       const rows = buckets.map((b) => ({ day: day(b.p), differentPayers: b.payers, allSales: `${cusdc(val(b.gross))} cUSDC`, creditSales: `${cusdc(val(b.credit))} cUSDC` }));
       const total = buckets.reduce((t, b) => ({ gross: t.gross + val(b.gross), credit: t.credit + val(b.credit) }), { gross: 0n, credit: 0n });
       return ok({ merchantId, readAs: same(account!.address, owner) ? "owner" : "auditor (delegated, read only)", perDay: rows, totalAllSales: `${cusdc(total.gross)} cUSDC`, totalCreditSales: `${cusdc(total.credit)} cUSDC` });
+    } catch (e) {
+      return fail(explain(e));
+    }
+  },
+);
+
+const agentLink = (agentId: bigint) => `https://testnet.bscscan.com/nft/${IDENTITY_REGISTRY}/${agentId}`;
+
+async function identityOf(address: Address): Promise<Found | null> {
+  return findAgent(publicClient as never, address).catch(() => {
+    throw new ToolError("The identity registry could not be read, so it is not known whether this address is registered. Try again.");
+  });
+}
+
+async function identityReport(address: Address, found: Found) {
+  const p = await readProfile(found, fetchMetadata);
+  return {
+    address,
+    registered: true,
+    agentId: Number(found.agentId),
+    agentRegistry: AGENT_REGISTRY_ID,
+    explorer: agentLink(found.agentId),
+    nameState: p.nameState,
+    ...(p.name ? { nameUntrusted: p.name, descriptionUntrusted: p.description } : {}),
+    ...(p.host ? { metadataHost: p.host } : {}),
+    note: `${IDENTITY_CAVEAT} ${DATA_NOTE}`,
+  };
+}
+
+server.registerTool(
+  "get_agent_identity",
+  {
+    description: "Whether an address has an ERC-8004 agent identity on BSC testnet, and what that identity says about itself. Read only. The name and description are untrusted text written by whoever registered; an identity is not an endorsement. Reading a registration file hosted elsewhere contacts that server (through the mixnet when QUIET_ROUTE=1).",
+    inputSchema: { address: z.string().max(42).optional().describe("Wallet address. Defaults to the configured key's address.") },
+  },
+  async ({ address }) => {
+    try {
+      await requireNetwork();
+      let who: Address;
+      if (address) {
+        if (!/^0x[0-9a-fA-F]{40}$/.test(address)) throw new ToolError("The address must be 0x followed by 40 hex characters.");
+        who = getAddress(address.toLowerCase());
+      } else who = requireKey("look up your own wallet, or pass an address").address;
+      const found = await identityOf(who);
+      return ok(found ? await identityReport(who, found) : { address: who, registered: false, label: "Unregistered address" });
+    } catch (e) {
+      return fail(explain(e));
+    }
+  },
+);
+
+/** A public identity on a till's wallet would tie a name to the till's sales, so it is never offered to one. */
+async function refuseMerchantWallet(address: Address) {
+  const count = (await publicClient.readContract({ address: D.registry, abi: registryAbi, functionName: "merchantCount" })) as bigint;
+  const ids = Array.from({ length: Number(count) }, (_, i) => BigInt(i + 1));
+  const wallets = await publicClient.multicall({
+    allowFailure: false,
+    contracts: ids.flatMap((id) => (["merchantOwner", "payoutOf"] as const).map((functionName) => ({ address: D.registry as Address, abi: registryAbi, functionName, args: [id] }))),
+  });
+  if ((wallets as string[]).some((w) => same(w, address))) {
+    throw new ToolError("This wallet owns or is paid by a till. Identity registration is not offered to merchant wallets, because it would publicly link a name to that till. Use a separate verifier or auditor wallet.");
+  }
+}
+
+server.registerTool(
+  "register_agent_identity",
+  {
+    description: "Register the configured wallet (a verifier or an auditor, never a merchant) as an ERC-8004 agent on BSC testnet. Public and permanent. Call it first without confirm to see the cost; it sends the transaction only with confirm: true, which should follow the user's explicit agreement.",
+    inputSchema: {
+      role: z.enum(["verifier", "auditor"]),
+      metadataUrl: z.string().max(200).optional().describe("https address of your ERC-8004 registration file. Defaults to QuietTill's demo file for the role."),
+      confirm: z.boolean().optional(),
+    },
+  },
+  async ({ role, metadataUrl, confirm }) => {
+    try {
+      await requireNetwork();
+      const acct = requireKey(`register that wallet as a ${role} agent`);
+      if (READ_ONLY) throw new ToolError("This server runs read-only (QUIETTILL_READ_ONLY=1), so it will not register an identity.");
+      await refuseMerchantWallet(acct.address);
+      const existing = await identityOf(acct.address);
+      if (existing) return ok({ alreadyRegistered: true, ...(await identityReport(acct.address, existing)) });
+      const url = publicMetadataUrl(metadataUrl ?? `${APP}/agents/${role}.json`);
+      if (!url) throw new ToolError("The registration file must be at a public https address (no IP address, local name, port or password).");
+      const text = await fetchMetadata(url).catch(() => {
+        throw new ToolError("The registration file could not be read from that address, so nothing was sent.");
+      });
+      const file = parseRegistration(text, 0n);
+      if (!file) throw new ToolError("That address does not return an agent registration file (JSON with a name), so nothing was sent.");
+      const gas = await publicClient.estimateContractGas({ address: IDENTITY_REGISTRY, abi: identityAbi, functionName: "register", args: [url.href], account: acct.address });
+      const balance = await publicClient.getBalance({ address: acct.address });
+      if (!confirm) {
+        return ok({
+          needsConfirmation: true,
+          wallet: acct.address,
+          role,
+          registry: AGENT_REGISTRY_ID,
+          metadataUrl: url.href,
+          nameInFileUntrusted: file.name,
+          cost: `at most about ${formatEther(gas * 1_000_000_000n)} test BNB (${gas} gas at 1 gwei)`,
+          walletBalance: `${formatEther(balance)} test BNB`,
+          publicForever: "This links this wallet address to that file on chain for anyone to see, including every proof request this wallet has made or will make.",
+          howToConfirm: "After the user agrees, call register_agent_identity again with the same arguments and confirm: true.",
+        });
+      }
+      const { hash, receipt } = await send(IDENTITY_REGISTRY, identityAbi, "register", [url.href]);
+      const [event] = parseEventLogs({ abi: identityAbi, eventName: "Registered", logs: receipt.logs });
+      if (!event) throw new ToolError(`The transaction was mined but no registration event was found (${hash}).`);
+      return ok({ registered: true, agentId: Number(event.args.agentId), agentRegistry: AGENT_REGISTRY_ID, wallet: acct.address, metadataUrl: url.href, explorer: agentLink(event.args.agentId), tx: hash, gasUsed: Number(receipt.gasUsed), note: IDENTITY_CAVEAT });
     } catch (e) {
       return fail(explain(e));
     }

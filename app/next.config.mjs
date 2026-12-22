@@ -12,6 +12,11 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // Agent registration files are public data meant to be read by anyone.
+        source: "/agents/:file*",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
+      },
+      {
         // With Quiet Route on (a cookie the page sets), the browser itself refuses every direct connection except the page's own
         // files, the mixnet's topology service and its gateways (wss). A request that goes around the route fails instead of leaking.
         source: "/(.*)",

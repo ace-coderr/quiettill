@@ -1,0 +1,15 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "QuietTill demo verifier",
+  "description": "Test agent on BNB Smart Chain testnet. Through the QuietTill MCP server it asks a till whether its verified revenue over the last few days is at least a public threshold and, if the merchant approves, reads a yes or no. It cannot read any amount and cannot act for a merchant.",
+  "image": "https://quiettill.vercel.app/icon.svg",
+  "services": [
+    {
+      "name": "web",
+      "endpoint": "https://quiettill.vercel.app/verify"
+    }
+  ],
+  "x402Support": false,
+  "active": true,
+  "registrations": []
+}
