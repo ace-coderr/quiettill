@@ -222,7 +222,7 @@ export interface Bucket {
 export function useBuckets(merchantId: bigint | undefined, count = 8) {
   const pc = usePc();
   const period = usePeriod();
-  return useQuery({
+  const q = useQuery({
     queryKey: ["buckets", String(merchantId), String(period.data), count],
     enabled: merchantId !== undefined && period.data !== undefined,
     refetchInterval: 15_000,
@@ -241,6 +241,9 @@ export function useBuckets(merchantId: bigint | undefined, count = 8) {
       );
     },
   });
+  // The day buckets need the current period first; either read can fail.
+  const failed = !q.data && (q.isError || (period.isError && period.data === undefined));
+  return { ...q, failed, read: { data: q.data, isError: failed, isFetching: q.isFetching || period.isFetching, refetch: () => (period.data === undefined ? period.refetch() : q.refetch()) } };
 }
 
 import { useCallback, useEffect, useState } from "react";

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Gate } from "@/components/Wallet";
 import { Secret } from "@/components/Secret";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
+import { ChainErrorBox, Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
 import { useAction, useEvents, useSend, useWallet } from "@/lib/hooks";
 import { A, deskAbi, merchantsFrom, useRefreshAll } from "@/lib/till";
 import { LADDER, MAX_WINDOW, PROOF_MAX_PER_EPOCH, PROOF_TTL, PROOF_WINDOW, question, useQuota, useVerifierProofs, type ProofRow } from "@/lib/proofs";
@@ -41,9 +41,8 @@ function Verify() {
           : null;
 
   if (events.isLoading || proofs.isLoading) return <Loading label="Finding tills…" />;
-  if (events.isError) return <ErrorNote text="Could not read the chain right now. Check your connection and reload the page." />;
+  if (!events.data) return <ChainErrorBox q={events} />;
   const tills = merchantsFrom(events.data);
-  const mine = proofs.data ?? [];
   const chosen = till === "" ? tills[tills.length - 1]?.id : BigInt(till);
 
   return (
@@ -132,11 +131,13 @@ function Verify() {
       </div>
 
       <Receipt title="Your requests" tag={w.address ? shortAddr(w.address) : ""}>
-        {mine.length === 0 ? (
+        {!proofs.data ? (
+          <ChainErrorBox q={proofs} />
+        ) : proofs.data.length === 0 ? (
           <Empty title="Nothing sent yet">Your questions and their answers appear here.</Empty>
         ) : (
           <div className="stack">
-            {mine.map((r) => (
+            {proofs.data.map((r) => (
               <div className="plain stack" style={{ gap: 8 }} key={String(r.id)}>
                 <div className="spread">
                   <b>{question(r)}</b>

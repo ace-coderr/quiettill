@@ -11,3 +11,13 @@ export const FAUCET_URL = "https://www.bnbchain.org/en/testnet-faucet";
 export const EXPLORER = "https://testnet.bscscan.com";
 export const SOURCIFY = "https://sourcify.dev/#/lookup";
 export const REPO_URL = "https://github.com/ace-coderr/quiettill";
+
+export const BSC_CHAIN_ID = 97;
+/** What a wallet needs to add the network; also what the by-hand steps show. */
+export const CHAIN_PARAMS = {
+  chainId: "0x61",
+  chainName: "BNB Smart Chain Testnet",
+  nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 },
+  rpcUrls: [RPC_PRIMARY],
+  blockExplorerUrls: [EXPLORER],
+};

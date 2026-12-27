@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { Gate } from "@/components/Wallet";
 import { MerchantBar } from "@/components/MerchantBar";
 import { Cipher } from "@/components/Secret";
-import { Empty, ErrorNote, Loading, Receipt, PageFor, PageHead } from "@/components/ui";
+import { ChainErrorBox, Empty, ErrorNote, Loading, Receipt, PageFor, PageHead } from "@/components/ui";
 import { useWallet } from "@/lib/hooks";
 import { useReveal } from "@/lib/reveal";
 import { A, useActiveMerchant, useBuckets } from "@/lib/till";
@@ -33,7 +33,7 @@ function Books() {
     : undefined;
 
   if (m.isLoading) return <Loading label="Finding your till…" />;
-  if (m.isError) return <ErrorNote text="Could not read the chain right now. Check your connection and reload the page." />;
+  if (m.isError && !m.data) return <ChainErrorBox q={m} />;
   if (!m.active) return <Empty title="Open a till first">Your books appear once you have a till. <a href="/merchant">Open one</a>.</Empty>;
 
   function exportCsv() {
@@ -54,8 +54,8 @@ function Books() {
     <div className="stack">
       <MerchantBar merchants={m.merchants} active={m.active} choose={m.choose} />
       <Receipt title="Private books" tag={`last ${list.length} days`}>
-        {buckets.isLoading ? (
-          <Loading label="Reading your daily totals…" />
+        {!buckets.data ? (
+          buckets.failed ? <ChainErrorBox q={buckets.read} /> : <Loading label="Reading your daily totals…" />
         ) : handles.length === 0 ? (
           <Empty title="No sales recorded yet">Once a customer pays an invoice, the day&apos;s total shows up here.</Empty>
         ) : (

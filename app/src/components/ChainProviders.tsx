@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
-import { WagmiProvider, createConfig, useAccount, useConnect, useDisconnect } from "wagmi";
-import { injected } from "wagmi/connectors";
+import { useEffect, type ReactNode } from "react";
+import { WagmiProvider, createConfig } from "wagmi";
+import { connect, disconnect } from "wagmi/actions";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ZamaProvider } from "@zama-fhe/react-sdk";
 import { createConfig as createZamaConfig } from "@zama-fhe/react-sdk/wagmi";
@@ -14,16 +14,17 @@ import { RPC_PRIMARY } from "@/lib/consts";
 import { chainTransport } from "@/lib/chain-read";
 import { readPref } from "@/lib/route";
 import { queryClient } from "@/lib/query";
-import { getLiteAccount, setLiteAccount, useLiteWallet } from "@/lib/walletlite";
+import { currentProvider, getWallet, subscribeWallet } from "@/lib/walletlite";
+import { tillConnector } from "@/lib/till-connector";
 import { RevealProvider } from "@/lib/reveal";
 import { Warmup } from "@/components/Warmup";
 
-
 const wagmiConfig = createConfig({
   chains: [bscTestnet],
-  connectors: [injected()],
+  connectors: [tillConnector],
+  multiInjectedProviderDiscovery: false, // walletlite finds the wallets; two lists could disagree
+  storage: null, // and it remembers the choice
   transports: { [bscTestnet.id]: chainTransport() },
-  ssr: true,
 });
 
 // The Zama bscTestnet preset, with its FHE-side chain reads pointed at the same public RPC.
@@ -36,40 +37,30 @@ const zamaConfig = createZamaConfig({
   relayers: { [fheChain.id]: web({ offloadEncrypt: readPref() ? false : "auto" }) },
 });
 
-/**
- * Keeps wagmi and the page shell's wallet control (walletlite) on the same account. The shell remembers who is connected across
- * pages; when this stack loads it connects wagmi to that account quietly (the wallet already approved this site), and any later
- * connect or disconnect on either side is mirrored to the other.
- */
+/** Repeats every change of the app's wallet state to wagmi, one at a time. One direction only: wagmi never decides who is connected. */
+function followWallet() {
+  const connector = wagmiConfig.connectors[0]!;
+  let queue = Promise.resolve();
+  let provider = currentProvider();
+  const step = async () => {
+    const { address, chainId } = getWallet();
+    const now = wagmiConfig.state.connections.get(connector.uid);
+    if (now && (!address || chainId === null || provider !== currentProvider())) await disconnect(wagmiConfig, { connector });
+    provider = currentProvider();
+    if (!address || chainId === null) return;
+    const live = wagmiConfig.state.connections.get(connector.uid);
+    if (!live) await connect(wagmiConfig, { connector });
+    else if (live.accounts[0] !== address || live.chainId !== chainId) connector.emitter.emit("change", { accounts: [address], chainId });
+  };
+  const follow = () => {
+    queue = queue.then(step).catch((e) => console.error("wallet:", e));
+  };
+  follow();
+  return subscribeWallet(follow);
+}
+
 function WalletBridge() {
-  const { address, isConnected, status } = useAccount();
-  const { connectAsync, connectors } = useConnect();
-  const { disconnect } = useDisconnect();
-  const lite = useLiteWallet();
-  const tried = useRef(false);
-  const was = useRef(false);
-
-  // wagmi -> shell
-  useEffect(() => {
-    if (isConnected && address) {
-      was.current = true;
-      setLiteAccount(address);
-    } else if (was.current && status === "disconnected") {
-      was.current = false;
-      setLiteAccount(null);
-    }
-  }, [isConnected, address, status]);
-
-  // shell -> wagmi
-  useEffect(() => {
-    const mine = getLiteAccount();
-    if (mine && status === "disconnected" && !tried.current && connectors[0]) {
-      tried.current = true;
-      connectAsync({ connector: connectors[0] }).catch(() => {});
-    }
-    if (!mine && isConnected) disconnect();
-  }, [lite.address, status, isConnected, connectors, connectAsync, disconnect]);
-
+  useEffect(followWallet, []);
   return null;
 }
 

@@ -21,13 +21,7 @@ const nextConfig = {
         source: "/agents/:file*",
         headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
       },
-      {
-        // With Quiet Route on (a cookie the page sets), the browser itself refuses every direct connection except the page's own
-        // files, the mixnet's topology service and its gateways (wss). A request that goes around the route fails instead of leaking.
-        source: "/(.*)",
-        has: [{ type: "cookie", key: "qt_route", value: "1" }],
-        headers: [{ key: "Content-Security-Policy", value: "connect-src 'self' data: blob: wss: https://validator.nymtech.net; worker-src 'self' blob:" }],
-      },
+      // No header here may depend on a visitor's choice: browsers reuse a stored page's headers. The Quiet Route lock is in src/lib/lock.ts.
       {
         source: "/(.*)",
         headers: [

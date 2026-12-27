@@ -1,15 +1,13 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { RPC_PRIMARY } from "./consts";
+import { RPC_FALLBACK, RPC_LOGS, RPC_PRIMARY } from "./consts";
 import keyFiles from "./key-files.json";
+import { PREF_KEY, applyLock, lockHolds, recoverFromStaleLock } from "./lock";
 import { RouteError, bringUp, createRouter, median, type Fetch, type HostCounts, type RouteStatus } from "./route-core";
 
 export { RouteError };
 export type { RouteStatus };
-
-const PREF_KEY = "qt:route";
-const COOKIE = "qt_route";
 
 /** Remembered per browser. A blocked or full storage just means the choice is not remembered. */
 export function readPref(): boolean {
@@ -26,12 +24,6 @@ function writePref(on: boolean) {
   } catch {
     /* not remembered */
   }
-  // The cookie lets the server add a policy that blocks every direct path to the routed hosts on the next page load.
-  try {
-    document.cookie = on ? `${COOKIE}=1; path=/; max-age=31536000; SameSite=Lax` : `${COOKIE}=; path=/; max-age=0; SameSite=Lax`;
-  } catch {
-    /* cookies blocked: the page still routes, only the extra policy is missing */
-  }
 }
 
 interface Snapshot {
@@ -42,6 +34,8 @@ interface Snapshot {
   latencyMs: number | undefined;
   samples: number;
   hosts: Record<string, HostCounts>;
+  /** Off, but this page is an old copy that still refuses direct connections, and loading it afresh did not help. */
+  stuck: boolean;
   version: number;
 }
 
@@ -49,6 +43,7 @@ let on = false;
 let status: RouteStatus = "off";
 let error: string | null = null;
 let setupMs: number | null = null;
+let stuck = false;
 let version = 0;
 let snap: Snapshot | undefined;
 const listeners = new Set<() => void>();
@@ -68,11 +63,12 @@ function snapshot(): Snapshot {
     latencyMs: median(router.ledger.latencies.slice(-10)),
     samples: router.ledger.latencies.length,
     hosts: router.ledger.hosts,
+    stuck,
     version,
   });
 }
 
-const SERVER_SNAPSHOT: Snapshot = { on: false, status: "off", error: null, setupMs: null, latencyMs: undefined, samples: 0, hosts: {}, version: 0 };
+const SERVER_SNAPSHOT: Snapshot = { on: false, status: "off", error: null, setupMs: null, latencyMs: undefined, samples: 0, hosts: {}, stuck: false, version: 0 };
 
 /** A tiny JSON-RPC read through the tunnel: proves it carries traffic, not just that it is connected. */
 async function probe(mix: Fetch) {
@@ -107,6 +103,7 @@ function ensureTunnel(): Promise<Fetch> {
     emit();
     const t0 = performance.now();
     try {
+      if (!(await lockHolds())) throw new Error("This browser did not apply the lock that stops direct connections, so nothing is sent.");
       const m = await import("@nymproject/mix-fetch");
       const clientId = freshClientId();
       await bringUp({
@@ -169,7 +166,9 @@ export function installQuietRoute() {
   if (installed || typeof window === "undefined") return;
   installed = true;
   on = readPref();
+  if (on) applyLock(); // normally in place already, from the first script in the page
   status = on ? "connecting" : "off";
+  followChoice();
   window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => router.routedFetch(input as never, init)) as typeof window.fetch;
   const open = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: unknown[]) {
@@ -181,6 +180,40 @@ export function installQuietRoute() {
   console.info(`quiet route: ${on ? "ON" : "off"}; fails closed; own files and the tunnel bootstrap (${"validator.nymtech.net"}) stay direct`);
   if (on) void ensureTunnel().catch(() => {});
   emit();
+}
+
+/**
+ * A page that was opened under the other choice must not carry on with it: one brought back by the back button, or one open in
+ * another tab. Turning the route on locks such a page at once and loads it again. A tab still routed after the route was turned off
+ * elsewhere is safe as it is, and is loaded again only when it is brought back.
+ */
+function followChoice() {
+  const follow = () => {
+    const want = readPref();
+    if (want === on) return;
+    if (want) {
+      on = true;
+      status = "connecting";
+      applyLock();
+    }
+    window.location.reload();
+  };
+  window.addEventListener("pageshow", (e) => e.persisted && follow());
+  window.addEventListener("storage", (e) => (e.key === PREF_KEY || e.key === null) && !on && follow());
+  recoverFromStaleLock(
+    [RPC_PRIMARY, RPC_LOGS, RPC_FALLBACK].map((u) => new URL(u).host),
+    () => !on,
+    () => {
+      stuck = true;
+      emit();
+    },
+  );
+  // Earlier versions kept the choice in a cookie as well.
+  try {
+    document.cookie = "qt_route=; path=/; max-age=0; SameSite=Lax";
+  } catch {
+    /* cookies blocked: there is none */
+  }
 }
 
 /** Changing the choice reloads the page: encryption runs on the page's main thread only when routed, and the policy changes. */

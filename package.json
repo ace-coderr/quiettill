@@ -15,6 +15,8 @@
     "quiet-route:report": "tsx --env-file=.env scripts/quiet-route-report.ts",
     "quiet-route:audit": "node scripts/quiet-route-audit.mjs",
     "quiet-route:publish": "node scripts/quiet-route-publish.mjs",
+    "test:lock": "node scripts/route-lock-test.mjs",
+    "test:wallet": "node scripts/wallet-test.mjs",
     "test:app": "tsx --test app/test/agent-identity.test.ts app/test/key-files.test.ts"
   },
   "overrides": {

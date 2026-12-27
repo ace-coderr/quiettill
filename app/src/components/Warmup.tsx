@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { useAccount } from "wagmi";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
+import { useWalletState } from "@/lib/walletlite";
 import { A } from "@/lib/till";
 import { publishWarm } from "@/lib/warm";
 
@@ -47,7 +47,7 @@ let started: Promise<number> | undefined;
  */
 export function Warmup() {
   const sdk = useZamaSDK();
-  const { address } = useAccount();
+  const { address } = useWalletState();
   // Pages that never encrypt (home, docs, privacy, tour) skip the 7 MB engine and key download until a page needs it.
   const wants = /^\/(pay|merchant|lender|proofs|verify|try)/.test(usePathname());
   const [state, setState] = useState<State>("warming");

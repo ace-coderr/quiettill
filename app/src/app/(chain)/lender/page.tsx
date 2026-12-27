@@ -6,28 +6,30 @@ import type { Address, Hex } from "viem";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { Gate } from "@/components/Wallet";
 import { Secret } from "@/components/Secret";
-import { Empty, ErrorNote, KV, Loading, Receipt, StatusPill, PageFor, PageHead } from "@/components/ui";
-import { useAction, useEvents, usePc, useSend, useWallet, erc20Abi } from "@/lib/hooks";
+import { ChainErrorBox, ChainValue, Empty, ErrorNote, KV, Loading, Receipt, StatusPill, PageFor, PageHead } from "@/components/ui";
+import { mustRead, useAction, useEvents, usePc, useSend, useWallet, erc20Abi } from "@/lib/hooks";
 import { A, creditAbi, escrowAbi, merchantsFrom, useAdvance, useBuckets, useHandle, useRefreshAll, useTerms, type MerchantInfo } from "@/lib/till";
 import { bscTestnet } from "@/lib/chain";
-import { errorText, fmtUnits, parseUnits6, shortAddr } from "@/lib/format";
+import { ZERO_HANDLE, errorText, fmtUnits, parseUnits6, shortAddr } from "@/lib/format";
 
 function MerchantRow({ m }: { m: MerchantInfo }) {
   const adv = useAdvance(m.id);
   const buckets = useBuckets(m.id, 1);
   const debt = useHandle(A.credit, creditAbi, "debtOf", [m.id]);
-  const gross = buckets.data?.[0]?.gross;
+  const gross = buckets.data && (buckets.data[0]?.gross ?? ZERO_HANDLE);
   return (
     <tr>
       <td>
         <b>{m.name}</b> <span className="muted mono">#{String(m.id)}</span>
       </td>
-      <td>{adv.data ? <StatusPill status={adv.data.status} /> : "…"}</td>
       <td>
-        <Secret handle={gross} contract={A.books} who={m.name} align="left" />
+        <ChainValue q={adv}>{(a) => <StatusPill status={a.status} />}</ChainValue>
       </td>
       <td>
-        <Secret handle={debt.data} contract={A.credit} who={m.name} align="left" />
+        <Secret read={buckets.read} handle={gross} contract={A.books} who={m.name} align="left" />
+      </td>
+      <td>
+        <Secret read={debt} handle={debt.data} contract={A.credit} who={m.name} align="left" />
       </td>
     </tr>
   );
@@ -118,17 +120,17 @@ function Liquidity() {
   return (
     <Receipt title="Liquidity" tag="lender only">
       <KV k="Total you have put in" hint="Only you can read this">
-        <Secret handle={total.data} contract={A.credit} who="you (the lender)" />
+        <Secret read={total} handle={total.data} contract={A.credit} who="you (the lender)" />
       </KV>
       <KV k="Not lent out right now" hint="What you can withdraw">
-        <Secret handle={free.data} contract={A.credit} who="you (the lender)" />
+        <Secret read={free} handle={free.data} contract={A.credit} who="you (the lender)" />
       </KV>
       <hr className="divider" />
       <div className="stack">
         <label className="field">
           Add liquidity (test dollars)
           <input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="100" />
-          <span className="hint">We mint test dollars if you are short, lock them, and send them to the pool. Test dollars in your wallet: {usdc.data !== undefined ? fmtUnits(usdc.data) : "…"}</span>
+          <span className="hint">We mint test dollars if you are short, lock them, and send them to the pool. Test dollars in your wallet: <ChainValue q={usdc}>{(v) => fmtUnits(v)}</ChainValue></span>
         </label>
         <ErrorNote text={act.error} />
         <button
@@ -138,7 +140,7 @@ function Liquidity() {
           onClick={() =>
             act.run(async () => {
               const wrapped = sdk.createWrappedToken(A.token);
-              const have = ((await usdc.refetch()).data ?? 0n) as bigint;
+              const have = await mustRead(usdc, "your test dollars");
               if (have < units!) {
                 setPhase("Getting test dollars…");
                 await send({ address: A.usdc, abi: erc20Abi, functionName: "mint", args: [w.address!, units! - have] });
@@ -207,10 +209,10 @@ function Settlement() {
     <Receipt title="Repayments" tag="pooled">
       <p className="muted small">Repayments from all merchants are pooled and sent to you together, so you never see one merchant&apos;s repayment on its own.</p>
       <KV k="Collecting now" hint="Everyone&apos;s repayments added together">
-        <Secret handle={pooled.data} contract={A.escrow} who="you (the lender)" />
+        <Secret read={epoch.isError ? epoch : pooled} handle={pooled.data} contract={A.escrow} who="you (the lender)" />
       </KV>
       <KV k="Last payout to you">
-        <Secret handle={settled.data} contract={A.escrow} who="you (the lender)" />
+        <Secret read={epoch.isError ? epoch : settled} handle={epoch.data === 0n ? ZERO_HANDLE : settled.data} contract={A.escrow} who="you (the lender)" />
       </KV>
       <ErrorNote text={act.error} />
       <button
@@ -238,7 +240,7 @@ function Console() {
   const terms = useTerms();
   const merchants = merchantsFrom(ev.data);
   const isLender = !!w.address && !!lender.data && (lender.data as Address).toLowerCase() === w.address.toLowerCase();
-  if (lender.isLoading) return <Loading label="Checking the lender account…" />;
+  if (!lender.data) return lender.isError ? <ChainErrorBox q={lender} /> : <Loading label="Checking the lender account…" />;
   return (
     <div className="stack">
       {!isLender && (
@@ -259,8 +261,8 @@ function Console() {
       <div className="plain stack">
         <h3>Merchants</h3>
         <p className="muted small">You see a status for each one. Their sales and their debt stay as dark strips, because they are not yours to read.</p>
-        {ev.isLoading ? (
-          <Loading label="Loading merchants…" />
+        {!ev.data ? (
+          ev.isError ? <ChainErrorBox q={ev} /> : <Loading label="Loading merchants…" />
         ) : merchants.length === 0 ? (
           <Empty title="No merchants yet">When a merchant opens a till it appears here.</Empty>
         ) : (

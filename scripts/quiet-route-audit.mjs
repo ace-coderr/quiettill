@@ -37,9 +37,7 @@ async function capture(route) {
   const rows = [];
   for (const path of PAGES) for (let attempt = 1; attempt <= (route ? 3 : 1); attempt++) {
     const page = await browser.newPage();
-    const url = new URL(BASE);
     if (route) {
-      await page.setCookie({ name: "qt_route", value: "1", domain: url.hostname, path: "/" });
       await page.evaluateOnNewDocument(() => localStorage.setItem("qt:route", "1"));
     }
     const cdp = await page.createCDPSession();

@@ -1,4 +1,5 @@
 import { EXPLORER } from "./consts";
+import { WalletProblem, isPending } from "./wallet-errors";
 
 export const ZERO_HANDLE = "0x0000000000000000000000000000000000000000000000000000000000000000" as const;
 
@@ -69,6 +70,8 @@ function isRouteError(e: unknown): boolean {
 export function errorText(e: unknown): string {
   if (isRouteError(e)) return "Quiet Route is on and the mixnet did not answer, so nothing was sent. Open Quiet Route in the top bar to try again, or turn it off to continue directly.";
   const err = e as { shortMessage?: string; message?: string; name?: string; cause?: { shortMessage?: string; message?: string }; walk?: (f: (x: unknown) => boolean) => unknown };
+  if (e instanceof WalletProblem) return e.message;
+  if (isPending(e)) return "Open your wallet, a request is waiting.";
   const m = err?.shortMessage ?? err?.cause?.shortMessage ?? err?.message ?? String(e);
   if (/user rejected|user denied|denied|rejected|ACTION_REJECTED|code.?4001|cancell?ed/i.test(m)) return "You cancelled the request in your wallet. Nothing was sent.";
   if (/does not match the target chain|ChainMismatch|chain mismatch|wrong (chain|network)|unrecognized chain|chain.*not configured|network changed/i.test(m)) return "Your wallet is on a different network. Switch to BNB Smart Chain testnet and try again.";

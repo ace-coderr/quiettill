@@ -5,6 +5,7 @@ import type { Address, Hex } from "viem";
 import { useReveal } from "@/lib/reveal";
 import { useEntitled, useWallet } from "@/lib/hooks";
 import { ZERO_HANDLE, fmtUnits, shortHandle } from "@/lib/format";
+import { ChainError, type ChainRead } from "./ui";
 import { Cipher, Lock, PrintOut, Sparks, formatClear, type SecretKind } from "./cipher";
 
 export { Cipher, PrintOut, Sparks, formatClear };
@@ -20,6 +21,8 @@ interface Props {
   who: string;
   big?: boolean;
   align?: "left" | "right";
+  /** The query the handle came from, so a failed read can be told apart from a value that is not there. */
+  read?: ChainRead;
   /** Extra line under the value. */
   note?: ReactNode;
 }
@@ -28,7 +31,7 @@ interface Props {
  * Every encrypted value in the app goes through this component. Everyone sees the real handle as a redacted strip.
  * Only a wallet the contract has allowed can unlock it; that wallet's browser decrypts it and the strip prints out into the number.
  */
-export function Secret({ handle, contract, kind = "usdc", labels, who, big, align = "right", note }: Props) {
+export function Secret({ handle, contract, kind = "usdc", labels, who, big, align = "right", read, note }: Props) {
   const w = useWallet();
   const h = handle as Hex | undefined;
   const { values, busy, reveal } = useReveal();
@@ -61,11 +64,12 @@ export function Secret({ handle, contract, kind = "usdc", labels, who, big, alig
               {working ? "Unlocking…" : "Unlock"}
             </button>
           ) : (
-            <span className="why">{w.isConnected && ent.loading ? "Checking access…" : `Hidden from you. Only ${who} can unlock this.`}</span>
+            <span className="why">{ent.read.isError ? <ChainError q={ent.read} /> : w.isConnected && ent.loading ? "Checking access…" : `Hidden from you. Only ${who} can unlock this.`}</span>
           )}
         </span>
       )}
-      {empty && <span className="why">Nothing recorded yet.</span>}
+      {h === ZERO_HANDLE && <span className="why">Nothing recorded yet.</span>}
+      {!h && <span className="why">{read?.isError ? <ChainError q={read} /> : "Reading the chain…"}</span>}
       {note}
     </span>
   );

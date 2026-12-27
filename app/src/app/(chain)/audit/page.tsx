@@ -6,7 +6,7 @@ import type { Address, Hex } from "viem";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { Gate } from "@/components/Wallet";
 import { Cipher } from "@/components/Secret";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt, StatusPill, PageFor, PageHead } from "@/components/ui";
+import { ChainErrorBox, ChainValue, Empty, ErrorNote, KV, Loading, Pill, Receipt, StatusPill, PageFor, PageHead } from "@/components/ui";
 import { useAction, useEvents, usePc, useWallet } from "@/lib/hooks";
 import { A, booksAbi, creditAbi, escrowAbi, invoicesFor, merchantsFrom, routerAbi, usePeriod, useAdvance, type MerchantInfo } from "@/lib/till";
 import { remaining, useChainTime, useGrants } from "@/lib/delegation";
@@ -29,7 +29,7 @@ function useBook(merchantId: bigint | undefined) {
   const pc = usePc();
   const period = usePeriod();
   const events = useEvents();
-  return useQuery({
+  const q = useQuery({
     queryKey: ["audit-book", String(merchantId), String(period.data), events.dataUpdatedAt],
     enabled: merchantId !== undefined && period.data !== undefined && !!events.data,
     queryFn: async (): Promise<BookData> => {
@@ -64,6 +64,8 @@ function useBook(merchantId: bigint | undefined) {
       return { buckets, invoices, debt, approved, limit, escrow, holdbacks };
     },
   });
+  const failed = !q.data && (q.isError || (period.isError && period.data === undefined) || (events.isError && !events.data));
+  return { ...q, failed, read: { data: q.data, isError: failed, isFetching: q.isFetching || period.isFetching || events.isFetching, refetch: () => (period.data === undefined ? period.refetch() : events.data === undefined ? events.refetch() : q.refetch()) } };
 }
 
 const dayLabel = (p: bigint) => new Date(Number(p) * D.periodSeconds * 1000).toISOString().slice(0, 10);
@@ -111,17 +113,23 @@ function Books({ till, delegator }: { till: MerchantInfo; delegator: Address }) 
 
   const n = (h: Hex): bigint | undefined => (h === ZERO_HANDLE ? 0n : (clear[h] as bigint | undefined));
 
-  if (book.isLoading || adv.isLoading) return <Loading label="Reading the books on the chain…" />;
-  if (book.isError || !book.data) return <ErrorNote text="Could not read the chain right now. Reload the page to try again." />;
+  if (book.isLoading) return <Loading label="Reading the books on the chain…" />;
+  if (!book.data) return book.failed ? <ChainErrorBox q={book.read} /> : <Loading label="Reading the books on the chain…" />;
   const b = book.data;
   const a = adv.data;
 
+  /** Every value is unlocked before the download is offered; one that is not is left out rather than written as zero. */
+  const plain = (h: Hex) => {
+    const v = n(h);
+    return v === undefined ? "locked" : fmtUnits(v).replace(/,/g, "");
+  };
+
   function csv() {
     const rows = ["section,key,value_cusdc"];
-    b.buckets.forEach((x) => rows.push(`day ${dayLabel(x.period)},all sales,${fmtUnits(n(x.gross) ?? 0n).replace(/,/g, "")}`, `day ${dayLabel(x.period)},credit sales,${fmtUnits(n(x.credit) ?? 0n).replace(/,/g, "")}`));
-    b.invoices.forEach((x) => rows.push(`invoice ${x.id},amount,${fmtUnits(n(x.amount) ?? 0n).replace(/,/g, "")}`, `invoice ${x.id},paid,${clear[x.paid] === true ? "yes" : "no"}`));
-    rows.push(`advance,debt,${fmtUnits(n(b.debt) ?? 0n).replace(/,/g, "")}`, `advance,paid out,${fmtUnits(n(b.approved) ?? 0n).replace(/,/g, "")}`);
-    b.escrow.forEach((x) => rows.push(`escrow epoch ${x.epoch},held back,${fmtUnits(n(x.handle) ?? 0n).replace(/,/g, "")}`));
+    b.buckets.forEach((x) => rows.push(`day ${dayLabel(x.period)},all sales,${plain(x.gross)}`, `day ${dayLabel(x.period)},credit sales,${plain(x.credit)}`));
+    b.invoices.forEach((x) => rows.push(`invoice ${x.id},amount,${plain(x.amount)}`, `invoice ${x.id},paid,${clear[x.paid] === true ? "yes" : "no"}`));
+    rows.push(`advance,debt,${plain(b.debt)}`, `advance,paid out,${plain(b.approved)}`);
+    b.escrow.forEach((x) => rows.push(`escrow epoch ${x.epoch},held back,${plain(x.handle)}`));
     const url = URL.createObjectURL(new Blob([rows.join("\n") + "\n"], { type: "text/csv" }));
     const el = document.createElement("a");
     el.href = url;
@@ -130,7 +138,10 @@ function Books({ till, delegator }: { till: MerchantInfo; delegator: Address }) 
     URL.revokeObjectURL(url);
   }
 
-  const cell = (h: Hex) => (clear[h] !== undefined || h === ZERO_HANDLE ? <span className="mono">{fmtUnits(n(h) ?? 0n)}</span> : <Cipher handle={h} />);
+  const cell = (h: Hex) => {
+    const v = n(h);
+    return v === undefined ? <Cipher handle={h} /> : <span className="mono">{fmtUnits(v)}</span>;
+  };
 
   return (
     <div className="stack">
@@ -160,7 +171,7 @@ function Books({ till, delegator }: { till: MerchantInfo; delegator: Address }) 
 
       <div className="grid2">
         <Receipt title="Advance and debt" tag={a ? `#${String(till.id)}` : ""}>
-          <KV k="Status" hint="Public">{a ? <StatusPill status={a.status} /> : "…"}</KV>
+          <KV k="Status" hint="Public"><ChainValue q={adv}>{(x) => <StatusPill status={x.status} />}</ChainValue></KV>
           <KV k="Debt left">{cell(b.debt)}</KV>
           <KV k="Paid out">{cell(b.approved)}</KV>
           <KV k="Limit at the time">{cell(b.limit)}</KV>
@@ -206,7 +217,7 @@ function Audit() {
   const [pick, setPick] = useState<string>("");
 
   if (grants.isLoading || events.isLoading) return <Loading label="Looking for books shared with you…" />;
-  if (grants.isError || events.isError) return <ErrorNote text="Could not read the chain right now. Reload the page to try again." />;
+  if (!grants.data || !events.data) return <ChainErrorBox q={[grants, events]} />;
 
   const now = time.data ?? Math.floor(Date.now() / 1000);
   const tills = merchantsFrom(events.data);

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { PageHead, Receipt, Steps } from "@/components/ui";
-import { NavWallet } from "@/components/NavWallet";
-import { useLiteWallet } from "@/lib/walletlite";
+import { ConnectButton } from "@/components/NavWallet";
+import { useWalletState } from "@/lib/walletlite";
 
 /** The checklist reads the chain and signs, so its code loads only once a wallet is connected. */
 const TryFlow = dynamic(() => import("./TryFlow"), { ssr: false });
@@ -21,11 +21,11 @@ const INTRO = [
 
 /** The shortest road from an empty wallet to a paid invoice. The first screen needs no wallet code at all. */
 export default function TryPage() {
-  const { address } = useLiteWallet();
+  const { address } = useWalletState();
   if (address) return <TryFlow />;
   return (
     <div className="wrap page">
-      <PageHead eyebrow="Try it yourself · about five minutes" title="From an empty wallet to a paid invoice" lede={<>Seven small steps, all on the BNB testnet with free test money. Each step turns green when the chain confirms it.</>}>Get a brand new wallet through setup, open a till, create a locked invoice and pay it from a second account, with a hint at every step.</PageHead>
+      <PageHead eyebrow="Try it yourself · about five minutes" title="From an empty wallet to a paid invoice" lede={<>Seven small steps, all on the BNB testnet with free test money. Each step turns blue when the chain confirms it.</>}>Get a brand new wallet through setup, open a till, create a locked invoice and pay it from a second account, with a hint at every step.</PageHead>
 
       <div className="grid2">
         <Receipt title="Your checklist" tag="step 1 of 7">
@@ -35,7 +35,7 @@ export default function TryPage() {
         <Receipt title="Do this next" tag="one click each">
           <div className="stack">
             <p>You need a wallet to hold your test money and sign. Nothing is sent until you approve it.</p>
-            <NavWallet menu />
+            <ConnectButton />
           </div>
         </Receipt>
       </div>

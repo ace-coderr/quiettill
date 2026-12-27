@@ -7,7 +7,7 @@ import { Gate } from "@/components/Wallet";
 import { MerchantBar } from "@/components/MerchantBar";
 import { Secret } from "@/components/Secret";
 import { AgentIdentity } from "@/components/AgentIdentity";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
+import { ChainErrorBox, Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
 import { ACL_ADDRESS, useAction, useSend, usePc, useWallet } from "@/lib/hooks";
 import { A, deskAbi, useActiveMerchant, useRefreshAll } from "@/lib/till";
 import { LADDER, PROOF_MAX_PER_EPOCH, PROOF_TTL, PROOF_WINDOW, question, useMerchantProofs, useQuota, type ProofRow } from "@/lib/proofs";
@@ -119,10 +119,12 @@ function Inbox() {
   const quota = useQuota(id);
 
   if (m.isLoading || proofs.isLoading) return <Loading label="Opening your inbox…" />;
-  if (m.isError || proofs.isError) return <ErrorNote text="Could not read the chain right now. Check your connection and reload the page." />;
+  if (!m.data) return <ChainErrorBox q={m} />;
   if (!m.active || id === undefined) return <Empty title="Open a till first">Proof requests arrive once you have a till. <a href="/merchant">Open one</a>.</Empty>;
 
-  const mine = proofs.data?.rows ?? [];
+  if (!proofs.data) return <ChainErrorBox q={proofs} />;
+
+  const mine = proofs.data.rows;
   const open = mine.filter((r) => r.state === "Pending");
   const history = mine.filter((r) => r.state !== "Pending");
 
@@ -163,7 +165,7 @@ function Inbox() {
         </Receipt>
       </div>
       <Receipt title="History" tag={`${history.length}`}>
-        {proofs.data && proofs.data.total > proofs.data.rows.length && <p className="small muted">Showing the newest {proofs.data.rows.length} of {proofs.data.total}.</p>}
+        {proofs.data.total > proofs.data.rows.length && <p className="small muted">Showing the newest {proofs.data.rows.length} of {proofs.data.total}.</p>}
         {history.length === 0 ? <p className="muted">Answered requests show up here.</p> : <div className="stack">{history.map((r) => <Request key={String(r.id)} r={r} merchantId={id} />)}</div>}
       </Receipt>
     </div>

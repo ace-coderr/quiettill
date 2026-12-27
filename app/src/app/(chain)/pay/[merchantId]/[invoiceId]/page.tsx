@@ -6,14 +6,14 @@ import { decodeEventLog, encodeAbiParameters, zeroAddress, type Hex } from "viem
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { Gate } from "@/components/Wallet";
 import { Cipher, Secret } from "@/components/Secret";
-import { ErrorNote, KV, Loading, PageHead, Receipt, Steps } from "@/components/ui";
+import { ChainErrorBox, ChainValue, ErrorNote, KV, Loading, PageHead, Receipt, Steps } from "@/components/ui";
 import { Clerk } from "@/components/Clerk";
 import { useHow } from "@/components/HowDrawer";
-import { useWallet, useSend, usePc, erc20Abi } from "@/lib/hooks";
+import { mustRead, useWallet, useSend, usePc, erc20Abi } from "@/lib/hooks";
 import { useReveal } from "@/lib/reveal";
 import { A, routerAbi, useInvoice, useMerchantPublic } from "@/lib/till";
 import { bscTestnet } from "@/lib/chain";
-import { errorText, fmtUnits, parseUnits6, shortAddr, txUrl } from "@/lib/format";
+import { ZERO_HANDLE, errorText, fmtUnits, parseUnits6, shortAddr, txUrl } from "@/lib/format";
 
 type StepKey = "unlock" | "dollars" | "lock" | "pay" | "confirm";
 type StepState = "todo" | "now" | "done" | "fail";
@@ -123,15 +123,12 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
       // 2. how much locked money do you already have?
       current = "dollars";
       mark("dollars", "now", "Checking your balances…");
-      let confidential = 0n;
-      try {
-        confidential = await wrapped.balanceOf(w.address);
-      } catch {
-        confidential = 0n; // no locked balance yet
-      }
+      // An empty handle means this wallet never held locked dollars. Any other failure stops here: guessing zero would lock more money.
+      const locked = await wrapped.confidentialBalanceOf(w.address);
+      const confidential = locked === ZERO_HANDLE ? 0n : await wrapped.balanceOf(w.address);
       const need = amount > confidential ? amount - confidential : 0n;
       if (need > 0n) {
-        const have = (await usdc.refetch()).data ?? 0n;
+        const have = await mustRead(usdc, "your test dollars");
         if (have < need) {
           mark("dollars", "now", `Getting ${fmtUnits(need - have)} test dollars…`);
           await send({ address: A.usdc, abi: erc20Abi, functionName: "mint", args: [w.address, need - have] });
@@ -196,9 +193,9 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
       </PageHead>
       <div className="pay-shell stack">
         <Receipt title={`Invoice #${invoiceId}`} tag={merchant.data ? merchant.data.name : "…"}>
-          {inv.isLoading || merchant.isLoading ? (
-            <Loading label="Looking up this invoice…" />
-          ) : !data?.exists ? (
+          {!data || !merchant.data ? (
+            (inv.isError && !data) || (merchant.isError && !merchant.data) ? <ChainErrorBox q={[inv, merchant]} /> : <Loading label="Looking up this invoice…" />
+          ) : !data.exists ? (
             <ErrorNote text="We could not find this invoice. Check the link with the merchant." />
           ) : (
             <>
@@ -233,7 +230,7 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
               </KV>
               {!open && (
                 <KV k="Paid yet?" hint="Only you and the merchant can read this">
-                  {outcome === "paid" || outcome === "already" ? <span className="pill ok"><i />Yes</span> : <Secret handle={data.paid} contract={A.router} kind="bool" labels={["Paid", "Not yet"]} who="you and the merchant" />}
+                  {outcome === "paid" || outcome === "already" ? <span className="pill ok"><i />Yes</span> : <Secret read={inv} handle={data.paid} contract={A.router} kind="bool" labels={["Paid", "Not yet"]} who="you and the merchant" />}
                 </KV>
               )}
             </>
@@ -301,7 +298,7 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
                 )}
                 <div className="row small muted" style={{ justifyContent: "space-between" }}>
                   <span>
-                    Test dollars in your wallet: <b className="mono">{usdc.data !== undefined ? fmtUnits(usdc.data) : "…"}</b>
+                    Test dollars in your wallet: <b className="mono"><ChainValue q={usdc}>{(v) => fmtUnits(v)}</ChainValue></b>
                   </span>
                   <button className="link" type="button" onClick={mintOnly}>
                     Get test dollars

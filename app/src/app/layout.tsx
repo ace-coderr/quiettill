@@ -5,6 +5,9 @@ import { Providers } from "@/components/Providers";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { ScrollFx } from "@/components/ScrollFx";
+import { WalletPicker } from "@/components/WalletPicker";
+import { RouteNotice } from "@/components/RouteNotice";
+import { LOCK_SCRIPT } from "@/lib/lock";
 
 // Self-hosted, open-licence (SIL OFL) fonts served from this site, preloaded.
 const body = localFont({
@@ -47,14 +50,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning className={`${body.variable} ${mono.variable} ${display.variable}`}>
       <head>
+        {/* first of all: with Quiet Route on, the page locks itself before anything else can make a request */}
+        <script dangerouslySetInnerHTML={{ __html: LOCK_SCRIPT }} />
         {/* motion states only apply once script is running, so a reader without script still sees every heading */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('fx')" }} />
       </head>
       <body>
         <Providers>
           <Nav />
-          <main>{children}</main>
+          <main>
+            <RouteNotice />
+            {children}
+          </main>
           <Footer />
+          <WalletPicker />
           <ScrollFx />
         </Providers>
       </body>

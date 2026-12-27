@@ -7,7 +7,7 @@ import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { Gate } from "@/components/Wallet";
 import { MerchantBar } from "@/components/MerchantBar";
 import { Secret } from "@/components/Secret";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
+import { ChainErrorBox, Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
 import { useAction, useSend, useWallet } from "@/lib/hooks";
 import { A, invoicesFor, payLink, routerAbi, registryAbi, useActiveMerchant, useInvoice, useRefreshAll, type InvoiceRow } from "@/lib/till";
 import { errorText, parseUnits6, shortAddr, txUrl } from "@/lib/format";
@@ -167,11 +167,11 @@ function InvoiceItem({ merchantId, row }: { merchantId: bigint; row: InvoiceRow 
       <td className="mono">#{String(row.invoiceId)}</td>
       <td className="mono">{row.payer === zeroAddress ? "Anyone" : shortAddr(row.payer)}</td>
       <td>
-        <Secret handle={inv.data?.amount} contract={A.router} who={row.payer === zeroAddress ? "you" : "you and the customer"} align="left" />
+        <Secret read={inv} handle={inv.data?.amount} contract={A.router} who={row.payer === zeroAddress ? "you" : "you and the customer"} align="left" />
       </td>
       <td>
         {attempted ? (
-          <Secret handle={inv.data?.paid} contract={A.router} kind="bool" labels={["Paid", "Not paid"]} who="you and the customer" align="left" />
+          <Secret read={inv} handle={inv.data?.paid} contract={A.router} kind="bool" labels={["Paid", "Not paid"]} who="you and the customer" align="left" />
         ) : (
           <Pill tone="idle">Waiting</Pill>
         )}
@@ -195,7 +195,7 @@ function Till() {
   const [showNew, setShowNew] = useState(false);
 
   if (m.isLoading) return <Loading label="Looking for your tills on the chain…" />;
-  if (m.isError) return <ErrorNote text="Could not read the chain right now. Check your connection and reload the page." />;
+  if (m.isError && !m.data) return <ChainErrorBox q={m} />;
   if (!m.active || showNew) {
     return (
       <div className="stack">

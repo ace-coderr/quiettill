@@ -2,24 +2,45 @@
 
 import { useEffect, useRef, useState } from "react";
 import { EXPLORER } from "@/lib/consts";
-import { NoWalletError, connectLite, disconnectLite, useLiteWallet, verifyRemembered } from "@/lib/walletlite";
+import { connectWallet, disconnectWallet, startWallet, useWalletState } from "@/lib/walletlite";
 
 const short = (a: string, n = 4) => `${a.slice(0, n)}…${a.slice(-4)}`;
 
+/** The Connect button on a page: same state and same words as the navbar, with the message written under it. */
+export function ConnectButton() {
+  const w = useWalletState();
+  useEffect(() => void startWallet(), []);
+  if (w.status === "restoring") return <p className="walletnote" role="status">Restoring your wallet…</p>;
+  if (w.status === "connected") return null;
+  return (
+    <div className="connectbox">
+      <button className="btn small" type="button" onClick={() => void connectWallet()}>
+        {w.status === "connecting" ? "Waiting for your wallet…" : "Connect wallet"}
+      </button>
+      {w.message && (
+        <p className="walletnote" role="alert">
+          {w.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /**
  * The wallet control in the page shell: an outline "Connect" button, or a short address with a small menu (copy, BscScan,
- * disconnect). It carries no wallet library: it talks to the browser wallet directly and remembers the account, so it works on
- * every page without loading the wallet stack. `menu` is the larger form used inside the phone menu.
+ * disconnect). It carries no wallet library, so it works on every page without loading the wallet stack. `menu` is the larger
+ * form used inside the phone menu.
  */
 export function NavWallet({ menu = false }: { menu?: boolean }) {
-  const { address, connecting } = useLiteWallet();
+  const { address, status, message, wallet } = useWalletState();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [dismissed, setDismissed] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    void verifyRemembered();
+    void startWallet();
   }, []);
   useEffect(() => {
     if (!open) return;
@@ -32,16 +53,10 @@ export function NavWallet({ menu = false }: { menu?: boolean }) {
       document.removeEventListener("keydown", esc);
     };
   }, [open]);
-  useEffect(() => {
-    if (!err) return;
-    const t = window.setTimeout(() => setErr(null), 6000);
-    return () => window.clearTimeout(t);
-  }, [err]);
-
   if (address) {
     if (menu) {
       return (
-        <button className="btn ghost small" style={{ textTransform: "none" }} onClick={() => disconnectLite()} title="Disconnect" type="button">
+        <button className="btn ghost small" style={{ textTransform: "none" }} onClick={() => disconnectWallet()} title="Disconnect" type="button">
           {short(address, 6)}
         </button>
       );
@@ -64,11 +79,11 @@ export function NavWallet({ menu = false }: { menu?: boolean }) {
                   setCopied(true);
                   window.setTimeout(() => setCopied(false), 1600);
                 } catch {
-                  setErr("Could not copy.");
+                  setCopyFailed(true);
                 }
               }}
             >
-              <b>{copied ? "Copied" : "Copy address"}</b>
+              <b>{copied ? "Copied" : copyFailed ? "Could not copy" : "Copy address"}</b>
               <small className="mono">{short(address, 6)}</small>
             </button>
             <a role="menuitem" href={`${EXPLORER}/address/${address}`} target="_blank" rel="noreferrer">
@@ -80,37 +95,37 @@ export function NavWallet({ menu = false }: { menu?: boolean }) {
               role="menuitem"
               onClick={() => {
                 setOpen(false);
-                disconnectLite();
+                disconnectWallet();
               }}
             >
               <b>Disconnect</b>
-              <small>Forget this wallet here</small>
+              <small>Forget {wallet?.name ?? "this wallet"} here</small>
             </button>
           </div>
         )}
       </div>
     );
   }
+  if (menu) return <ConnectButton />;
   return (
-    <div className={menu ? undefined : "navdrop navwallet-box"} style={menu ? { position: "relative" } : undefined}>
+    <div className="navdrop navwallet-box">
       <button
         type="button"
-        className={menu ? "btn small" : "navconnect"}
-        disabled={connecting}
-        onClick={async () => {
-          setErr(null);
-          try {
-            await connectLite();
-          } catch (e) {
-            setErr(e instanceof NoWalletError ? e.message : "Connection cancelled.");
-          }
+        className="navconnect"
+        disabled={status === "restoring"}
+        onClick={() => {
+          setDismissed(null);
+          void connectWallet();
         }}
       >
-        {connecting ? "Connecting…" : menu ? "Connect wallet" : "Connect"}
+        {status === "restoring" ? "Restoring your wallet…" : status === "connecting" ? "Waiting…" : "Connect"}
       </button>
-      {err && (
+      {message && message !== dismissed && (
         <span className="navwallet-err" role="alert">
-          {err}
+          {message}
+          <button type="button" className="link" onClick={() => setDismissed(message)}>
+            Close
+          </button>
         </span>
       )}
     </div>

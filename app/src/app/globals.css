@@ -673,6 +673,86 @@ main {
   line-height: 1.4;
   z-index: 60;
 }
+.navwallet-err .link {
+  display: block;
+  margin-top: 6px;
+  color: #000;
+}
+.connectbox {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.walletnote {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.walletpick {
+  position: fixed;
+  z-index: 81;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 24px;
+  background: #fff;
+  color: #000;
+  border: 1px solid #000;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.walletpick h2,
+.walletpick p {
+  margin: 0;
+}
+.walletpick .stack {
+  width: 100%;
+  gap: 10px;
+}
+.walletrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 16px;
+  background: #fff;
+  color: #000;
+  border: 1px solid #000;
+  font: inherit;
+  font-size: 1.05rem;
+  text-align: left;
+  cursor: pointer;
+}
+.walletrow:hover {
+  background: var(--soft);
+}
+.walletrow small {
+  margin-left: auto;
+  font-size: 0.875rem;
+  color: var(--mute);
+}
+.walletrow .noicon {
+  width: 32px;
+  height: 32px;
+  border: 1px dashed #000;
+}
+.bynetwork dl {
+  margin: 10px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.bynetwork dt {
+  font-size: 0.875rem;
+}
+.bynetwork dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .menubtn {
   display: none;
   height: 44px;
@@ -1127,7 +1207,8 @@ main {
 .callout p:last-child {
   margin-bottom: 0;
 }
-.callout a {
+.callout a,
+.callout .link {
   color: #000;
 }
 

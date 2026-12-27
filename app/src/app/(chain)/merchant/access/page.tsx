@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { isAddress, type Address } from "viem";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { Gate } from "@/components/Wallet";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
+import { ChainErrorBox, Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
 import { useAction, useWallet } from "@/lib/hooks";
 import { DELEGATED, DURATIONS, remaining, useGrants, type Grant } from "@/lib/delegation";
 import { errorText, shortAddr } from "@/lib/format";
@@ -112,8 +112,8 @@ function Access() {
       <Receipt title="Who has access now" tag={`${live.length}`}>
         {grants.isLoading ? (
           <Loading label="Looking up who you gave access to…" />
-        ) : grants.isError ? (
-          <ErrorNote text="Could not read the access list right now. Reload the page to try again." />
+        ) : !grants.data ? (
+          <ChainErrorBox q={grants} />
         ) : live.length === 0 ? (
           <Empty title="No one has access">When you give access it is listed here with the time left.</Empty>
         ) : (

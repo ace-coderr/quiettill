@@ -6,8 +6,8 @@ import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { Gate } from "@/components/Wallet";
 import { MerchantBar } from "@/components/MerchantBar";
 import { Secret } from "@/components/Secret";
-import { Empty, ErrorNote, KV, Loading, Pill, Receipt, StatusPill, PageFor, PageHead } from "@/components/ui";
-import { useAction, useEvents, usePc, useSend, useWallet } from "@/lib/hooks";
+import { ChainError, ChainErrorBox, Empty, ErrorNote, KV, Loading, Pill, Receipt, StatusPill, PageFor, PageHead } from "@/components/ui";
+import { mustRead, useAction, useEvents, usePc, useSend, useWallet } from "@/lib/hooks";
 import { A, creditAbi, useActiveMerchant, useAdvance, useHandle, useRefreshAll, useTerms } from "@/lib/till";
 import { ZERO_HANDLE, errorText, fmtUnits, parseUnits6, txUrl } from "@/lib/format";
 
@@ -59,8 +59,10 @@ function Advance() {
   const [phase, setPhase] = useState("");
 
   if (m.isLoading || terms.isLoading || adv.isLoading) return <Loading label="Reading the lender's terms and your advance…" />;
-  if (m.isError) return <ErrorNote text="Could not read the chain right now. Check your connection and reload the page." />;
+  if (m.isError && !m.data) return <ChainErrorBox q={m} />;
   if (!m.active || id === undefined) return <Empty title="Open a till first">You need a till before you can borrow. <a href="/merchant">Open one</a>.</Empty>;
+
+  if (!terms.data || !adv.data) return terms.isError || adv.isError ? <ChainErrorBox q={[terms, adv]} /> : <Loading label="Reading the lender's terms and your advance…" />;
 
   const t = terms.data;
   const a = adv.data;
@@ -74,7 +76,7 @@ function Advance() {
     await cp.run(async () => {
       setPhase("Opening the checkpoint…");
       await send({ address: A.credit, abi: creditAbi, functionName: "checkpoint", args: [id!] });
-      const fresh = (await adv.refetch()).data!;
+      const fresh = await mustRead(adv, "the progress check");
       setPhase("Asking the network to confirm the result…");
       const pub = await sdk.decryption.decryptPublicValues([fresh.pendingBehind, fresh.pendingRepaid]);
       const behind = Boolean(pub.clearValues[fresh.pendingBehind]);
@@ -115,7 +117,7 @@ function Advance() {
           {active && a && (
             <>
               <KV k="Debt left" hint="What you still owe, hidden from the lender">
-                <Secret handle={debt.data} contract={A.credit} who="you" />
+                <Secret read={debt} handle={debt.data} contract={A.credit} who="you" />
               </KV>
               <KV k="Next progress check">
                 {a.pending ? <Pill tone="seal" pulse>Being confirmed</Pill> : due ? <Pill tone="warn" pulse>Due now</Pill> : <span className="mono">in {clock(Math.max(0, secondsLeft))}</span>}
@@ -152,7 +154,7 @@ function Advance() {
             {limit.data && limit.data !== ZERO_HANDLE && (
               <div className="callout">
                 <p style={{ margin: 0 }}>
-                  You can borrow up to: <Secret handle={limit.data} contract={A.credit} who="you" align="left" big />
+                  You can borrow up to: <Secret read={limit} handle={limit.data} contract={A.credit} who="you" align="left" big />
                 </p>
               </div>
             )}
@@ -199,13 +201,15 @@ function Advance() {
           <div className="plain stack">
             <h3>What you received</h3>
             <KV k="Paid out to you">
-              <Secret handle={approved.data} contract={A.credit} who="you and the lender" />
+              <Secret read={approved} handle={approved.data} contract={A.credit} who="you and the lender" />
             </KV>
             <KV k="Your limit at the time">
-              <Secret handle={limit.data} contract={A.credit} who="you" />
+              <Secret read={limit} handle={limit.data} contract={A.credit} who="you" />
             </KV>
             <h3 style={{ marginTop: 12 }}>Repaid from your sales</h3>
-            {holdbacks.length === 0 ? (
+            {!events.data ? (
+              <p className="small">{events.isError ? <ChainError q={events} /> : "Reading the chain…"}</p>
+            ) : holdbacks.length === 0 ? (
               <p className="muted small">Nothing yet. A share of each sale will show up here.</p>
             ) : (
               [...holdbacks].reverse().map((e) => (
@@ -237,7 +241,7 @@ function Advance() {
                   let h = a.pendingClose;
                   if (h === ZERO_HANDLE) {
                     await send({ address: A.credit, abi: creditAbi, functionName: "requestClose", args: [id] });
-                    h = (await adv.refetch()).data!.pendingClose;
+                    h = (await mustRead(adv, "your close request")).pendingClose;
                   }
                   setPhase("Confirming your debt is zero…");
                   const pub = await sdk.decryption.decryptPublicValues([h]);

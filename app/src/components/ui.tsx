@@ -110,6 +110,45 @@ export function ErrorNote({ text }: { text: string | null | undefined }) {
   );
 }
 
+/** The parts of a query these need, so any hook that reads the chain fits. */
+export interface ChainRead<T = unknown> {
+  data?: T;
+  isError: boolean;
+  isFetching?: boolean;
+  refetch: () => unknown;
+}
+
+/** A read that failed says so and offers another try. It is never shown as a zero, an empty list or a missing thing. */
+export function ChainError({ q }: { q: ChainRead | ChainRead[] }) {
+  const all = Array.isArray(q) ? q : [q];
+  const busy = all.some((x) => x.isFetching);
+  return (
+    <span className="unread" role="alert">
+      Couldn&apos;t read the chain.{" "}
+      <button className="link" type="button" disabled={busy} onClick={() => all.forEach((x) => (x.isError || x.data === undefined) && void x.refetch())}>
+        {busy ? "Trying…" : "Try again"}
+      </button>
+    </span>
+  );
+}
+
+/** The same, for a whole section that has nothing to show without the read. */
+export function ChainErrorBox({ q }: { q: ChainRead | ChainRead[] }) {
+  return (
+    <div className="callout bad">
+      <p>
+        <ChainError q={q} />
+      </p>
+    </div>
+  );
+}
+
+/** One value from the chain: loading, the value, or "couldn't read". */
+export function ChainValue<T>({ q, children }: { q: ChainRead<T>; children: (v: T) => ReactNode }) {
+  if (q.data !== undefined) return <>{children(q.data)}</>;
+  return q.isError ? <ChainError q={q} /> : <span role="status">reading…</span>;
+}
+
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="plain">

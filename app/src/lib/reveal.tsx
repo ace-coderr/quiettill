@@ -5,8 +5,8 @@
  * logged, or sent anywhere except to the Zama relayer as part of the decryption request itself.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useAccount } from "wagmi";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
+import { useWalletState } from "@/lib/walletlite";
 import type { Address, Hex } from "viem";
 import { ZERO_HANDLE, errorText } from "./format";
 
@@ -28,7 +28,7 @@ const Ctx = createContext<RevealCtx | null>(null);
 
 export function RevealProvider({ children }: { children: ReactNode }) {
   const sdk = useZamaSDK();
-  const { address } = useAccount();
+  const { address } = useWalletState();
   const [values, setValues] = useState<Record<string, Clear>>({});
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
