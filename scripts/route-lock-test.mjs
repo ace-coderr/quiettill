@@ -56,7 +56,7 @@ async function flip(page, on) {
   const box = await page.$(".qroute-panel input[type=checkbox]");
   const nav = page.waitForNavigation({ waitUntil: "load", timeout: 60000 });
   if (box) await box.click();
-  else await page.evaluate(() => [...document.querySelectorAll(".qroute-panel button")].find((b) => /Turn it off/.test(b.innerText)).click());
+  else await page.evaluate(() => [...document.querySelectorAll(".qroute-panel button")].find((b) => /turn it off/i.test(b.innerText)).click());
   await nav;
   await settle(page);
   const pref = await page.evaluate(() => localStorage.getItem("qt:route") === "1");
@@ -76,7 +76,8 @@ async function run(path) {
       let note = "";
       if (wantLock && !process.env.SKIP_ROUTED) {
         const s = await page.waitForFunction(() => ["routed", "failed"].includes(window.__quietRoute.status) && window.__quietRoute.status, { timeout: 90000 }).then((h) => h.jsonValue()).catch(() => "no answer in 90s");
-        note = s === "routed" ? "routed read ok" : `mixnet: ${s}`; // "routed" is only set after a real chain read through the tunnel
+        const why = s === "routed" ? "" : await page.evaluate(() => document.querySelector(".qroute-panel .small.muted")?.innerText.slice(0, 160) ?? "");
+        note = s === "routed" ? "routed read ok" : `mixnet: ${s} ${why}`; // "routed" is only set after a real chain read through the tunnel
       }
       const how = await page.evaluate(() => performance.getEntriesByType("navigation")[0]?.type);
       out.push({ step, ok, note });

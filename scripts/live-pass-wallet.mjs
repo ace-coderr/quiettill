@@ -1,0 +1,101 @@
+// Live pass with a wallet that behaves like an extension: windows wait for approval and are counted.
+//   GAS_GWEI=0.15 STAGE=try|second|route|books|advance|lender|audit node [--env-file=.env] scripts/live-pass-wallet.mjs
+// `try` starts from a brand new wallet (key "fresh" in .demo-wallets.json) on another network that does not know BNB testnet.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import puppeteer from "puppeteer-core";
+import { createTestWallet } from "./test-wallet.mjs";
+
+const BASE = process.env.BASE || "https://quiettill.vercel.app", OUT = process.env.OUT || "reports/live-pass-wallet", STAGE = process.env.STAGE;
+const keys = JSON.parse(readFileSync(".demo-wallets.json", "utf8"));
+mkdirSync(OUT, { recursive: true });
+const FILE = `${OUT}/run.json`;
+const state = existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : { base: BASE, txs: {}, windows: {} };
+const save = () => writeFileSync(FILE, JSON.stringify(state, null, 2) + "\n");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (...a) => console.log(...a);
+const b = await puppeteer.launch({ executablePath: process.env.BROWSER || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new" });
+
+async function open(who, path, { width = 1440, ...opts } = {}) {
+  const wallet = createTestWallet({ privateKey: who === "lender" ? process.env.PRIVATE_KEY : keys[who], auto: true, ...opts, log: (_, to, hash) => { log("  tx", hash); (state.txs[STAGE] ||= []).push(hash); save(); } });
+  const page = await (await b.createBrowserContext()).newPage();
+  await page.setViewport({ width, height: 900, isMobile: width < 500 });
+  page.on("pageerror", (e) => log("  page error:", e.message.slice(0, 200)));
+  await wallet.attach(page);
+  const t = {
+    page, wallet,
+    see: (re, ms = 60000) => page.waitForFunction((s) => new RegExp(s, "i").test(document.querySelector("main")?.innerText ?? ""), { timeout: ms, polling: 500 }, re.source).then(() => true, () => (log("  not seen:", re.source), false)),
+    click: async (re, ms = 60000) => { const h = await page.waitForFunction((s) => [...document.querySelectorAll("main button, main a.btn")].find((x) => !x.disabled && new RegExp(s, "i").test(x.innerText.trim())), { timeout: ms, polling: 300 }, re.source); await h.asElement().evaluate((x) => x.click()); },
+    type: async (sel, v) => { await page.waitForSelector(sel, { timeout: 90000 }); await page.type(sel, v); },
+    shot: async (n) => { await page.screenshot({ path: `${OUT}/${n}.png`, fullPage: true }); log(`  ${n}: overflow ${await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))}px`); },
+    text: () => page.evaluate(() => document.querySelector("main").innerText.replace(/\s+/g, " ")),
+    till: async (id) => { await page.waitForSelector("select option", { timeout: 90000 }); await page.select("select", String(id)); await sleep(2500); },
+    go: (p) => page.goto(p.startsWith("http") ? p : BASE + p, { waitUntil: "load" }),
+    done: () => { const c = wallet.prompts.reduce((o, k) => ((o[k] = (o[k] ?? 0) + 1), o), {}); (state.windows[STAGE] ||= []).push(c); save(); log("  wallet windows (besides signing):", JSON.stringify(c)); },
+  };
+  await t.go(path);
+  return t;
+}
+
+if (STAGE === "try") {
+  const t = await open("fresh", "/try", { chain: 1, networks: [1] });
+  await t.click(/^connect wallet/); await t.see(/step 2 of 7/);
+  await t.click(/^switch to BNB/); log("  network added and switched:", await t.see(/step [34] of 7/), "chain", t.wallet.chain);
+  await t.see(/step 4 of 7/); await t.shot("try-step4");
+  await t.click(/^get test dollars$/); log("  test dollars made and locked:", await t.see(/step 5 of 7/, 200000));
+  await t.page.reload({ waitUntil: "load" }); log("  step 5 survives a reload:", await t.see(/step 5 of 7/));
+  await t.click(/^open my till$/);
+  await t.type("main input", "QuietTill Demo Kiosk"); await t.shot("try-open-till");
+  await t.click(/^open (my |a |the )?till|^create/i);
+  await t.type('input[placeholder="25.00"]', "2"); 
+  await t.click(/^create invoice$/);
+  await t.page.waitForFunction(() => /\/pay\//.test(document.querySelector('input[aria-label="Pay link"]')?.value ?? ""), { timeout: 240000 });
+  state.link = await t.page.evaluate(() => document.querySelector('input[aria-label="Pay link"]').value); save(); log("  link", state.link);
+  await t.go("/try"); log("  checklist at step 7:", await t.see(/step 7 of 7/)); await t.shot("try-step7");
+  t.done();
+}
+if (STAGE === "second") {
+  const t = await open("payer2", state.link, { width: 375, chain: 56, networks: [1, 56, 97] });
+  await t.click(/^connect wallet/); await t.click(/^switch to BNB/);
+  await t.click(/^pay this invoice$/); log("  paid:", await t.see(/Done\./, 300000)); await t.shot("pay-375"); t.done();
+}
+if (STAGE === "route") {
+  const t = await open("fresh", "/try");
+  await t.click(/^connect wallet/); await t.see(/step 7 of 7/);
+  const flip = async () => { if (!(await t.page.$(".qroute-panel"))) await t.page.click(".qroute-chip"); await sleep(400); await Promise.all([t.page.waitForNavigation({ waitUntil: "load" }), t.page.evaluate(() => (document.querySelector(".qroute-panel input") ?? [...document.querySelectorAll(".qroute-panel button")].find((x) => /turn it off/i.test(x.innerText))).click())]); await sleep(1500); };
+  await flip();
+  for (let i = 1; i <= 3; i++) {
+    const s = await t.page.waitForFunction(() => ["routed", "failed"].includes(window.__quietRoute?.status) && window.__quietRoute.status, { timeout: 100000 }).then((h) => h.jsonValue(), () => "timeout");
+    log(`  Quiet Route on, try ${i}:`, s);
+    if (s === "routed") break;
+    await t.page.reload({ waitUntil: "load" });
+  }
+  log("  checklist read through the mixnet:", await t.see(/step 7 of 7/, 150000)); await t.shot("try-route-on");
+  await flip(); log("  off again, checklist read directly:", await t.see(/step 7 of 7/)); await t.shot("try-route-off"); t.done();
+}
+if (STAGE === "books") for (const width of [1440, 375]) {
+  const t = await open("fresh", "/merchant/books", { width });
+  await t.click(/^connect wallet/); await t.click(/^open my books$/, 120000); log(`  books at ${width}px:`, await t.see(/Total, 8 days/, 200000)); await t.shot(`books-${width}`);
+  t.done();
+}
+if (STAGE === "advance") for (const width of [1440, 375]) {
+  const t = await open("merchant", "/merchant/advance", { width });
+  await t.click(/^connect wallet/);
+  for (const id of [1, 2, 3, 4, 5]) { await t.till(id); const s = await t.text(); log(`  till ${id}:`, s.match(/Status The lender sees this and nothing else ([A-Za-z ]+?)(?= Debt| This| 1\.| Next|$)/i)?.[1] ?? s.slice(600, 760)); }
+  await t.shot(`advance-till5-${width}`);
+  t.done();
+}
+if (STAGE === "lender") for (const width of [1440, 375]) {
+  const t = await open("lender", "/lender", { width });
+  await t.click(/^connect wallet/); await t.click(/^unlock$/, 120000); log(`  lender unlocks a figure at ${width}px:`, await t.see(/\d cUSDC\s+Not lent|Total you have put in[\s\S]{0,40}[\d,.]+ cUSDC/, 200000)); await t.shot(`lender-${width}`); t.done();
+}
+if (STAGE === "audit") {
+  const m = await open("merchant", "/merchant/access");
+  await m.click(/^connect wallet/); await m.type("input.mono", createTestWallet({ privateKey: keys.auditor }).address);
+  await m.page.select("select", "1"); await m.click(/^give 1 day/); log("  access given:", await m.see(/Who has access now[\s\S]{0,40}[\s\S]*left/, 240000)); await sleep(3000); await m.page.waitForFunction(() => ![...document.querySelectorAll("main button")].some((x) => /removing|confirm|working/i.test(x.innerText)), { timeout: 200000 }).catch(() => {}); await m.shot("access"); m.done();
+  await sleep(20000);
+  for (const width of [1440, 375]) {
+    const t = await open("auditor", "/audit", { width });
+    await t.click(/^connect wallet/); await t.see(/Which till/); await t.till(1); await t.click(/^unlock the books$/, 120000); log(`  auditor reads at ${width}px:`, await t.see(/Download CSV/, 240000)); await t.shot(`audit-${width}`); t.done();
+  }
+}
+await b.close();
