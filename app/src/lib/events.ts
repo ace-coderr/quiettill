@@ -36,14 +36,15 @@ interface Cache {
 }
 
 function readCache(): Cache {
+  const shipped: Cache = seed.router === D.router.toLowerCase() ? { lastBlock: seed.lastBlock, logs: seed.logs as RawLog[] } : { lastBlock: Number(D.fromBlock) - 1, logs: [] };
   try {
     const raw = typeof window === "undefined" ? null : window.localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as Cache;
+    const own = raw ? (JSON.parse(raw) as Cache) : null;
+    if (own && own.lastBlock >= shipped.lastBlock) return own; // an old visit knows less than the copy that comes with the app
   } catch {
     /* ignore a corrupt cache */
   }
-  if (seed.router === D.router.toLowerCase()) return { lastBlock: seed.lastBlock, logs: seed.logs as RawLog[] };
-  return { lastBlock: Number(D.fromBlock) - 1, logs: [] };
+  return shipped;
 }
 
 function writeCache(c: Cache) {
@@ -107,9 +108,10 @@ export async function loadEvents(_client?: PublicClient): Promise<TillEvent[]> {
       windows.slice(i, i + 4).map(([f, t]) => fetchRange(archive, f, t, []).catch(() => fetchRange(recent, f, t, []))),
     );
     part.forEach((p) => fresh.push(...p));
+    // Keep what is done: a reload in the middle of a long scan (switching Quiet Route does one) goes on from here.
+    writeCache({ lastBlock: Number(windows[Math.min(i + 3, windows.length - 1)]![1]), logs: [...cache.logs, ...fresh] });
   }
   const all = [...cache.logs, ...fresh];
-  if (fresh.length > 0 || Number(head) > cache.lastBlock) writeCache({ lastBlock: Number(head), logs: all });
   return all
     .map(decode)
     .filter((e): e is TillEvent => e !== null)

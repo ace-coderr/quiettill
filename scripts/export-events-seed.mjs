@@ -8,7 +8,16 @@ const dep = JSON.parse(readFileSync("deployments/bscTestnet.json", "utf8"));
 const REGISTRY_BLOCK = 149008169;
 const addresses = [dep.TillRegistry, dep.TillRouter, dep.TillCredit, dep.TillEscrow, dep.TillBooks];
 
-const rpc = async (method, params) => {
+const rpc = async (method, params, tries = 5) => {
+  try {
+    return await once(method, params);
+  } catch (e) {
+    if (tries <= 1) throw e;
+    await new Promise((r) => setTimeout(r, 2000));
+    return rpc(method, params, tries - 1);
+  }
+};
+const once = async (method, params) => {
   const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
   const j = await r.json();
   if (j.error) throw new Error(`${method}: ${j.error.message}`);
