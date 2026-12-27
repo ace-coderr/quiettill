@@ -1,6 +1,6 @@
 # Quiet Route browser audit
 
-Generated 2026-12-22T13:10:35.739Z against https://quiettill.vercel.app. Pages: /, /tour, /trust, /verify/1, /docs.
+Generated 2026-12-27T09:38:53.759Z against https://quiettill.vercel.app. Pages: /, /tour, /trust, /verify/1, /docs.
 
 Verdict: **PASS**. With Quiet Route on, no request went from the browser to an RPC or relayer host (zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com, bsc-testnet-rpc.publicnode.com, bsc-prebsc-dataseed.bnbchain.org, data-seed-prebsc-2-s1.bnbchain.org, relayer.testnet.zama.org, ethereum-sepolia-rpc.publicnode.com). With it off, the same pages did, which shows the audit can see such requests.
 
@@ -14,7 +14,7 @@ With the route on, none of these pages needed Zama's key files, so this run does
 | / | up | 1 | 0 | 0 |
 | /tour | up | 1 | 0 | 0 |
 | /trust | up | 1 | 0 | 0 |
-| /verify/1 | up | 1 | 2 | 2 |
+| /verify/1 | up | 1 | 1 | 3 |
 | /docs | up | 1 | 0 | 0 |
 
 ## Quiet Route ON: every host the browser contacted
@@ -22,14 +22,18 @@ With the route on, none of these pages needed Zama's key files, so this run does
 | Host | Type | Requests | Class |
 |---|---|---:|---|
 | quiettill.vercel.app | Script | 70 | the page's own files |
-| validator.nymtech.net | Fetch | 31 | mixnet topology (the tunnel itself) |
-| validator.nymtech.net | Other | 31 | mixnet topology (the tunnel itself) |
+| validator.nymtech.net | Fetch | 35 | mixnet topology (the tunnel itself) |
+| validator.nymtech.net | Other | 35 | mixnet topology (the tunnel itself) |
 | quiettill.vercel.app | Font | 30 | the page's own files |
 | quiettill.vercel.app | Fetch | 21 | the page's own files |
-| nym-exit-patacon1.patacon-nym.xyz:9001 | WebSocket | 6 | websocket to a mixnet gateway (the tunnel itself) |
 | quiettill.vercel.app | Document | 5 | the page's own files |
 | quiettill.vercel.app | Stylesheet | 5 | the page's own files |
 | blob: URLs (in the page's own memory) | Script | 5 | in-page data and blob URLs (local) |
+| silentrelay15.testnet25.capetown:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
+| nym-exit.ro-12.lunardao.net:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
+| nym-exit.m-nemo.org:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
+| bifrost.nym.blockfend.com:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
+| nym-exit.ca09.bhsysmx.st:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
 | quiettill.vercel.app | Other | 1 | the page's own files |
 
 ## Quiet Route OFF: for comparison

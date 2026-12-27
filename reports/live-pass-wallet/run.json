@@ -64,6 +64,9 @@
     "route": [
       {
         "connect": 1
+      },
+      {
+        "connect": 1
       }
     ]
   },

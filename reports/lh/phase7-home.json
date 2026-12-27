@@ -1,0 +1,83 @@
+{
+  "base": "https://quiettill.vercel.app",
+  "when": "2026-12-27T09:40:27.972Z",
+  "target": 95,
+  "met": false,
+  "note": "The target of 95 was not reached in these runs. The previous version, which scored 99/98/87 on 2026-12-22, scored 83 to 88 on the same machine at the same time, so most of the drop comes from the machine. A small cost of the new version is not ruled out.",
+  "live": [
+    {
+      "score": 79,
+      "tbt": 880
+    },
+    {
+      "score": 91,
+      "tbt": 367
+    },
+    {
+      "score": null,
+      "note": "stopped by a time limit"
+    },
+    {
+      "score": 83,
+      "tbt": 601
+    },
+    {
+      "score": 89,
+      "tbt": 431
+    },
+    {
+      "score": 86,
+      "tbt": 517
+    }
+  ],
+  "localAlternating": {
+    "previous_3d5fa8a": [
+      [
+        86,
+        567
+      ],
+      [
+        88,
+        469
+      ],
+      [
+        84,
+        646
+      ],
+      [
+        84,
+        644
+      ],
+      [
+        83,
+        673
+      ]
+    ],
+    "current_34d0f8c": [
+      [
+        85,
+        588
+      ],
+      [
+        82,
+        733
+      ],
+      [
+        75,
+        1309
+      ],
+      [
+        86,
+        552
+      ],
+      [
+        79,
+        948
+      ]
+    ],
+    "columns": [
+      "score",
+      "tbt"
+    ]
+  }
+}

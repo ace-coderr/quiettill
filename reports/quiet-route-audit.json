@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T13:10:35.739Z",
+  "generatedAt": "2026-12-27T09:38:53.759Z",
   "base": "https://quiettill.vercel.app",
   "quietRouteOn": {
     "route": true,
@@ -23,7 +23,7 @@
           },
           "latencies": []
         },
-        "requests": 46,
+        "requests": 45,
         "up": true,
         "attempt": 1,
         "routed": 0,
@@ -48,7 +48,7 @@
           },
           "latencies": []
         },
-        "requests": 37,
+        "requests": 40,
         "up": true,
         "attempt": 1,
         "routed": 0,
@@ -73,7 +73,7 @@
           },
           "latencies": []
         },
-        "requests": 36,
+        "requests": 39,
         "up": true,
         "attempt": 1,
         "routed": 0,
@@ -81,7 +81,7 @@
       },
       {
         "path": "/verify/1",
-        "chip": "9F3A 07C1 D2B8 E41C 5A90 3B7F 9F3A 07C1 D2B8 E41C 5A90 3B7F Quiet RouteRouteRouted1.4s",
+        "chip": "9F3A 07C1 D2B8 E41C 5A90 3B7F 9F3A 07C1 D2B8 E41C 5A90 3B7F Quiet RouteRouteRouted",
         "text": "PROOFDESK · RECEIPT REVENUE PROOF #1 R E V E N U E P R O O F # 1 A yes or no about a till's verified revenue. The revenue itself is never shown. WHAT THIS PAGE ",
         "agent": null,
         "ledger": {
@@ -96,23 +96,22 @@
               "leaked": 0
             },
             "bsc-testnet-rpc.publicnode.com": {
-              "routed": 2,
+              "routed": 1,
               "direct": 0,
               "exception": 0,
-              "blocked": 2,
+              "blocked": 3,
               "leaked": 0
             }
           },
           "latencies": [
-            777,
-            2002
+            1148
           ]
         },
-        "requests": 43,
+        "requests": 47,
         "up": true,
         "attempt": 1,
-        "routed": 2,
-        "failed": 2
+        "routed": 1,
+        "failed": 3
       },
       {
         "path": "/docs",
@@ -133,7 +132,7 @@
           },
           "latencies": []
         },
-        "requests": 43,
+        "requests": 46,
         "up": true,
         "attempt": 1,
         "routed": 0,
@@ -150,13 +149,13 @@
       {
         "host": "validator.nymtech.net",
         "type": "Fetch",
-        "count": 31,
+        "count": 35,
         "allowed": "mixnet topology (the tunnel itself)"
       },
       {
         "host": "validator.nymtech.net",
         "type": "Other",
-        "count": 31,
+        "count": 35,
         "allowed": "mixnet topology (the tunnel itself)"
       },
       {
@@ -170,12 +169,6 @@
         "type": "Fetch",
         "count": 21,
         "allowed": "the page's own files"
-      },
-      {
-        "host": "nym-exit-patacon1.patacon-nym.xyz:9001",
-        "type": "WebSocket",
-        "count": 6,
-        "allowed": "websocket to a mixnet gateway (the tunnel itself)"
       },
       {
         "host": "quiettill.vercel.app",
@@ -194,6 +187,36 @@
         "type": "Script",
         "count": 5,
         "allowed": "in-page data and blob URLs (local)"
+      },
+      {
+        "host": "silentrelay15.testnet25.capetown:9001",
+        "type": "WebSocket",
+        "count": 2,
+        "allowed": "websocket to a mixnet gateway (the tunnel itself)"
+      },
+      {
+        "host": "nym-exit.ro-12.lunardao.net:9001",
+        "type": "WebSocket",
+        "count": 2,
+        "allowed": "websocket to a mixnet gateway (the tunnel itself)"
+      },
+      {
+        "host": "nym-exit.m-nemo.org:9001",
+        "type": "WebSocket",
+        "count": 2,
+        "allowed": "websocket to a mixnet gateway (the tunnel itself)"
+      },
+      {
+        "host": "bifrost.nym.blockfend.com:9001",
+        "type": "WebSocket",
+        "count": 2,
+        "allowed": "websocket to a mixnet gateway (the tunnel itself)"
+      },
+      {
+        "host": "nym-exit.ca09.bhsysmx.st:9001",
+        "type": "WebSocket",
+        "count": 2,
+        "allowed": "websocket to a mixnet gateway (the tunnel itself)"
       },
       {
         "host": "quiettill.vercel.app",
