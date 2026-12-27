@@ -6,11 +6,13 @@ import QRCode from "qrcode";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { Gate } from "@/components/Wallet";
 import { MerchantBar } from "@/components/MerchantBar";
-import { Secret } from "@/components/Secret";
+import { Secret, asBool } from "@/components/Secret";
 import { ChainErrorBox, Empty, ErrorNote, KV, Loading, Pill, Receipt, PageFor, PageHead } from "@/components/ui";
 import { useAction, useSend, useWallet } from "@/lib/hooks";
 import { A, invoicesFor, payLink, routerAbi, registryAbi, useActiveMerchant, useInvoice, useRefreshAll, type InvoiceRow } from "@/lib/till";
 import { errorText, parseUnits6, shortAddr, txUrl } from "@/lib/format";
+import { useReveal } from "@/lib/reveal";
+import { markSeenPaid } from "@/lib/seen-paid";
 
 function Register({ onDone }: { onDone: () => void }) {
   const w = useWallet();
@@ -162,6 +164,13 @@ function InvoiceItem({ merchantId, row }: { merchantId: bigint; row: InvoiceRow 
   const inv = useInvoice(merchantId, row.invoiceId);
   const link = typeof window === "undefined" ? "" : payLink(window.location.origin, merchantId, row.invoiceId);
   const attempted = row.attempts.length > 0;
+  // Only an unlocked result counts as paid: remembered for this visit, for the Try checklist.
+  const w = useWallet();
+  const { values } = useReveal();
+  const unlocked = inv.data ? values[inv.data.paid] : undefined;
+  useEffect(() => {
+    if (w.address && unlocked !== undefined && asBool(unlocked)) markSeenPaid(w.address, merchantId, row.invoiceId);
+  }, [w.address, unlocked, merchantId, row.invoiceId]);
   return (
     <tr>
       <td className="mono">#{String(row.invoiceId)}</td>

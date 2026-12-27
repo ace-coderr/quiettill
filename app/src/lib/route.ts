@@ -92,6 +92,9 @@ function freshClientId() {
   return id;
 }
 
+/** The one failure that is not the mixnet's: said in full, where the others get a plain sentence with the technical text behind it. */
+export const LOCK_FAILED = "This browser did not apply the lock that stops direct connections, so nothing is sent.";
+
 /**
  * One bring-up per page, shared by every caller. The library cannot set the tunnel up twice in a page, so a failure is kept:
  * every later request fails with the first reason, and Retry is a reload.
@@ -103,7 +106,7 @@ function ensureTunnel(): Promise<Fetch> {
     emit();
     const t0 = performance.now();
     try {
-      if (!(await lockHolds())) throw new Error("This browser did not apply the lock that stops direct connections, so nothing is sent.");
+      if (!(await lockHolds())) throw new Error(LOCK_FAILED);
       const m = await import("@nymproject/mix-fetch");
       const clientId = freshClientId();
       await bringUp({

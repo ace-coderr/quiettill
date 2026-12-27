@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Clerk } from "./Clerk";
-import { retryQuietRoute, setQuietRoute, useQuietRoute } from "@/lib/route";
+import { LOCK_FAILED, retryQuietRoute, setQuietRoute, useQuietRoute } from "@/lib/route";
 
 const LABEL = { off: "Off", connecting: "Connecting…", routed: "Routed", failed: "Not connected" } as const;
 
@@ -50,9 +50,15 @@ export function QuietRoute() {
           {r.status === "failed" ? (
             <div className="stack">
               <p>
-                <b>Quiet Route could not connect to the mixnet.</b> Nothing was sent. Reading the chain and unlocking numbers are paused while it is on.
+                <b>{r.error === LOCK_FAILED ? LOCK_FAILED : "The mixnet gateway didn't answer. Try again to use a different one."}</b>
               </p>
-              {r.error && <p className="small muted">{r.error.slice(0, 160)}</p>}
+              <p className="small">Nothing was sent. Reading the chain and unlocking numbers are paused while Quiet Route is on.</p>
+              {r.error && r.error !== LOCK_FAILED && (
+                <details className="qroute-details">
+                  <summary>Details</summary>
+                  <p>{r.error}</p>
+                </details>
+              )}
               <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
                 <button className="btn small seal" type="button" onClick={retryQuietRoute}>
                   Try again

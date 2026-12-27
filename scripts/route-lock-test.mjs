@@ -76,7 +76,7 @@ async function run(path) {
       let note = "";
       if (wantLock && !process.env.SKIP_ROUTED) {
         const s = await page.waitForFunction(() => ["routed", "failed"].includes(window.__quietRoute.status) && window.__quietRoute.status, { timeout: 90000 }).then((h) => h.jsonValue()).catch(() => "no answer in 90s");
-        const why = s === "routed" ? "" : await page.evaluate(() => document.querySelector(".qroute-panel .small.muted")?.innerText.slice(0, 160) ?? "");
+        const why = s === "routed" ? "" : await page.evaluate(() => document.querySelector(".qroute-details p")?.textContent.slice(0, 160) ?? "");
         note = s === "routed" ? "routed read ok" : `mixnet: ${s} ${why}`; // "routed" is only set after a real chain read through the tunnel
       }
       const how = await page.evaluate(() => performance.getEntriesByType("navigation")[0]?.type);

@@ -1448,7 +1448,7 @@ input[type="checkbox"] {
   height: 6px;
   background: var(--seal);
   opacity: 0;
-  animation: spark 0.5s cubic-bezier(0.1, 0.8, 0.3, 1) both;
+  animation: spark 0.5s cubic-bezier(0.1, 0.8, 0.3, 1) backwards;
   animation-delay: 0.1s;
 }
 .sparks i:nth-child(3n) {
@@ -1649,6 +1649,8 @@ input[type="checkbox"] {
 /* ------------------------------------------------------------------ tables */
 .tablewrap {
   overflow-x: auto;
+  /* sideways only: left alone, a box that scrolls one way scrolls the other too, and an unlock throws sparks past the last row */
+  overflow-y: hidden;
 }
 table.t {
   width: 100%;
@@ -2137,6 +2139,23 @@ table.t.acl th:first-child {
   font-family: var(--font-body);
   font-weight: 400;
 }
+.qroute-details {
+  min-width: 0;
+}
+.qroute-details summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.qroute-details p {
+  margin: 6px 0 0;
+  max-height: 30vh;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
 .qroute-switch {
   display: flex;
   gap: 10px;
@@ -2159,6 +2178,8 @@ table.t.acl th:first-child {
     left: 12px;
     top: 72px;
     width: auto;
+    max-height: calc(100dvh - 84px);
+    overflow-y: auto;
   }
 }
 

@@ -13,6 +13,7 @@ import { FAUCET_URL, bscTestnet } from "@/lib/chain";
 import { erc20Abi, useAction, usePc, useSend, useTbnb, useWallet } from "@/lib/hooks";
 import { A, invoicesFor, payLink, useActiveMerchant } from "@/lib/till";
 import { ZERO_HANDLE, errorText, fmtUnits } from "@/lib/format";
+import { seenPaid } from "@/lib/seen-paid";
 
 const lockedAbi = parseAbi(["function confidentialBalanceOf(address) view returns (bytes32)"]);
 
@@ -34,7 +35,7 @@ function TryInner() {
 
   const hasTill = !!m.active;
   const rows = m.active ? invoicesFor(m.data, m.active.id) : [];
-  const latest = rows[rows.length - 1];
+  const latest = rows[0]; // newest first
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const link = hasTill && latest ? payLink(origin, m.active!.id, latest.invoiceId) : null;
   const hasDollars = (usdc.data !== undefined && usdc.data > 0n) || (locked.data !== undefined && locked.data !== ZERO_HANDLE);
@@ -47,7 +48,10 @@ function TryInner() {
   const s4 = s3 && (hasDollars || shielded);
   const s5 = s4 && hasTill;
   const s6 = s5 && rows.length > 0;
-  const firstOpen = !s1 ? 1 : !s2 ? 2 : !s3 ? 3 : !s4 ? 4 : !s5 ? 5 : !s6 ? 6 : 7;
+  // Public events show that a payment arrived, never that it was enough: "paid" comes only from the merchant unlocking it.
+  const arrived = rows.some((r) => r.attempts.length > 0);
+  const s7 = s6 && rows.some((r) => seenPaid(w.address!, m.active!.id, r.invoiceId));
+  const firstOpen = !s1 ? 1 : !s2 ? 2 : !s3 ? 3 : !s4 ? 4 : !s5 ? 5 : !s6 ? 6 : !s7 ? 7 : 8;
   const items = [
     { title: "Connect a wallet", detail: "MetaMask or any wallet in your browser.", state: state(s1, firstOpen === 1) },
     { title: "Switch to BNB Smart Chain testnet", detail: "One click. Your wallet adds the network if it does not have it.", state: state(s2, firstOpen === 2) },
@@ -55,7 +59,7 @@ function TryInner() {
     { title: "Get test dollars", detail: "One click mints free test dollars and locks them, so nobody can see your balance.", state: state(s4, firstOpen === 4) },
     { title: "Open a till", detail: "Give your business a name. You are the merchant now.", state: state(s5, firstOpen === 5) },
     { title: "Create an invoice", detail: "Type an amount. It is locked on your device before it is sent.", state: state(s6, firstOpen === 6) },
-    { title: "Pay it from a second wallet", detail: "Open the pay link with another account. Its owner sees the amount, and nobody else can.", state: state(false, firstOpen === 7) },
+    { title: "Pay it from a second wallet", detail: "Open the pay link with another account. Its owner sees the amount, and nobody else can.", state: state(s7, firstOpen === 7) },
   ] as const;
 
   return (
@@ -144,7 +148,24 @@ function TryInner() {
                 <p className="small muted" style={{ margin: 0 }}>Come back to this page afterwards, the checklist updates by itself.</p>
               </>
             )}
-            {firstOpen === 7 && (
+            {firstOpen === 8 && (
+              <>
+                <p role="status">You unlocked it and it says <b>Paid</b>. All seven steps are done.</p>
+                <Link className="btn seal" href="/merchant/books">
+                  See it in Books
+                </Link>
+              </>
+            )}
+            {firstOpen === 7 && arrived && (
+              <>
+                <p role="status">Payment received. Unlock it on your Merchant page to confirm.</p>
+                <Link className="btn seal" href="/merchant">
+                  Open my Merchant page
+                </Link>
+                <p className="small muted" style={{ margin: 0 }}>Anyone can see that a payment arrived. Whether it was enough is locked, and only you and the customer can read it.</p>
+              </>
+            )}
+            {firstOpen === 7 && !arrived && (
               <>
                 <p>
                   Your invoice is live. Now play the customer: switch to a <b>second account</b> in your wallet (or another browser profile), open the link below, and pay. That wallet gets test dollars on the pay page too.

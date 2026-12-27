@@ -6,10 +6,11 @@ import { ZERO_HANDLE, fmtUnits, shortHandle } from "@/lib/format";
 
 export type SecretKind = "usdc" | "bool" | "count";
 
+export const asBool = (v: Clear) => (typeof v === "boolean" ? v : BigInt(v as bigint) !== 0n);
+
 export function formatClear(v: Clear, kind: SecretKind, labels?: [string, string]): string {
   if (kind === "bool") {
-    const b = typeof v === "boolean" ? v : BigInt(v as bigint) !== 0n;
-    return b ? (labels?.[0] ?? "Yes") : (labels?.[1] ?? "No");
+    return asBool(v) ? (labels?.[0] ?? "Yes") : (labels?.[1] ?? "No");
   }
   if (kind === "count") return BigInt(v as bigint).toString();
   return `${fmtUnits(BigInt(v as bigint))} cUSDC`;

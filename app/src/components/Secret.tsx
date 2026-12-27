@@ -6,9 +6,9 @@ import { useReveal } from "@/lib/reveal";
 import { useEntitled, useWallet } from "@/lib/hooks";
 import { ZERO_HANDLE, fmtUnits, shortHandle } from "@/lib/format";
 import { ChainError, type ChainRead } from "./ui";
-import { Cipher, Lock, PrintOut, Sparks, formatClear, type SecretKind } from "./cipher";
+import { Cipher, Lock, PrintOut, Sparks, asBool, formatClear, type SecretKind } from "./cipher";
 
-export { Cipher, PrintOut, Sparks, formatClear };
+export { Cipher, PrintOut, Sparks, asBool, formatClear };
 export type { SecretKind };
 
 interface Props {
