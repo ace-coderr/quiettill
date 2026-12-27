@@ -3,7 +3,7 @@ import puppeteer from "puppeteer-core";
 const BASE = process.env.BASE || "http://localhost:3311";
 const PAGES = ["/", "/pay/1/19#amount=1", "/merchant", "/merchant/books", "/merchant/advance", "/merchant/access", "/lender", "/proofs", "/verify", "/verify/1", "/audit", "/tour", "/try", "/docs", "/trust", "/this-page-does-not-exist"];
 const WIDTHS = (process.env.WIDTHS || "320,375,414,768,1024,1280,1440,1920").split(",").map(Number);
-const b = await puppeteer.launch({ executablePath: "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", headless: "new", args: ["--no-sandbox"] });
+const b = await puppeteer.launch({ executablePath: process.env.BROWSER || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", headless: "new", args: ["--no-sandbox"] });
 let bad = 0;
 for (const w of WIDTHS) {
   const p = await b.newPage(); await p.setViewport({ width: w, height: 900, isMobile: w < 500 });
