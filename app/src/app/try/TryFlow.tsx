@@ -58,8 +58,8 @@ function TryInner() {
     { title: "Get free test BNB for fees", detail: "From the official faucet. It is worth nothing and takes a minute.", state: state(s3, firstOpen === 3) },
     { title: "Get test dollars", detail: "One click mints free test dollars and locks them, so nobody can see your balance.", state: state(s4, firstOpen === 4) },
     { title: "Open a till", detail: "Give your business a name. You are the merchant now.", state: state(s5, firstOpen === 5) },
-    { title: "Create an invoice", detail: "Type an amount. It is locked on your device before it is sent.", state: state(s6, firstOpen === 6) },
-    { title: "Pay it from a second wallet", detail: "Open the pay link with another account. Its owner sees the amount, and nobody else can.", state: state(s7, firstOpen === 7) },
+    { title: "Create an invoice", detail: "Type an amount and your second account\u2019s address. The amount is locked on your device before it is sent.", state: state(s6, firstOpen === 6) },
+    { title: "Pay it from a second wallet", detail: "Open the pay link with another account and pay. Name that account on the invoice and only the two of you can read the amount.", state: state(s7, firstOpen === 7) },
   ] as const;
 
   return (
@@ -141,7 +141,7 @@ function TryInner() {
             {firstOpen === 5 && !m.data && (m.isError ? <ChainErrorBox q={m} /> : <Loading label="Looking for your till…" />)}
             {((firstOpen === 5 && m.data) || firstOpen === 6) && (
               <>
-                <p>{firstOpen === 5 ? "Open a till: give your business a name." : "Your till is open. Create an invoice and copy its link."}</p>
+                <p>{firstOpen === 5 ? "Open a till: give your business a name." : "Your till is open. Create an invoice with your second account as the customer, and copy its link."}</p>
                 <Link className="btn seal" href="/merchant">
                   {firstOpen === 5 ? "Open my till" : "Create an invoice"}
                 </Link>
@@ -162,7 +162,7 @@ function TryInner() {
                 <Link className="btn seal" href="/merchant">
                   Open my Merchant page
                 </Link>
-                <p className="small muted" style={{ margin: 0 }}>Anyone can see that a payment arrived. Whether it was enough is locked, and only you and the customer can read it.</p>
+                <p className="small muted" style={{ margin: 0 }}>Anyone can see that a payment arrived. Whether it was enough is locked, and only you and whoever paid can read it.</p>
               </>
             )}
             {firstOpen === 7 && !arrived && (

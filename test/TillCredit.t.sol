@@ -106,6 +106,47 @@ contract TillCreditTest is TillBase {
         _expectBadTerms(t); // cap * factor would overflow 64 bits
     }
 
+    function test_capExactlyAtTheOverflowBoundIsAccepted() public {
+        TillCredit.Terms memory t = _terms();
+        t.cap = type(uint64).max / t.factorBps; // cap * factorBps is the largest product that still fits
+        _postTerms(t);
+        assertEq(credit.termsOf().cap, t.cap);
+    }
+
+    function test_capOneAboveTheOverflowBoundIsRejected() public {
+        TillCredit.Terms memory t = _terms();
+        t.cap = type(uint64).max / t.factorBps + 1;
+        _expectBadTerms(t);
+    }
+
+    function testFuzz_capBound(uint16 factorBps) public {
+        factorBps = uint16(bound(factorBps, 10_000, 20_000));
+        TillCredit.Terms memory t = _terms();
+        t.factorBps = factorBps;
+        t.cap = type(uint64).max / factorBps;
+        _postTerms(t);
+        t.cap += 1;
+        _expectBadTerms(t);
+    }
+
+    /// @dev Credit holds less of the token than its own bookkeeping says, so the transfer of an approved draw moves
+    ///      nothing. No debt may be recorded for money that never left.
+    function test_debtStaysZeroWhenTheTransferMovesNothing() public {
+        _lenderDeposit(1000 * UNIT);
+        _postTerms(_terms());
+        _seedRevenue();
+
+        (externalEuint64 ext, bytes memory proof) = encryptUint64(1000 * UNIT, address(token), address(credit));
+        vm.prank(address(credit));
+        token.confidentialTransfer(outsider, ext, proof);
+        assertEq(balanceOf(outsider, outsiderKey), 1000 * UNIT, "drained for the test");
+
+        _draw(50 * UNIT); // inside the limit and inside the recorded free liquidity, so it is approved
+        assertEq(dec(credit.approvedOf(mid), address(credit), merchantKey), 0, "nothing moved");
+        assertEq(balanceOf(payout, payoutKey), 120 * UNIT, "payout has its sales and no advance");
+        assertEq(debt(), 0, "no debt");
+    }
+
     function _expectBadTerms(TillCredit.Terms memory t) internal {
         vm.prank(lender);
         vm.expectRevert(TillCredit.BadTerms.selector);

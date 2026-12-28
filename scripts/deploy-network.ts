@@ -12,9 +12,10 @@
  * (the constructor already sets the owner, so there is nothing to transfer).
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { encodeDeployData, encodeFunctionData, formatEther, isAddress, type Address, type Hex } from "viem";
+import { createPublicClient, createWalletClient, defineChain, encodeDeployData, encodeFunctionData, formatEther, http, isAddress, type Address, type Hex, type PublicClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { artifact, clients, describeError, need, step } from "./lib.js";
+import { artifact, describeError, need, step } from "./lib.js";
+import { requireEboolCallback } from "./token-callback.js";
 
 interface Config {
   name: string;
@@ -46,13 +47,18 @@ async function main() {
   const rpc = need(cfg.rpcEnv);
   const keyName = TESTNETS.has(cfg.chainId) ? (process.env.DEPLOYER_KEY ? "DEPLOYER_KEY" : "PRIVATE_KEY") : "DEPLOYER_KEY";
   const account = privateKeyToAccount(need(keyName) as Hex);
-  const { publicClient, walletClient } = clients(rpc, account);
+  // The clients are built for the config's own chain id, whatever it is.
+  const chain = defineChain({ id: cfg.chainId, name: cfg.name, nativeCurrency: { name: "native", symbol: "BNB", decimals: 18 }, rpcUrls: { default: { http: [rpc] } } });
+  const publicClient = createPublicClient({ chain, transport: http(rpc) }) as PublicClient;
+  const walletClient = createWalletClient({ account, chain, transport: http(rpc) });
 
   const live = await publicClient.getChainId();
   if (live !== cfg.chainId) throw new Error(`The RPC reports chain ${live} but the config is for chain ${cfg.chainId}. Nothing was sent.`);
   for (const k of ["token"] as const) {
     if ((await publicClient.getCode({ address: cfg[k] as Address })) === undefined) throw new Error(`No contract at config.${k} on chain ${live}.`);
   }
+  // These contracts are written for the ebool transfer callback. Stops here, before anything is sent, on any other.
+  await requireEboolCallback(publicClient, cfg.token as Address);
   if (cfg.requireContractAdmin) {
     for (const k of ["admin", "lender"] as const) {
       if ((await publicClient.getCode({ address: cfg[k] as Address })) === undefined) throw new Error(`config.${k} is a plain key, but this config requires a contract (a Safe). Nothing was sent.`);

@@ -8,10 +8,10 @@
   "admin": "0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C",
   "lender": "0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C",
   "TillRegistry": "0x6767ed069dd130a8e200a54d8426dd54630676f9",
-  "TillBooks": "0xf742390f8fa63a61ffb89af0a795bdaa0982ad4c",
-  "TillCredit": "0xfd85a0ed11c31545aeedb051a034bcc5a8dd590e",
-  "TillEscrow": "0x013c3d9fc010de3fd2906db7de803f8293456814",
-  "TillRouter": "0x73d6fd90045ed39986fea18252b842ac3c584b65",
+  "TillBooks": "0x63008d117651d7b5f076630e15f3a3968d649434",
+  "TillCredit": "0x854aa02e4c0b3eb1eb94fb1f2afa07b3f5914f04",
+  "TillEscrow": "0x60bc8a3de3c1d0df77b524e88964b8e6b77d358c",
+  "TillRouter": "0x6087da749ef74dd32f3b46725b372d77f5a6bdee",
   "params": {
     "periodSeconds": "86400",
     "perPayerCap": "100000000",
@@ -33,26 +33,26 @@
   },
   "deployTxs": {
     "TillRegistry": "0x01a95fef2b5dac0d5a34ce936a7b33896675637334885e75b1f03fbc2bd0a0cf",
-    "TillBooks": "0x6cddd78ddd2c79aa1b2ba9d7266d3d3e2ce713779d628c331d82957b1be66e3c",
-    "TillCredit": "0x9db0aaca54438e2853968536e2f393003ee15e80b46a0b2ac3b7d5a30499d876",
-    "TillEscrow": "0x89fa4e37cdba362aaa423b6127f6a5b0924e953d87414c7d0011fc5d793cf50f",
-    "TillRouter": "0x6e9868f1e32ae758aeb06f1c2be162782c614a38d61b52c03effb3c45a7b53b7",
-    "ProofDesk": "0x4e9570544faf97c5099b3b50533ab98e87fb39b97941eb195536e43f39e713dc"
+    "TillBooks": "0x0919d458b9947b1219386eaf3580010fda5f328802a99c6e1cf98ef346341918",
+    "TillCredit": "0xc8c37c1f2a6283d42aa0d4e32c828a8a82858affd70c32037bb697f8c107bc9b",
+    "TillEscrow": "0xf782c79e7b27c839280c570901ff2a6d2fb7e24e8d852dcc8589fabd750731d1",
+    "TillRouter": "0x7dc8fc03f00c2f5cf6716353411e18a5a33bec35c8e8c7a29927ba89cd47f97d",
+    "ProofDesk": "0xa48b8c77b6fd670e8ab04eee741106d8d8b5812c78d6362b2c5736ea0a88ecf7"
   },
   "wireTxs": {
-    "books": "0xa290c48b3e702096497106156b918ae2a449ace490dfbd51e32a76addd0a94f2",
-    "credit": "0x64a51bd54bcb87afde03dea97f077ed0ea3ee09dec35ba8f7a36293de4eaabe8",
-    "escrow": "0x379a842cbdf210112983418d6ace797207757d81aa1b7afc0b5803ef60844fc1"
+    "books": "0x6f166686dfa20f89c93eb688fefa28bb9c60278c4d040b90bd28b72138ce5521",
+    "credit": "0x2d760cb22cee445e09c00a86312c0f2aa70589b6730c6bec843497afacb33728",
+    "escrow": "0xc2782fbad7da439b004fbd25df0ca317b189d9380dad599fd4732215f67c46f1"
   },
   "blocks": {
     "TillRegistry": 149008169,
-    "TillBooks": 149017355,
-    "TillCredit": 149017371,
-    "TillEscrow": 149017377,
-    "TillRouter": 149017384,
-    "ProofDesk": 149189277
+    "TillBooks": 151163554,
+    "TillCredit": 151163568,
+    "TillEscrow": 151163577,
+    "TillRouter": 151163592,
+    "ProofDesk": 151163821
   },
-  "deployedAt": "2026-12-17T14:23:32.741Z",
+  "deployedAt": "2026-12-28T19:11:46.615Z",
   "verification": {
     "sourcify": {
       "TillRegistry": "exact_match",
@@ -72,8 +72,8 @@
       "TillProbe": "verified",
       "ProofDesk": "verified (standard-json-input)"
     },
-    "checkedAt": "2026-12-17T14:39:35.504Z",
-    "note": "BscScan state read through the contract getabi endpoint; the earlier sets under previous are still live."
+    "checkedAt": "2026-12-28T19:14:35.826Z",
+    "note": "All current contracts are exact matches on Sourcify and verified on BscScan. The earlier sets under previous are still live."
   },
   "previous": [
     {
@@ -105,9 +105,25 @@
         "TillEscrow": "0xde86a9fea8e87d9a275687d4b87226edb884435d3d03de41f997e7659c79f202",
         "TillRouter": "0x35f55a9607e329d1c3b016d8b91012724b8c6ce6f454433eeef1a338c68dd416"
       }
+    },
+    {
+      "archivedAt": "2026-12-28T19:11:46.613Z",
+      "TillRegistry": "0x6767ed069dd130a8e200a54d8426dd54630676f9",
+      "TillBooks": "0xf742390f8fa63a61ffb89af0a795bdaa0982ad4c",
+      "TillCredit": "0xfd85a0ed11c31545aeedb051a034bcc5a8dd590e",
+      "TillEscrow": "0x013c3d9fc010de3fd2906db7de803f8293456814",
+      "TillRouter": "0x73d6fd90045ed39986fea18252b842ac3c584b65",
+      "deployTxs": {
+        "TillRegistry": "0x01a95fef2b5dac0d5a34ce936a7b33896675637334885e75b1f03fbc2bd0a0cf",
+        "TillBooks": "0x6cddd78ddd2c79aa1b2ba9d7266d3d3e2ce713779d628c331d82957b1be66e3c",
+        "TillCredit": "0x9db0aaca54438e2853968536e2f393003ee15e80b46a0b2ac3b7d5a30499d876",
+        "TillEscrow": "0x89fa4e37cdba362aaa423b6127f6a5b0924e953d87414c7d0011fc5d793cf50f",
+        "TillRouter": "0x6e9868f1e32ae758aeb06f1c2be162782c614a38d61b52c03effb3c45a7b53b7",
+        "ProofDesk": "0x4e9570544faf97c5099b3b50533ab98e87fb39b97941eb195536e43f39e713dc"
+      }
     }
   ],
-  "ProofDesk": "0xb49b336c1d33852ed179da9c1eed66a21c9cd96c",
+  "ProofDesk": "0x5ce9a756027150d793163ce1eb7bc0d7ce7c9527",
   "previousProofDesk": [
     {
       "address": "0xe88dfb647c767b530c7a45a88f532393802b99df",
@@ -126,6 +142,12 @@
       "deployTx": "0xe21332ea3b09b509b8d238a0fa92d4ac47cd1f476543c045f021a28ec125061b",
       "block": 149188696,
       "note": "third version, replaced before any use: added per-merchant and per-verifier request indexes"
+    },
+    {
+      "address": "0xb49b336c1d33852ed179da9c1eed66a21c9cd96c",
+      "deployTx": "0x4e9570544faf97c5099b3b50533ab98e87fb39b97941eb195536e43f39e713dc",
+      "block": 149189277,
+      "note": "read the Books of the earlier deployment"
     }
   ]
 }

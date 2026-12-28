@@ -20,7 +20,7 @@ type StepState = "todo" | "now" | "done" | "fail";
 
 const ORDER: StepKey[] = ["unlock", "dollars", "lock", "pay", "confirm"];
 const TITLES: Record<StepKey, [string, string]> = {
-  unlock: ["See what you owe", "Your wallet signs once so only you can read the amount."],
+  unlock: ["See what you owe", "Your wallet signs once to show you the amount."],
   dollars: ["Get test dollars", "Free test money, only if you do not have enough."],
   lock: ["Lock your dollars", "Turns test dollars into private ones. Two quick approvals."],
   pay: ["Pay the invoice", "One approval. The amount is hidden on the chain."],
@@ -225,7 +225,7 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
                   </div>
                 )}
               </div>
-              <KV k="Invoice for" hint={open ? "Anyone with this link can pay it" : "Only this wallet can pay it"}>
+              <KV k="Invoice for" hint={open ? "Anyone can pay it, with or without this link" : "Only this wallet can pay it"}>
                 <span className="mono">{open ? "Anyone" : shortAddr(data.payer)}</span>
               </KV>
               {!open && (
@@ -271,7 +271,7 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
                 )}
                 {open && (
                   <p className="small muted" style={{ margin: 0 }}>
-                    This invoice is open, so the amount comes from the link and your wallet cannot check it against the chain. Pay only what the merchant told you: anything above the invoice is not sent back.
+                    This invoice is open: anyone can try to pay it, so someone determined could work out the amount. The amount shown comes from the link and your wallet cannot check it against the chain. Pay only what the merchant told you: anything above the invoice is not sent back.
                   </p>
                 )}
                 {bigOpen && (

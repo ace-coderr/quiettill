@@ -34,6 +34,8 @@ export const ACL_NOTES = [
   "ProofDesk is the one contract that is let in on a daily credit total, and only on the exact value the merchant approved that day. Its code can compare it with a fixed threshold and nothing else. The verifier is never allowed on it, and a new payment replaces the value, which ends that permission.",
   "The auditor column is a time-boxed read grant made with the network's delegated decryption, on the books, invoices, advance and escrow contracts. It ends by itself and can be taken back at any time. It never covers the token, so balances stay private, and it cannot change anything.",
   "A dash means nobody: the value only exists as a locked number the contract itself computes with.",
+  "An invoice with no named customer keeps the amount's permission to the merchant alone, but it does not keep the amount secret: anyone may pay it, read the result of their own attempt, and raise the amount until one succeeds.",
+  "A read permission given by a contract is permanent: it cannot be revoked for a value that already exists. That is why auditors are given an expiring delegation instead.",
   "The token itself lets the receiving and the sending address read every transfer it computes. That is why the payout address can read the advance amount and the lender can read a settlement payout.",
   "Identical operations on identical inputs give identical locked values, which share the same permissions. This only ever shares equal values, and the tests pin down the multi-merchant case.",
 ];
@@ -49,6 +51,8 @@ export const PROOF_RULES: { title: string; body: string }[] = [
 ];
 
 export const LEAKS: { title: string; body: string }[] = [
+  { title: "Open invoices can be probed", body: "An invoice with no named customer can be paid by anyone. Underpayments are refunded and each sender can read its own result, so someone determined can raise the amount until one payment succeeds and learn it. Naming the customer's wallet stops this." },
+  { title: "Read permissions are permanent", body: "FHE.allow grants cannot be revoked for a locked value that already exists. Whoever was allowed to read it can always read that value. This is why auditors get an expiring delegation instead." },
   { title: "Addresses", body: "Who registered as a merchant, each payout address, and who paid whom. Events carry the merchant, the invoice and the payer; the token shows from and to." },
   { title: "Timing and counts", body: "When every payment, advance, checkpoint and payout happened, and how many payments each merchant receives. The number of distinct customers per day is public on purpose." },
   { title: "That an advance is active", body: "The status is public, and a payment during an advance causes an extra transfer to the escrow that shows on the chain. A refunded underpayment shows as a transfer and a transfer back." },
@@ -85,7 +89,7 @@ export const HCU: { tx: string; total: string; depth: string; flag?: boolean }[]
   { tx: "previewLimit", total: "2,071,000", depth: "2,071,000" },
   { tx: "Pay invoice, no advance", total: "3,153,418", depth: "1,025,000" },
   { tx: "Pay invoice, underpayment refunded", total: "3,153,290", depth: "1,025,000" },
-  { tx: "requestDraw (worst case window)", total: "6,291,128", depth: "4,762,000", flag: true },
+  { tx: "requestDraw (worst case window)", total: "5,450,128", depth: "3,921,000", flag: true },
   { tx: "Pay invoice, active advance (holdback path)", total: "6,744,450", depth: "3,422,000", flag: true },
 ];
 
@@ -93,7 +97,7 @@ export const HCU: { tx: string; total: string; depth: string; flag?: boolean }[]
 export const INFERENCE: { channel: string; what: string; status: string }[] = [
   { channel: "Event fields", what: "Booked, InvoicePaid and the token transfer name the merchant, invoice, payer and token addresses. They never carry an amount or a flag. A designated invoice also shows who may pay it.", status: "Kept: the contracts and indexers need them. Open invoices keep the payer unnamed until paid." },
   { channel: "Timing and counts", what: "When each payment, advance, checkpoint and proof request happened, and how many payments a till gets.", status: "Cannot be hidden on a public chain. Documented." },
-  { channel: "Success versus refund", what: "A payment that is too small is refunded in the same transaction instead of reverting, so a stranger cannot tell paid from underpaid by trying.", status: "Fixed by design. Gas and the locked operations are the same on both paths, and tests compare them." },
+  { channel: "Success versus refund", what: "A payment that is too small is refunded in the same transaction instead of reverting, so someone watching cannot tell paid from underpaid. The sender of an attempt can read its own result, so on an open invoice anyone can raise the amount until one succeeds.", status: "Watchers: gas and the locked operations are the same on both paths, and tests compare them. Senders: name the customer's wallet on the invoice; an open invoice can be probed." },
   { channel: "Which functions ran", what: "A payment during an advance causes an extra transfer to the escrow and a Holdback event, so it is public that an advance is running.", status: "Kept: the advance status is public on purpose." },
   { channel: "Reverts", what: "Rule checks that depend only on public data revert with a reason (limits, closed inbox, not the owner). None depends on a hidden value.", status: "Checked: no revert depends on a locked value." },
   { channel: "Handle reuse", what: "The same operation on the same inputs gives the same handle. Zero totals share one empty handle, so an empty day looks the same everywhere. Each approved proof gets a masked, unique handle, so two answers cannot be compared.", status: "Tested for ProofDesk and the multi-merchant case." },
@@ -129,6 +133,7 @@ export const MAINNET: { title: string; body: string }[] = [
   { title: "Terms cannot move under a draw", body: "The draw request carries the terms it was computed under and fails if they changed. Today the app re-reads them just before sending, but a lender could still change them between preview and draw." },
   { title: "Checkpoints skip suspended tills", body: "A till the admin marked inactive should not collect strikes while it cannot trade." },
   { title: "Real tokens and a real key service", body: "The deploy script reads the chain, token, lender, admin and limits from a config file. Nothing in the contracts is tied to the testnet: they pick the Zama addresses from the chain id and support BNB Smart Chain mainnet." },
+  { title: "The token's transfer callback is changing", body: "OpenZeppelin confidential contracts v0.6.0-rc.0 removes the automatic refund: the receiver callback returns a bytes4 selector, a receiver that returns an ebool makes the transfer revert, and a receiver has to refund by itself. TillRouter and TillCredit would need that change, and the deploy script stops if the token is not the ebool version. Which token version and token list BSC mainnet will have, and when, is not announced. FHEVM also has a contract allowlist, inactive today, that may apply." },
   { title: "Independent audit and bug bounty", body: "An outside review of the five core contracts and the delegation flow before any mainnet money." },
 ];
 

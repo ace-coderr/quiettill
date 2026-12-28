@@ -20,7 +20,7 @@ const CONTRACTS: [string, string, string][] = [
 ];
 
 const FLOW: { who: string; what: string }[] = [
-  { who: "Merchant", what: "Types an amount. The browser locks it before it is sent, so the chain only ever holds an unreadable value." },
+  { who: "Merchant", what: "Types an amount and the customer's wallet. The browser locks the amount before it is sent, so the chain only ever holds an unreadable value. An invoice can be left open to anyone, but then someone determined could work out the amount by paying it in rising amounts." },
   { who: "Customer", what: "Pays in locked dollars. The contract checks the amount against the locked invoice without opening either, and refunds an underpayment in the same transaction." },
   { who: "Books", what: "Adds each payment to a locked daily total. Only the merchant (and anyone the merchant lets in for a few days) can unlock it." },
   { who: "Lender", what: "Sets terms in the open. A merchant's limit is computed from the locked totals and only the merchant can read it. The advance is paid out in locked dollars." },
@@ -164,7 +164,7 @@ QUIETTILL_READ_ONLY=1 QUIETTILL_PRIVATE_KEY=<your test key> node dist/index.js`}
       <section className="stack" style={{ marginTop: 40 }}>
         <h2>Before real money</h2>
         <p>
-          The contracts contain no testnet addresses: they pick Zama&apos;s addresses from the chain id and already support BNB Smart Chain mainnet. A single deploy script reads everything else from a config file. Admin keys move to a multisig with a timelock, and an outside audit comes first. The{" "}
+          The contracts contain no testnet addresses: they pick Zama&apos;s addresses from the chain id and already support BNB Smart Chain mainnet. A single deploy script reads everything else from a config file. One thing would have to change first if the mainnet token uses the newer transfer callback of OpenZeppelin&apos;s confidential contracts, which no longer refunds by itself: the script checks and stops. Admin keys move to a multisig with a timelock, and an outside audit comes first. The{" "}
           <Link href="/trust#admin">privacy page</Link> lists every admin power and the emergency stop, step by step.
         </p>
       </section>

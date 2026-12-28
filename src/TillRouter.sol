@@ -72,8 +72,11 @@ contract TillRouter is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
     // ------------------------------------------------------------------ invoices
 
     /// @notice Merchant creates an invoice with an encrypted amount. `payer` is optional: a designated payer can read the
-    ///         amount and the paid flag and is the only wallet allowed to pay; with `address(0)` the invoice is open, anyone
-    ///         can pay it, and only the merchant can read it (the merchant shares the amount with the customer itself).
+    ///         amount and the paid flag and is the only wallet allowed to pay. Naming the payer is the private choice.
+    ///         With `address(0)` the invoice is open: anyone can pay it and only the merchant is granted the stored amount
+    ///         (the merchant shares it with the customer itself). An open amount is not secret from someone determined:
+    ///         each sender can read the result of its own attempt, underpayments are refunded, so it can be found by
+    ///         raising payments until one succeeds.
     /// @dev `amountInput` must be encrypted for this contract and the caller.
     function createInvoice(uint256 merchantId, address payer, externalEuint64 amountInput, bytes calldata proof)
         external

@@ -103,7 +103,7 @@ async function capture(id: bigint, story: string): Promise<unknown> {
     await add({
       key: "invoice",
       title: "An invoice",
-      explain: "The merchant typed an amount. It was locked on their device before it ever reached the chain.",
+      explain: "The merchant typed an amount for one named customer. It was locked before it reached the chain, and only the two of them can unlock it.",
       kind: "usdc",
       contract: "router",
       handle: inv[2],

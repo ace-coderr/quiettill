@@ -18,8 +18,9 @@ import {IConfidentialToken, ITillRegistry, ITillBooks} from "./interfaces/ITill.
 ///      Plaintext on purpose: all terms (the merchant must be able to verify what it agreed to), the distinct-payer
 ///      gate, the advance status and the checkpoint schedule. Encrypted: draw, limit, approved, debt, repaid.
 ///
-///      Overflow note: debt = mulDiv(paid, factorBps, 10000) is only safe if cap * factorBps / 10000 fits in 64 bits;
-///      `postTerms` enforces that, so the product can never wrap.
+///      Overflow note: debt = (approved * factorBps) / 10000 multiplies in 64 bits before it divides (cheaper in HCU
+///      depth than mulDiv). approved <= limit <= cap, and `postTerms` requires cap * factorBps to fit in 64 bits, so
+///      the product can never wrap.
 contract TillCredit is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC7984Receiver {
     enum Status {
         None,
@@ -157,8 +158,8 @@ contract TillCredit is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
                 || t.holdbackBps > BPS || t.cap == 0 || t.windowPeriods == 0 || t.windowPeriods > 8
                 || t.minDistinctPayers == 0 || t.checkpointLength == 0 || t.termCheckpoints == 0 || t.minRepayment == 0
         ) revert BadTerms();
-        // debt = mulDiv(paid <= cap, factorBps, 10000) must fit in 64 bits.
-        if (uint256(t.cap) * t.factorBps / BPS > type(uint64).max) revert BadTerms();
+        // The debt is computed as (approved * factorBps) / 10000 in 64 bits, with approved <= cap: the product must fit.
+        if (uint256(t.cap) * t.factorBps > type(uint64).max) revert BadTerms();
 
         _terms = t;
         _terms.posted = true;
@@ -268,7 +269,8 @@ contract TillCredit is ZamaBscConfig, Ownable, Pausable, ReentrancyGuard, IERC79
     ///      depth low, then zeroed if the token could not move the money.
     function _transferAndDebt(uint256 merchantId, euint64 approved, Terms memory t) private returns (euint64 debt) {
         FHE.allowTransient(approved, address(token));
-        euint64 debtIfPaid = FHE.mulDiv(approved, uint64(t.factorBps), uint64(BPS));
+        // Cannot wrap: approved <= cap, and postTerms keeps cap * factorBps within 64 bits.
+        euint64 debtIfPaid = FHE.div(FHE.mul(approved, uint64(t.factorBps)), uint64(BPS));
         euint64 paid = token.confidentialTransfer(registry.payoutOf(merchantId), approved);
         // A transfer moves all of it or nothing, so "short" is exactly paid < approved.
         debt = FHE.select(FHE.lt(paid, approved), FHE.asEuint64(0), debtIfPaid);

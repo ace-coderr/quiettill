@@ -1,6 +1,6 @@
 {
  "chainId": 97,
- "capturedAt": "2026-12-18T12:05:14.844Z",
+ "capturedAt": "2026-12-28T19:34:24.935Z",
  "note": "Values were read by the merchant's wallet and the lender's wallet through the live key service. A seat that could not read a value is recorded as refused.",
  "tills": [
   {
@@ -11,15 +11,15 @@
    "checksDone": 0,
    "checksInTerm": 8,
    "lastCheckTx": null,
-   "drawTx": "0xba36be661d681a3d49bc0424d15cd82f34081a1b78955c171a7f8a5b3bec80e6",
+   "drawTx": "0xb98c4ff7dc457cc6c35ca8677d4754912b2c7378181ccf60b0f8e5dcd22254b0",
    "steps": [
     {
      "key": "invoice",
      "title": "An invoice",
-     "explain": "The merchant typed an amount. It was locked on their device before it ever reached the chain.",
+     "explain": "The merchant typed an amount for one named customer. It was locked before it reached the chain, and only the two of them can unlock it.",
      "kind": "usdc",
      "contract": "router",
-     "handle": "0x251534f4b67d377c449cb0ce5c22637bbcff2daa070000000000000000610500",
+     "handle": "0x4d79d9cde21d74b41355415d7a99ddd1ba336882f20000000000000000610500",
      "read": {
       "contract": "router",
       "fn": "invoiceOf",
@@ -29,14 +29,14 @@
       ],
       "pick": 2
      },
-     "tx": "0xa246e3c281cdff657b32a1238d1cde799c6f5184224aab59da358a1971b16e05",
+     "tx": "0x5ae4f145750a7dd0d0e8f4d2ad21cf849c1167a543ee6b06f276582b3cc88644",
      "txLabel": "Invoice created",
      "merchant": {
       "value": "40000000"
      },
      "lender": {
       "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x251534f4b67d377c449cb0ce5c22637bbcff2daa0700"
+      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x4d79d9cde21d74b41355415d7a99ddd1ba336882f200"
      }
     },
     {
@@ -45,23 +45,23 @@
      "explain": "The total this till made on its latest busy day. The chain adds payments up without ever opening them.",
      "kind": "usdc",
      "contract": "books",
-     "handle": "0x556c06a35bd69896d7d0213fb60fc70105f0eb55d5ff00000000000000610500",
+     "handle": "0x35fbd53ff4a6f2de85845f8094155a245a65064d9bff00000000000000610500",
      "read": {
       "contract": "books",
       "fn": "creditRevenue",
       "args": [
        "5",
-       "20804"
+       "20815"
       ]
      },
-     "tx": "0x832189196eee4aee50647d2633c110277bb459a61be4feb5aac8be11eafbb08f",
+     "tx": "0xaa8e70c8c2a13f7306bbf09f02442affa45dfba3f763776bdcc4d9b636ef8250",
      "txLabel": "The last payment booked on that day",
      "merchant": {
-      "value": "160000000"
+      "value": "200000000"
      },
      "lender": {
       "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x556c06a35bd69896d7d0213fb60fc70105f0eb55d5ff"
+      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x35fbd53ff4a6f2de85845f8094155a245a65064d9bff"
      }
     },
     {
@@ -70,7 +70,7 @@
      "explain": "Worked out on the chain from the day totals, without opening them. Only the merchant can read it.",
      "kind": "usdc",
      "contract": "credit",
-     "handle": "0xe6e0ca01a2a184d014baa7abdf3947eb089bea6012ff00000000000000610500",
+     "handle": "0xdb5348ca3485cf5df432c9b7257598aac901a6a36bff00000000000000610500",
      "read": {
       "contract": "credit",
       "fn": "limitOf",
@@ -78,14 +78,14 @@
        "5"
       ]
      },
-     "tx": "0xba36be661d681a3d49bc0424d15cd82f34081a1b78955c171a7f8a5b3bec80e6",
+     "tx": "0xb98c4ff7dc457cc6c35ca8677d4754912b2c7378181ccf60b0f8e5dcd22254b0",
      "txLabel": "The advance request",
      "merchant": {
-      "value": "60000000"
+      "value": "80000000"
      },
      "lender": {
       "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0xe6e0ca01a2a184d014baa7abdf3947eb089bea6012ff"
+      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0xdb5348ca3485cf5df432c9b7257598aac901a6a36bff"
      }
     },
     {
@@ -94,7 +94,7 @@
      "explain": "The lender sent this and has to know it. So the lender can read this one, and nobody else can.",
      "kind": "usdc",
      "contract": "credit",
-     "handle": "0xbcd426a6025c36d0a0f7d5263957cf993197cd3445ff00000000000000610500",
+     "handle": "0x9db091be23f13806b5f8392db424ad757c10934872ff00000000000000610500",
      "read": {
       "contract": "credit",
       "fn": "approvedOf",
@@ -102,7 +102,7 @@
        "5"
       ]
      },
-     "tx": "0xba36be661d681a3d49bc0424d15cd82f34081a1b78955c171a7f8a5b3bec80e6",
+     "tx": "0xb98c4ff7dc457cc6c35ca8677d4754912b2c7378181ccf60b0f8e5dcd22254b0",
      "txLabel": "The advance request",
      "merchant": {
       "value": "20000000"
@@ -117,7 +117,7 @@
      "explain": "The lender does not get to read the balance. It only ever learns one yes or no at each progress check.",
      "kind": "usdc",
      "contract": "credit",
-     "handle": "0x0015ef91f8220949411ab7d332975d987864499241ff00000000000000610500",
+     "handle": "0xf6c554c33322bf14ec679878e7d474ef148e462a6eff00000000000000610500",
      "read": {
       "contract": "credit",
       "fn": "debtOf",
@@ -125,14 +125,14 @@
        "5"
       ]
      },
-     "tx": "0xba36be661d681a3d49bc0424d15cd82f34081a1b78955c171a7f8a5b3bec80e6",
+     "tx": "0xb98c4ff7dc457cc6c35ca8677d4754912b2c7378181ccf60b0f8e5dcd22254b0",
      "txLabel": "The advance request",
      "merchant": {
       "value": "14000000"
      },
      "lender": {
       "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x0015ef91f8220949411ab7d332975d987864499241ff"
+      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0xf6c554c33322bf14ec679878e7d474ef148e462a6eff"
      }
     },
     {
@@ -141,22 +141,22 @@
      "explain": "A share of each sale goes toward the advance. The share is worked out in encrypted form too.",
      "kind": "usdc",
      "contract": "credit",
-     "handle": "0xfd0b727bff5256acd7edf26da49f0cf300c3174ac5ff00000000000000610500",
+     "handle": "0x30d4426764c6be1d4e50cc22fa6526272d5ab65919ff00000000000000610500",
      "read": {
       "contract": "credit",
       "fn": "__event",
       "args": [
-       "0x832189196eee4aee50647d2633c110277bb459a61be4feb5aac8be11eafbb08f"
+       "0xaa8e70c8c2a13f7306bbf09f02442affa45dfba3f763776bdcc4d9b636ef8250"
       ]
      },
-     "tx": "0x832189196eee4aee50647d2633c110277bb459a61be4feb5aac8be11eafbb08f",
+     "tx": "0xaa8e70c8c2a13f7306bbf09f02442affa45dfba3f763776bdcc4d9b636ef8250",
      "txLabel": "The payment",
      "merchant": {
       "value": "8000000"
      },
      "lender": {
       "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0xfd0b727bff5256acd7edf26da49f0cf300c3174ac5ff"
+      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x30d4426764c6be1d4e50cc22fa6526272d5ab65919ff"
      }
     }
    ]
@@ -166,18 +166,18 @@
    "name": "QuietTill Demo Coffee",
    "story": "A till that paid its advance back in full.",
    "status": "Repaid",
-   "checksDone": 1,
-   "checksInTerm": 3,
-   "lastCheckTx": "0x5c79903eb2a1391e8d93bdcb748f6e057b2c52ab5722d25b275434f699a6d329",
-   "drawTx": "0xae096a88f05acd8e425c70476313dc6d885ad14667da5461648ffebda7c98f13",
+   "checksDone": 0,
+   "checksInTerm": 8,
+   "lastCheckTx": null,
+   "drawTx": "0x98ea73e637501b1963c61f8d9a836ab990b2d868ff8a699df668af5a44a0a12c",
    "steps": [
     {
      "key": "invoice",
      "title": "An invoice",
-     "explain": "The merchant typed an amount. It was locked on their device before it ever reached the chain.",
+     "explain": "The merchant typed an amount for one named customer. It was locked before it reached the chain, and only the two of them can unlock it.",
      "kind": "usdc",
      "contract": "router",
-     "handle": "0xcb44ee3c227cb78655c6a796fd8a8f9cd53b8f99b70000000000000000610500",
+     "handle": "0x0665f7a58a5c9e83f04bf3b3c0eeea31a61c74d8030000000000000000610500",
      "read": {
       "contract": "router",
       "fn": "invoiceOf",
@@ -187,14 +187,14 @@
       ],
       "pick": 2
      },
-     "tx": "0x79a12e47b8a96c19e3de56917e587f06374ab1c9059682e5684a0262180a9a97",
+     "tx": "0x5c6c0ea3c1362c1e47fb7b51916a566cab08017441888c693a6b2cc8e2e2ba89",
      "txLabel": "Invoice created",
      "merchant": {
       "value": "40000000"
      },
      "lender": {
       "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0xcb44ee3c227cb78655c6a796fd8a8f9cd53b8f99b700"
+      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x0665f7a58a5c9e83f04bf3b3c0eeea31a61c74d80300"
      }
     },
     {
@@ -203,23 +203,23 @@
      "explain": "The total this till made on its latest busy day. The chain adds payments up without ever opening them.",
      "kind": "usdc",
      "contract": "books",
-     "handle": "0x00c82c3de2aa385108339b4064e0061e2cd4821cdaff00000000000000610500",
+     "handle": "0x127c947a0d7ac14c7046d3c59ee9031dccba7bb1aaff00000000000000610500",
      "read": {
       "contract": "books",
       "fn": "creditRevenue",
       "args": [
        "2",
-       "20804"
+       "20815"
       ]
      },
-     "tx": "0x6c9e31b59f692273aff684e0718710e218cf583144a3f27169cfcadb7f870501",
+     "tx": "0x071c9dc2d63d06705245dc1ea97db2ef7e2f43cf3b1adf30e41609087dc6c4a9",
      "txLabel": "The last payment booked on that day",
      "merchant": {
-      "value": "160000000"
+      "value": "150000000"
      },
      "lender": {
       "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x00c82c3de2aa385108339b4064e0061e2cd4821cdaff"
+      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x127c947a0d7ac14c7046d3c59ee9031dccba7bb1aaff"
      }
     },
     {
@@ -228,7 +228,7 @@
      "explain": "Worked out on the chain from the day totals, without opening them. Only the merchant can read it.",
      "kind": "usdc",
      "contract": "credit",
-     "handle": "0xa5523c7ce0bf9bc512137043d33bfb1584de853f12ff00000000000000610500",
+     "handle": "0x04eb9826b5aea74fa677c4153afd4c8133dd58ba08ff00000000000000610500",
      "read": {
       "contract": "credit",
       "fn": "limitOf",
@@ -236,14 +236,14 @@
        "2"
       ]
      },
-     "tx": "0xae096a88f05acd8e425c70476313dc6d885ad14667da5461648ffebda7c98f13",
+     "tx": "0x98ea73e637501b1963c61f8d9a836ab990b2d868ff8a699df668af5a44a0a12c",
      "txLabel": "The advance request",
      "merchant": {
       "value": "60000000"
      },
      "lender": {
       "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0xa5523c7ce0bf9bc512137043d33bfb1584de853f12ff"
+      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x04eb9826b5aea74fa677c4153afd4c8133dd58ba08ff"
      }
     },
     {
@@ -252,7 +252,7 @@
      "explain": "The lender sent this and has to know it. So the lender can read this one, and nobody else can.",
      "kind": "usdc",
      "contract": "credit",
-     "handle": "0xa53db4ebd509ef31b8739873e43df06ea6e50062aaff00000000000000610500",
+     "handle": "0x2d7294d957b6fe87cc77485194f0d1cbb7e194a2e7ff00000000000000610500",
      "read": {
       "contract": "credit",
       "fn": "approvedOf",
@@ -260,7 +260,7 @@
        "2"
       ]
      },
-     "tx": "0xae096a88f05acd8e425c70476313dc6d885ad14667da5461648ffebda7c98f13",
+     "tx": "0x98ea73e637501b1963c61f8d9a836ab990b2d868ff8a699df668af5a44a0a12c",
      "txLabel": "The advance request",
      "merchant": {
       "value": "5000000"
@@ -275,7 +275,7 @@
      "explain": "The lender does not get to read the balance. It only ever learns one yes or no at each progress check.",
      "kind": "usdc",
      "contract": "credit",
-     "handle": "0x1c374cd062a6187ffeded92e2d5c34fb55ec1918beff00000000000000610500",
+     "handle": "0x0f1f362c8421294bacd82d94aa342f35b6c233de1fff00000000000000610500",
      "read": {
       "contract": "credit",
       "fn": "debtOf",
@@ -283,14 +283,14 @@
        "2"
       ]
      },
-     "tx": "0xae096a88f05acd8e425c70476313dc6d885ad14667da5461648ffebda7c98f13",
+     "tx": "0x98ea73e637501b1963c61f8d9a836ab990b2d868ff8a699df668af5a44a0a12c",
      "txLabel": "The advance request",
      "merchant": {
       "value": "0"
      },
      "lender": {
       "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x1c374cd062a6187ffeded92e2d5c34fb55ec1918beff"
+      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x0f1f362c8421294bacd82d94aa342f35b6c233de1fff"
      }
     },
     {
@@ -299,22 +299,22 @@
      "explain": "A share of each sale goes toward the advance. The share is worked out in encrypted form too.",
      "kind": "usdc",
      "contract": "credit",
-     "handle": "0xe9f56455e84638e453b3590ee7bd764707617b72efff00000000000000610500",
+     "handle": "0xdf76f257ab51fd1969dde618fcac26f05bc09f4065ff00000000000000610500",
      "read": {
       "contract": "credit",
       "fn": "__event",
       "args": [
-       "0x6c9e31b59f692273aff684e0718710e218cf583144a3f27169cfcadb7f870501"
+       "0x071c9dc2d63d06705245dc1ea97db2ef7e2f43cf3b1adf30e41609087dc6c4a9"
       ]
      },
-     "tx": "0x6c9e31b59f692273aff684e0718710e218cf583144a3f27169cfcadb7f870501",
+     "tx": "0x071c9dc2d63d06705245dc1ea97db2ef7e2f43cf3b1adf30e41609087dc6c4a9",
      "txLabel": "The payment",
      "merchant": {
       "value": "5500000"
      },
      "lender": {
       "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0xe9f56455e84638e453b3590ee7bd764707617b72efff"
+      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0xdf76f257ab51fd1969dde618fcac26f05bc09f4065ff"
      }
     }
    ]
@@ -324,35 +324,35 @@
    "name": "QuietTill Demo Coffee",
    "story": "A till that missed its repayments and defaulted.",
    "status": "Default",
-   "checksDone": 3,
+   "checksDone": 2,
    "checksInTerm": 3,
-   "lastCheckTx": "0x118f545e5521dec4dd5bfacc60cae8bd0eebc6c5224d633d55c88198f6a96c45",
-   "drawTx": "0x797f9c028fcf862cc380cb8b79d17c03c1b1e360c961ff53d28c6a9ed6103c6e",
+   "lastCheckTx": "0xe47ab767bed883bd564b8557c62487d97c242448e4e14fe4143468c99d28a800",
+   "drawTx": "0x21125e745bd9d83b2c8a130ff1159fbe64cb103fe6ff07c0ace7df0c3077a110",
    "steps": [
     {
      "key": "invoice",
      "title": "An invoice",
-     "explain": "The merchant typed an amount. It was locked on their device before it ever reached the chain.",
+     "explain": "The merchant typed an amount for one named customer. It was locked before it reached the chain, and only the two of them can unlock it.",
      "kind": "usdc",
      "contract": "router",
-     "handle": "0x9e49f4d5a8d11a0be09be3015248cc559c8342ee370000000000000000610500",
+     "handle": "0x3b1d2127071dab704dc082b0bce69db8d2ff1fa54d0000000000000000610500",
      "read": {
       "contract": "router",
       "fn": "invoiceOf",
       "args": [
        "4",
-       "2"
+       "1"
       ],
       "pick": 2
      },
-     "tx": "0x5463a71517183c2bc1be24905758d2fd05229fd7a748b4480453fb2d870d6e08",
+     "tx": "0x8e951d5e0295ac245a3f50a570b231853d680711d54777f2c584a1f6d8bda87f",
      "txLabel": "Invoice created",
      "merchant": {
-      "value": "30000000"
+      "value": "40000000"
      },
      "lender": {
       "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x9e49f4d5a8d11a0be09be3015248cc559c8342ee3700"
+      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x3b1d2127071dab704dc082b0bce69db8d2ff1fa54d00"
      }
     },
     {
@@ -361,23 +361,23 @@
      "explain": "The total this till made on its latest busy day. The chain adds payments up without ever opening them.",
      "kind": "usdc",
      "contract": "books",
-     "handle": "0xa3290930ba2aff120b1d614e25499c71ec960a0ea5ff00000000000000610500",
+     "handle": "0x94fdff47c8e997c656d5488d0e78e46c5c1962a3bdff00000000000000610500",
      "read": {
       "contract": "books",
       "fn": "creditRevenue",
       "args": [
        "4",
-       "20804"
+       "20815"
       ]
      },
-     "tx": "0x9b2d2a8db618477a535ad1d9e922393f32b8b0177a5ba018c4cdf331194915cd",
+     "tx": "0xa1d2c332cc062bcd592437cd54f64ea37a7ad29738f7efc68925e18e48cd76ba",
      "txLabel": "The last payment booked on that day",
      "merchant": {
-      "value": "235000000"
+      "value": "120000000"
      },
      "lender": {
       "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0xa3290930ba2aff120b1d614e25499c71ec960a0ea5ff"
+      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x94fdff47c8e997c656d5488d0e78e46c5c1962a3bdff"
      }
     },
     {
@@ -386,7 +386,7 @@
      "explain": "Worked out on the chain from the day totals, without opening them. Only the merchant can read it.",
      "kind": "usdc",
      "contract": "credit",
-     "handle": "0x2d11c050496aae4506f78d81ea9193101b3e82cd98ff00000000000000610500",
+     "handle": "0xd51fdce3daec2a5e8ee8eb802b10e0794e23b4240bff00000000000000610500",
      "read": {
       "contract": "credit",
       "fn": "limitOf",
@@ -394,14 +394,14 @@
        "4"
       ]
      },
-     "tx": "0x797f9c028fcf862cc380cb8b79d17c03c1b1e360c961ff53d28c6a9ed6103c6e",
+     "tx": "0x21125e745bd9d83b2c8a130ff1159fbe64cb103fe6ff07c0ace7df0c3077a110",
      "txLabel": "The advance request",
      "merchant": {
-      "value": "75000000"
+      "value": "60000000"
      },
      "lender": {
       "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x2d11c050496aae4506f78d81ea9193101b3e82cd98ff"
+      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0xd51fdce3daec2a5e8ee8eb802b10e0794e23b4240bff"
      }
     },
     {
@@ -410,7 +410,7 @@
      "explain": "The lender sent this and has to know it. So the lender can read this one, and nobody else can.",
      "kind": "usdc",
      "contract": "credit",
-     "handle": "0x304942805b39a5dba8fb14abc5df34997bb07fff54ff00000000000000610500",
+     "handle": "0x0b013ff39af34666207437bd42a4b9698631c67f27ff00000000000000610500",
      "read": {
       "contract": "credit",
       "fn": "approvedOf",
@@ -418,13 +418,13 @@
        "4"
       ]
      },
-     "tx": "0x797f9c028fcf862cc380cb8b79d17c03c1b1e360c961ff53d28c6a9ed6103c6e",
+     "tx": "0x21125e745bd9d83b2c8a130ff1159fbe64cb103fe6ff07c0ace7df0c3077a110",
      "txLabel": "The advance request",
      "merchant": {
-      "value": "60000000"
+      "value": "20000000"
      },
      "lender": {
-      "value": "60000000"
+      "value": "20000000"
      }
     },
     {
@@ -433,7 +433,7 @@
      "explain": "The lender does not get to read the balance. It only ever learns one yes or no at each progress check.",
      "kind": "usdc",
      "contract": "credit",
-     "handle": "0xbf4b753166741af730c329c0d40229e83614158446ff00000000000000610500",
+     "handle": "0x2dc5211d29c50603d6c04d8ca11b2bcba27456603fff00000000000000610500",
      "read": {
       "contract": "credit",
       "fn": "debtOf",
@@ -441,38 +441,14 @@
        "4"
       ]
      },
-     "tx": "0x797f9c028fcf862cc380cb8b79d17c03c1b1e360c961ff53d28c6a9ed6103c6e",
+     "tx": "0x21125e745bd9d83b2c8a130ff1159fbe64cb103fe6ff07c0ace7df0c3077a110",
      "txLabel": "The advance request",
      "merchant": {
-      "value": "49000000"
+      "value": "22000000"
      },
      "lender": {
       "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0xbf4b753166741af730c329c0d40229e83614158446ff"
-     }
-    },
-    {
-     "key": "holdback",
-     "title": "What the last sale repaid",
-     "explain": "A share of each sale goes toward the advance. The share is worked out in encrypted form too.",
-     "kind": "usdc",
-     "contract": "credit",
-     "handle": "0x0f01ce37e7d88d1efbea2ccc1d0673e3c24eb80df6ff00000000000000610500",
-     "read": {
-      "contract": "credit",
-      "fn": "__event",
-      "args": [
-       "0x9b2d2a8db618477a535ad1d9e922393f32b8b0177a5ba018c4cdf331194915cd"
-      ]
-     },
-     "tx": "0x9b2d2a8db618477a535ad1d9e922393f32b8b0177a5ba018c4cdf331194915cd",
-     "txLabel": "The payment",
-     "merchant": {
-      "value": "8000000"
-     },
-     "lender": {
-      "value": null,
-      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x0f01ce37e7d88d1efbea2ccc1d0673e3c24eb80df6ff"
+      "refused": "Account 0x5962E4b3aa21ca88FA09f884A25Cc4c97b0e131C is not entitled to decrypt encrypted value 0x2dc5211d29c50603d6c04d8ca11b2bcba27456603fff"
      }
     }
    ]

@@ -7,7 +7,7 @@ import { Cipher } from "@/components/cipher";
 import { shortHandle } from "@/lib/format";
 import { ACL_ROWS } from "@/lib/trust-data";
 
-const HANDLES = { invoice: "0x251534f4b67d377c449cb0ce5c22637bbcff2daa070000000000000000610500", books: "0x556c06a35bd69896d7d0213fb60fc70105f0eb55d5ff00000000000000610500", debt: "0x0015ef91f8220949411ab7d332975d987864499241ff00000000000000610500", approved: "0xbcd426a6025c36d0a0f7d5263957cf993197cd3445ff00000000000000610500" } as const;
+const HANDLES = { invoice: "0x4d79d9cde21d74b41355415d7a99ddd1ba336882f20000000000000000610500", books: "0x35fbd53ff4a6f2de85845f8094155a245a65064d9bff00000000000000610500", debt: "0xf6c554c33322bf14ec679878e7d474ef148e462a6eff00000000000000610500", approved: "0x9db091be23f13806b5f8392db424ad757c10934872ff00000000000000610500" } as const;
 
 /** The four steps, each with a dashed block on a real handle that turns solid as it scrolls in. */
 export function Steps4() {

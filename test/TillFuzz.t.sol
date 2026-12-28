@@ -87,14 +87,14 @@ contract TillFuzzTest is TillBase {
         assertEq(gross(period()), 0, "nothing booked");
     }
 
-    /// @dev Terms are accepted exactly when debt = cap * factor / 10000 fits in 64 bits.
+    /// @dev Terms are accepted exactly when the product cap * factor fits in 64 bits.
     function testFuzz_termsOverflowGuard(uint64 cap, uint16 factorBps) public {
         factorBps = uint16(bound(factorBps, 10_000, 20_000));
         cap = uint64(bound(cap, 1, type(uint64).max));
         TillCredit.Terms memory t = _terms();
         t.cap = cap;
         t.factorBps = factorBps;
-        bool fits = uint256(cap) * factorBps / 10_000 <= type(uint64).max;
+        bool fits = uint256(cap) * factorBps <= type(uint64).max;
         vm.prank(lender);
         if (!fits) vm.expectRevert(TillCredit.BadTerms.selector);
         credit.postTerms(t);

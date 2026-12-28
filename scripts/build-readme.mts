@@ -1,12 +1,12 @@
 // Rebuilds the generated sections of README.md (ACL matrix, HCU table, deployed addresses, live run) from the same data
 // the app renders and from the deployment records, so the README and the web app cannot drift apart.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { getAddress } from "viem";
 import { BNB_STACK } from "../app/src/lib/bnb-stack.ts";
 import { ACL_COLUMNS, ACL_NOTES, ACL_ROWS, ADMIN, FINDINGS, HCU, INFERENCE, MAINNET, RUNBOOK } from "../app/src/lib/trust-data.ts";
 
 const dep = JSON.parse(readFileSync("deployments/bscTestnet.json", "utf8"));
-const run = JSON.parse(readFileSync("deployments/phase1-run.json", "utf8"));
+const run = JSON.parse(readFileSync("deployments/demo-run.json", "utf8"));
 let md = readFileSync("README.md", "utf8");
 
 const section = (name: string, body: string) => {
@@ -51,83 +51,49 @@ section(
     "",
     `Token used: cUSDCMock \`${dep.token}\`. Admin and lender (testnet): \`${dep.admin}\`. Parameters: PERIOD ${dep.params.periodSeconds}s (1 day), per-payer cap 100 cUSDC, settlement window ${dep.params.settlementWindowSeconds}s.`,
     "",
-    "ProofDesk is verified on both. BscScan refused it for a long time with error 10003 when submitted through `forge verify-contract`; submitting the standard JSON input with `scripts/verify-bscscan-json.mjs` worked. Three earlier ProofDesk contracts are archived as `previousProofDesk` in the deployment record (the first before the answer mask, the second with calendar-day limits, the third replaced before use); the app uses only the current one.",
+    `ProofDesk is verified on both (on BscScan by submitting the standard JSON input with \`scripts/verify-bscscan-json.mjs\`). ${dep.previousProofDesk.length} earlier ProofDesk contracts are archived as \`previousProofDesk\` in the deployment record; the app uses only the current one.`,
     "",
     `\`TillRegistry\` is reused from the first deployment, so merchants registered earlier survive. ${dep.previous.length} earlier set(s) of Books, Credit, Escrow and Router are archived under \`previous\` in \`deployments/bscTestnet.json\`; they are still live and verified, and the app does not use them.`,
   ].join("\n"),
 );
 
-const v = run.values;
-const u = (x: string) => Number(BigInt(x) / 1000000n);
-const txs = Object.entries(run.txs as Record<string, string>)
-  .map(([k, h]) => `* ${k}: [\`${h}\`](${bsc}/tx/${h})`)
-  .join("\n");
-section(
-  "run",
-  [
-    `Real transactions through the live Zama relayer, coprocessor and KMS, against the deployment above. Merchant id ${run.merchantId}, three payer wallets, ${run.fundedTotalTBNB} tBNB sent to throwaway wallets, ${run.totalTBNBSpentOnGasAndNothingElse} tBNB of gas in total.`,
-    "",
-    "| Step | Result (decrypted by the party that is entitled to see it) |",
-    "|---|---|",
-    `| Underpayment (10 of 30) | payer balance unchanged at ${u(v.underpayRefundedBalance)}, invoice still unpaid |`,
-    `| Three invoices paid (20, 30, 130) | payout address holds ${u(v.payoutAfterInvoices)} cUSDC |`,
-    `| Merchant books | gross ${u(v.gross)}, credit revenue ${u(v.creditRevenue)} (payer 3 capped at 100), ${v.distinctPayers} distinct payers |`,
-    `| \`previewLimit\` | the merchant reads a limit of ${u(v.previewedLimit)} before drawing |`,
-    "| Draw of 100, above the limit | approved 0, debt 0; closed at once with `requestClose` + public decryption of `eq(debt, 0)` + `closeZeroAdvance`, status `Repaid` |",
-    `| Draw of 60 | limit ${u(v.limit)}, approved ${u(v.approved)}, debt ${u(v.debtAfterDraw)}; the lender also reads approved = ${u(v.approved)} |`,
-    `| 4th invoice (40) with the advance active | merchant receives ${u(v.holdbackNet)}, holdback ${u(v.escrowed)} into escrow, debt ${u(v.debtAfterDraw)} -> ${u(v.debtAfterPayment)} |`,
-    `| Checkpoint 120 s later | public flags behind=${v.checkpointBehind}, repaid=${v.checkpointRepaid}, status ${v.statusAfterCheckpoint} |`,
-    `| Settlement | lender decrypts ${u(v.settledToLender)} cUSDC |`,
-    `| \`withdrawUnused\` | free liquidity ${u(v.freeBeforeWithdraw)} -> ${u(v.freeAfterWithdraw)} after withdrawing 40 |`,
-    `| Negative ACL | the lender is refused when decrypting the merchant's ${v.lenderDenied.join(", ")} |`,
-    "",
-    "Transactions:",
-    "",
-    txs,
-  ].join("\n"),
-);
-
-const p3 = JSON.parse(readFileSync("deployments/phase3-run.json", "utf8"));
 const mcpRun = readFileSync("deployments/mcp-run.txt", "utf8").replace(/\r/g, "").replace(/\(Use `node --trace-deprecation[^\n]*\n/g, "").trim();
-const tx = (k: string) => (p3.txs[k] ? `[\`${p3.txs[k].slice(0, 10)}…\`](${bsc}/tx/${p3.txs[k]})` : "n/a");
-const d = p3.values.delegation ?? {};
+const tx = (k: string) => {
+  const h = (run.txs as Record<string, string>)[k];
+  if (!h) throw new Error(`demo-run.json has no transaction ${k}`);
+  return `[\`${h.slice(0, 10)}…\`](${bsc}/tx/${h})`;
+};
+const txs = (...keys: string[]) => keys.map(tx).join(", ");
+const sales = (part: string, payers: string[]) => txs(...payers.map((p) => `${part}:${p}:pay`));
 section(
-  "phase3",
+  "demo",
   [
-    "| What | Result | Transaction |",
+    "| Till | What happened | Transactions |",
     "|---|---|---|",
-    `| New public terms | checkpoint every ${p3.values.termsPosted.checkpointLength} s (6 h), ${p3.values.termsPosted.termCheckpoints} checks, least repayment ${Number(p3.values.termsPosted.minRepayment) / 1e6} cUSDC | ${tx("postTermsRealistic")} |`,
-    `| New till #${p3.values.bakeryMerchantId} registered | QuietTill Demo Bakery | ${tx("registerBakery")} |`,
-    `| Three different payers, 40 each | ${["bakery:pay1", "bakery:pay2", "bakery:pay3"].map(tx).join(", ")} | |`,
-    `| \`previewLimit\` | limit ${Number(p3.values.bakeryLimit) / 1e6} cUSDC | ${tx("bakery:previewLimit")} |`,
-    `| Draw of 20 | status ${p3.values.bakeryAfterDraw.status}, debt ${Number(p3.values.bakeryAfterDraw.debt) / 1e6}, ${p3.values.bakeryAfterDraw.termCheckpoints} checks of ${p3.values.bakeryAfterDraw.checkpointLength} s | ${tx("bakery:requestDraw")} |`,
-    `| 4th sale of 40 with holdback | debt ${Number(p3.values.bakeryAfterDraw.debt) / 1e6} -> ${Number(p3.values.bakeryDebtAfterSale) / 1e6} | ${tx("bakery:pay4")} |`,
-    `| ProofDesk: >= 100 asked and approved | verifier and merchant both decrypt **yes**; lender, an unrelated wallet and the public are refused | ${tx("proofs:approve100")} |`,
-    `| ProofDesk: >= 250 asked by a second verifier | decrypts **no** (160 of credit sales) | ${tx("proofs:approve250b")} |`,
-    "| ProofDesk: a request is declined | the merchant spends none of the day's allowance | " + tx("proofs:decline") + " |",
-    "| ProofDesk: same verifier again the same day | refused by the contract (1 per verifier per till per day) | n/a |",
-    "| ProofDesk: 4th answer of the day, new address | refused by the contract (3 per till per day) | n/a |",
-    "| ProofDesk: a threshold off the ladder, or a 9 day window | refused by the contract | n/a |",
-    `| Auditor access, before any grant | refused: no active delegation | n/a |`,
-    `| Auditor access, grant on 4 contracts | decrypts today's credit sales: **${d.readWithinGrant} cUSDC** | ${tx("delegate:0xf74239")} |`,
-    `| Auditor access, after the merchant revokes | refused | ${tx("revoke:0xf74239")} |`,
-    `| Auditor access, after a 1 hour grant expires | ${d.afterExpiry ? "refused: " + d.afterExpiry.slice(0, 90) : "pending"} | n/a |`,
-    "",
-    "The ProofDesk rows above ran on the first ProofDesk contract (archived). The current one changed its limits to rolling windows; its tests are in `test/TillProofDesk.t.sol`.",
-    "",
-    "Delegated decryption needs an expiry at least one hour ahead, so the expiry check is a real one-hour wait, not a simulated clock.",
+    `| #5 Demo Bakery, on schedule | four named customers pay 40 each | ${sales("healthy", ["payer2", "payer3", "verifier", "auditor"])} |`,
+    `| | the merchant previews a limit of 80, draws 20 (debt 22, checks every 6 h) | ${txs("healthy:preview", "healthy:draw")} |`,
+    `| | one more sale of 40: 8 held back, debt 14 | ${tx("healthy:holdback:pay")} |`,
+    `| #2 Demo Coffee, repaid | three customers, a draw of 5 (debt 5.5) | ${sales("repaid", ["payer3", "verifier", "auditor"])}, ${tx("repaid:draw")} |`,
+    `| | a sale of 30 repays it in full, then the merchant closes it | ${txs("repaid:repayment:pay", "repaid:requestClose", "repaid:close")} |`,
+    `| #4 Demo Coffee, defaulted | three customers, a draw of 20 under 2-minute test terms | ${sales("default", ["payer2", "payer3", "fresh"])}, ${tx("default:draw")} |`,
+    `| | two checks with nothing repaid: Behind, then Default | ${txs("default:checkpoint1", "default:finalize1", "default:checkpoint2", "default:finalize2")} |`,
+    `| #3 Demo Coffee and #6 Demo Kiosk | three customers each, no advance: ready to preview and draw | ${sales("draw", ["payer3", "verifier", "fresh"])}, ${sales("video", ["payer2", "payer3", "auditor"])} |`,
+    `| Lender | deposits 300, posts the short test terms, then the realistic ones | ${txs("deposit", "termsShort", "termsRealistic")} |`,
+    `| Before the redeploy | the old pool is emptied: repayments settled (8) and idle liquidity withdrawn (95) | ${txs("old:settle", "old:withdrawUnused")} |`,
   ].join("\n"),
 );
 
-const lp = p3.values.livePass;
-section(
-  "livepass",
-  [
-    `Every new page driven in a real browser against ${lp.site} with throwaway wallets: ProofDesk request, approval, receipt (the verifier unlocks **yes**; an unrelated wallet and a visitor with no wallet see only the redacted strip), the 7 day grant, the auditor unlocking the books of till 5 in their own browser, a 1 day grant revoked and then shown as "Access ended", the advance check button disabled with a countdown ("Not due yet · in 4h 42m"), and the 375 px layout of every page.`,
-    "",
-    ...Object.entries(lp.txs as Record<string, string[]>).map(([k, hs]) => `* ${k}: ${hs.map((h) => `[\`${h.slice(0, 10)}…\`](${bsc}/tx/${h})`).join(", ")}`),
-  ].join("\n"),
-);
+if (existsSync("deployments/live-pass.json")) {
+  const lp = JSON.parse(readFileSync("deployments/live-pass.json", "utf8"));
+  section(
+    "livepass",
+    [
+      lp.summary,
+      "",
+      ...Object.entries(lp.txs as Record<string, string[]>).map(([k, hs]) => `* ${k}: ${hs.map((h) => `[\`${h.slice(0, 10)}…\`](${bsc}/tx/${h})`).join(", ")}`),
+    ].join("\n"),
+  );
+}
 
 const md2 = (rows: string[][], head: string[]) => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.map((c) => c.replace(/\|/g, "/")).join(" | ")} |`)].join("\n");
 section("inference", md2(INFERENCE.map((r) => [r.channel, r.what, r.status]), ["Channel", "What it shows", "Where we stand"]));

@@ -13,6 +13,7 @@ const state = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : { tx
 const save = () => writeFileSync(STATE, JSON.stringify(state, null, 2) + "\n");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(...a);
+const TILL = process.env.TILL || "1";
 const b = await puppeteer.launch({ executablePath: process.env.BROWSER || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 
 async function session(who, width = 1440) {
@@ -62,7 +63,7 @@ async function ask(who, label) {
   await p.goto(BASE + "/verify", { waitUntil: "load" });
   await until(p, () => !!document.querySelector("select"), 90_000, "verify form");
   await sleep(2000);
-  await p.select("select", "1");
+  await p.select("select", TILL);
   await p.evaluate(() => {
     const s = [...document.querySelectorAll("select")][2];
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, "0");
@@ -91,7 +92,7 @@ if (STAGE === "inbox" || STAGE === "approve") {
     const p = await session("merchant", w);
     await p.goto(BASE + "/proofs", { waitUntil: "load" });
     await until(p, () => !!document.querySelector("select"), 90_000, "inbox");
-    await p.select("select", "1");
+    await p.select("select", TILL);
     await until(p, () => !!document.querySelector(".agent"), 90_000, "identity");
     await sleep(6000);
     log(`  inbox at ${w}px`, JSON.stringify((await agentText(p)).slice(0, 4)));

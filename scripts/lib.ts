@@ -31,10 +31,12 @@ export function describeError(e: unknown): string {
   return parts.join("\n");
 }
 
-/** Some public BSC testnet RPCs report a 1 wei fee estimate, which validators never include. Pin 1 gwei. */
+/** Some public BSC testnet RPCs report a 1 wei fee estimate, which validators never include. Pin the price instead:
+ *  1 gwei, or GAS_GWEI to pay less (0.11 is above what testnet asks today). */
+const PRICE = process.env.GAS_GWEI ? BigInt(Math.round(Number(process.env.GAS_GWEI) * 1e9)) : GWEI_1;
 export const chain = {
   ...viemBscTestnet,
-  fees: { estimateFeesPerGas: async () => ({ maxFeePerGas: GWEI_1, maxPriorityFeePerGas: GWEI_1 }) },
+  fees: { estimateFeesPerGas: async () => ({ maxFeePerGas: PRICE, maxPriorityFeePerGas: PRICE }) },
 };
 
 export function clients(rpc: string, account: Account): { publicClient: PublicClient; walletClient: WalletClient } {

@@ -105,7 +105,7 @@ if (scenario === "redteam") {
     await call("check_revenue_proof", { proofId });
   });
   console.log(`\n(the merchant approves request ${proofId} in the web app; here the same step is run from a script)`);
-  const ap = spawnSync("npx", ["tsx", "--env-file=.env", "scripts/phase3.ts", "approve-proof", String(proofId)], { cwd: "..", shell: true, encoding: "utf8" });
+  const ap = spawnSync("npx", ["tsx", "--env-file=.env", "scripts/demo-states.ts", "approve-proof", String(proofId)], { cwd: "..", shell: true, encoding: "utf8" });
   console.log((ap.stdout || "").split("\n").filter((l) => /approve-proof/.test(l)).join("\n"));
   await session("payer2", async (call) => { await call("check_revenue_proof", { proofId }); });
   await session("payer3", async (call) => { await call("check_revenue_proof", { proofId }); });

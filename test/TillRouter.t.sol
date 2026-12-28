@@ -188,6 +188,51 @@ contract TillRouterTest is TillBase {
         assertEq(balanceOf(p2, k2), 0, "paid");
     }
 
+    /// @dev A known limit of open invoices, kept on purpose and written up in "What still leaks": anyone may pay one, and
+    ///      the sender of each attempt can read its own result. Refunded attempts cost only gas, so a stranger can raise
+    ///      the amount until one succeeds, which tells them the invoice amount to within one step.
+    function test_openInvoiceAmountCanBeFoundByRaisingPayments() public {
+        uint64 secret = 37 * UNIT;
+        uint256 id = _invoice(address(0), secret);
+        _fund(outsider, 100 * UNIT);
+
+        uint64 lastRefused;
+        uint64 firstAccepted;
+        for (uint64 guess = 5 * UNIT; guess <= 100 * UNIT; guess += 5 * UNIT) {
+            if (_probe(id, guess)) {
+                firstAccepted = guess;
+                break;
+            }
+            lastRefused = guess;
+        }
+        assertEq(lastRefused, 35 * UNIT, "learned: more than 35");
+        assertEq(firstAccepted, 40 * UNIT, "learned: at most 40");
+        assertEq(balanceOf(outsider, outsiderKey), 60 * UNIT, "the refused attempts cost nothing but gas");
+    }
+
+    /// @dev The same attempt on an invoice with a named payer is turned away before any comparison is made.
+    function test_designatedInvoiceCannotBeProbed() public {
+        uint256 id = _invoice(p1, 37 * UNIT);
+        _fund(outsider, 100 * UNIT);
+        (externalEuint64 ext, bytes memory proof) = encryptUint64(5 * UNIT, address(token), outsider);
+        vm.expectRevert(abi.encodeWithSelector(TillRouter.WrongPayer.selector, p1, outsider));
+        vm.prank(outsider);
+        token.confidentialTransferAndCall(address(router), ext, proof, abi.encode(mid, id));
+    }
+
+    /// @dev Pays `guess` as a stranger and reads the result the way that stranger can: from the handle in the event.
+    function _probe(uint256 id, uint64 guess) private returns (bool accepted) {
+        vm.recordLogs();
+        _pay(outsider, id, guess);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        for (uint256 k = 0; k < logs.length; k++) {
+            if (logs[k].emitter == address(router) && logs[k].topics[0] == TillRouter.InvoicePaid.selector) {
+                return decB(ebool.wrap(abi.decode(logs[k].data, (bytes32))), address(router), outsiderKey);
+            }
+        }
+        revert("no InvoicePaid event");
+    }
+
     function test_openInvoiceSecondPaymentIsRefunded() public {
         _fund(p1, 40 * UNIT);
         _fund(p2, 40 * UNIT);

@@ -111,10 +111,15 @@ function CreateInvoice({ merchantId }: { merchantId: bigint }) {
           <span className="hint">Locked on your device before it is sent. The chain never sees the number.</span>
         </label>
         <label className="field">
-          Customer&apos;s wallet address (optional)
-          <input className="input" value={payer} onChange={(e) => setPayer(e.target.value)} placeholder="0x… or leave blank" aria-invalid={payer !== "" && !isAddress(payer.trim())} />
-          <span className="hint">With an address, only that wallet can pay it and read it. Leave blank for a link anyone can pay: the amount is carried in the link and nobody else can read it on the chain.</span>
+          Customer&apos;s wallet address (recommended)
+          <input className="input" value={payer} onChange={(e) => setPayer(e.target.value)} placeholder="0x…" aria-invalid={payer !== "" && !isAddress(payer.trim())} />
+          <span className="hint">Only that wallet can pay it, and only the two of you can read the amount.</span>
         </label>
+        {payer.trim() === "" && (
+          <p className="callout warn small" role="note" style={{ margin: 0 }}>
+            Anyone can pay this, and someone determined could work out the amount by trying. Add the customer&apos;s wallet to keep it private.
+          </p>
+        )}
         <ErrorNote text={act.error} />
         <button
           className="btn seal"
@@ -180,7 +185,7 @@ function InvoiceItem({ merchantId, row }: { merchantId: bigint; row: InvoiceRow 
       </td>
       <td>
         {attempted ? (
-          <Secret read={inv} handle={inv.data?.paid} contract={A.router} kind="bool" labels={["Paid", "Not paid"]} who="you and the customer" align="left" />
+          <Secret read={inv} handle={inv.data?.paid} contract={A.router} kind="bool" labels={["Paid", "Not paid"]} who={row.payer === zeroAddress ? "you" : "you and the customer"} align="left" />
         ) : (
           <Pill tone="idle">Waiting</Pill>
         )}

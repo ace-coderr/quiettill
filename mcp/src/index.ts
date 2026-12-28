@@ -276,8 +276,8 @@ server.registerTool(
 server.registerTool(
   "create_pay_link",
   {
-    description: "Create a pay link for a customer. Needs QUIETTILL_PRIVATE_KEY to be the till owner's key. The amount is locked (encrypted) before it is sent, and the invoice is recorded on chain.",
-    inputSchema: { merchantId: z.number().int().min(1), amount: z.string().max(24).describe("Amount in test dollars, e.g. 40 or 12.5"), payer: z.string().max(42).optional().describe("Optional wallet address that is the only one allowed to pay") },
+    description: "Create a pay link for a customer. Needs QUIETTILL_PRIVATE_KEY to be the till owner's key. The amount is locked (encrypted) before it is sent, and the invoice is recorded on chain. Pass the customer's wallet as payer whenever it is known: without it anyone can pay the invoice, and someone determined could work out the amount by trying.",
+    inputSchema: { merchantId: z.number().int().min(1), amount: z.string().max(24).describe("Amount in test dollars, e.g. 40 or 12.5"), payer: z.string().max(42).optional().describe("Recommended: the customer's wallet, the only one then allowed to pay. Without it the invoice is open and its amount can be found by trying.") },
   },
   async ({ merchantId, amount, payer }) => {
     try {
@@ -302,7 +302,7 @@ server.registerTool(
       const enc = await sdk().encrypt({ values: [{ value, type: "euint64" }], contractAddress: D.router, userAddress: acct.address });
       const { hash } = await send(D.router, routerAbi, "createInvoice", [id, (payer as Address | undefined) ?? zeroAddress, enc.encryptedValues[0] as Hex, enc.inputProof as Hex]);
       const invoiceId = (await publicClient.readContract({ address: D.router, abi: routerAbi, functionName: "invoiceCount", args: [id] })) as bigint;
-      return ok({ merchantId, invoiceId: Number(invoiceId), payLink: `${APP}/pay/${merchantId}/${invoiceId}${payer ? "" : `#amount=${amount.trim()}`}`, onlyPayer: payer ?? "anyone with the link (the amount rides in the part of the link after #, which browsers never send to a server)", tx: hash });
+      return ok({ merchantId, invoiceId: Number(invoiceId), payLink: `${APP}/pay/${merchantId}/${invoiceId}${payer ? "" : `#amount=${amount.trim()}`}`, onlyPayer: payer ?? "anyone", ...(payer ? {} : { privacy: "Open invoice: anyone can pay it, and someone determined could work out the amount by trying. Pass the customer's wallet as payer to keep it private. The amount rides in the part of the link after #, which browsers never send to a server." }), tx: hash });
     } catch (e) {
       return fail(explain(e));
     }
