@@ -1,0 +1,46 @@
+{
+  "site": "https://quiettill.vercel.app",
+  "date": "2026-12-28",
+  "summary": "Every flow driven in a real browser against https://quiettill.vercel.app with throwaway wallets, at desktop (1440px) and phone (375px) widths: Try from a wallet on another network to a paid invoice (till #8), Quiet Route on and off, Books, a limit preview and a draw on till #3, an open invoice paid into that advance (the repayment shows as a locked entry), the lender payout, a ProofDesk request approved and read by the verifier (yes), and auditor access given, read and taken back. The tour, Trust, Docs and home pages were checked at both widths.",
+  "txs": {
+    "Try: open a till and create an invoice for a named customer": [
+      "0xf67d828caf41222c3068feb8e84c8d4ae63932a1a3719673f7b6a9629ea3c5ab",
+      "0x394c7aba551eac294f36ea490718d750d24beb91fa52a901193fbb6ad3a99418"
+    ],
+    "Pay it from the second wallet": [
+      "0x8b3966f1a3a739a97aae5a1a5af7a8d1d3557077a99f8779464204f09309b4c9",
+      "0x61be9f0786b2b7c9a1387d203a1c5a2385f7e772985965c927f0410a8c29a8f4",
+      "0xe89d2ae78e5a6bb8dd006cd5b7758f36468d204e00d6e26ab823010bb50d3515",
+      "0xcc3e5b00ed78b031d16173b2fc8edd129443e4b2fcc08b16918638071ae53a56"
+    ],
+    "Preview a limit, then draw": [
+      "0x7b1445436c43345f974af641d2830b4bb995059cb557aeb18a0ec7d22e6d9c48",
+      "0xc69f487f3d6c3143cc60e3b01a0e60634d51938a7dede9fe768949b2d00102ce"
+    ],
+    "Open invoice, paid into the running advance": [
+      "0xf3d60987994b04a0daf5889a03af1bcb3705bf7863c235e61333dff63a02e0d1",
+      "0x7045f8808f81655a8d86f095aa5750ec8bbc2a1e1e4306b4971cafa8d5cf92ca",
+      "0x5ec224b04acf6165732ac0be8d7e7bf739d9b2b8c11b0b7a75ddfa4e788d71fc",
+      "0x2b9002fc8e5feb7f864c8136143aaca15d2a81026080ba57ba58bf359f8fc30b",
+      "0x0b385c33cf6a8cd07604714972325120d0be9af21b76d6eabc8fc8bab2eb98ae"
+    ],
+    "Lender payout": [
+      "0x6dddc7287c49f6ce042e4458ff09a495510a7795ec6e7425330bb8dfa71ae766"
+    ],
+    "ProofDesk: ask, grant the day total, approve": [
+      "0xfcd6fa2f63763b706d444ab86697972dc33c31fcb52dbee9e217178e23122eb7",
+      "0x096dff49e2772c2705cee6f8ccb792dee28c4280113cae9cddf71951c66accd4",
+      "0x712db21c1f049d4786fbd01941afeff2b5a5d7d46aeb96d0707b969f097bc089"
+    ],
+    "Auditor access given, then taken back": [
+      "0xe7d225e648ea8a59a65bddd27d0263225b29170bc11a1d655fa6651d5c6ae426",
+      "0x2387e3b8ac7f9c73798b09c321d690a18d7154d6c16e1f54bff01af172f4f9c0",
+      "0x001c562b9ea7a42caffac34281c8c4c721829dbb2b8a808e00581a822810f4be",
+      "0xf7058319ab978dc33a3ec16be20c4d1849ae80e6bd6e012a6f572ee4a48a6d47",
+      "0x1b34d4d72d20b2e2d4948fec68571eea9cd7f2d12d7f5d239de16d1ae8b0cf52",
+      "0x6fe2c90d7f51f02fe499f0432f70e99342c978fd2e8158a2cfce86ddd69a2ddc",
+      "0xc6a43b90f1007cfc5fccf10692ce0d2941ec78c43de75fd56a16991dc93b1cf2",
+      "0x0f88d712c2e62f0f7df50b7fab07dfdad54c669272467e7637909232fee58596"
+    ]
+  }
+}

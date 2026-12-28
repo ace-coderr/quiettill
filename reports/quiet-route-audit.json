@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T09:38:53.759Z",
+  "generatedAt": "2026-12-28T20:28:20.708Z",
   "base": "https://quiettill.vercel.app",
   "quietRouteOn": {
     "route": true,
@@ -81,7 +81,7 @@
       },
       {
         "path": "/verify/1",
-        "chip": "9F3A 07C1 D2B8 E41C 5A90 3B7F 9F3A 07C1 D2B8 E41C 5A90 3B7F Quiet RouteRouteRouted",
+        "chip": "9F3A 07C1 D2B8 E41C 5A90 3B7F 9F3A 07C1 D2B8 E41C 5A90 3B7F Quiet RouteRouteRouted1.1s",
         "text": "PROOFDESK · RECEIPT REVENUE PROOF #1 R E V E N U E P R O O F # 1 A yes or no about a till's verified revenue. The revenue itself is never shown. WHAT THIS PAGE ",
         "agent": null,
         "ledger": {
@@ -99,19 +99,19 @@
               "routed": 1,
               "direct": 0,
               "exception": 0,
-              "blocked": 3,
+              "blocked": 2,
               "leaked": 0
             }
           },
           "latencies": [
-            1148
+            1092
           ]
         },
         "requests": 47,
         "up": true,
         "attempt": 1,
         "routed": 1,
-        "failed": 3
+        "failed": 2
       },
       {
         "path": "/docs",
@@ -189,31 +189,31 @@
         "allowed": "in-page data and blob URLs (local)"
       },
       {
-        "host": "silentrelay15.testnet25.capetown:9001",
+        "host": "nym-exit.taiwan.nymtech.net.ar:9001",
         "type": "WebSocket",
         "count": 2,
         "allowed": "websocket to a mixnet gateway (the tunnel itself)"
       },
       {
-        "host": "nym-exit.ro-12.lunardao.net:9001",
+        "host": "exits-nl-13.aurorasky.org:9001",
         "type": "WebSocket",
         "count": 2,
         "allowed": "websocket to a mixnet gateway (the tunnel itself)"
       },
       {
-        "host": "nym-exit.m-nemo.org:9001",
+        "host": "ge1.oceanus-nym-vpn-exit.ch:9001",
         "type": "WebSocket",
         "count": 2,
         "allowed": "websocket to a mixnet gateway (the tunnel itself)"
       },
       {
-        "host": "bifrost.nym.blockfend.com:9001",
+        "host": "nym-exit.tca-node1.nym-node.top:9001",
         "type": "WebSocket",
         "count": 2,
         "allowed": "websocket to a mixnet gateway (the tunnel itself)"
       },
       {
-        "host": "nym-exit.ca09.bhsysmx.st:9001",
+        "host": "nym-exit-cz01.hermes-stakepool.de:9001",
         "type": "WebSocket",
         "count": 2,
         "allowed": "websocket to a mixnet gateway (the tunnel itself)"
@@ -246,7 +246,7 @@
       {
         "host": "quiettill.vercel.app",
         "type": "Fetch",
-        "count": 22,
+        "count": 21,
         "allowed": "the page's own files"
       },
       {

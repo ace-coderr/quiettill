@@ -1,6 +1,6 @@
 // Live pass with a wallet that behaves like an extension: windows wait for approval and are counted.
 //   GAS_GWEI=0.15 STAGE=try|second|route|books|advance|openpay|lender|audit|tour node [--env-file=.env] scripts/live-pass-wallet.mjs
-// `try` starts from a wallet with no till ("payer1" in .demo-wallets.json) on another network that does not know BNB testnet.
+// `try` starts from a wallet with no till ("payer3" in .demo-wallets.json) on another network that does not know BNB testnet.
 // The demo tills come from scripts/demo-states.ts: advances are drawn on till 3, till 6 is left alone.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import puppeteer from "puppeteer-core";
@@ -38,11 +38,12 @@ async function open(who, path, { width = 1440, ...opts } = {}) {
 }
 
 if (STAGE === "try") {
-  const t = await open("payer1", "/try", { chain: 1, networks: [1] });
+  const t = await open("payer3", "/try", { chain: 1, networks: [1] });
   await t.click(/^connect wallet/); await t.see(/step 2 of 7/);
   await t.click(/^switch to BNB/); log("  network added and switched:", await t.see(/step [34] of 7/), "chain", t.wallet.chain);
-  await t.see(/step 4 of 7/); await t.shot("try-step4");
-  await t.click(/^get test dollars$/); log("  test dollars made and locked:", await t.see(/step 5 of 7/, 200000));
+  // A wallet that already holds locked test dollars is past step 4.
+  await t.see(/step [45] of 7/); await t.shot("try-step4");
+  if (/step 4 of 7/i.test(await t.text())) { await t.click(/^get test dollars$/); log("  test dollars made and locked:", await t.see(/step 5 of 7/, 200000)); }
   await t.page.reload({ waitUntil: "load" }); log("  step 5 survives a reload:", await t.see(/step 5 of 7/));
   await t.click(/^open my till$/);
   await t.type("main input", "Live Pass Stall"); await t.shot("try-open-till");
@@ -61,7 +62,7 @@ if (STAGE === "second") {
   await t.click(/^pay this invoice$/); log("  paid:", await t.see(/Done\./, 300000)); await t.shot("pay-375"); t.done();
 }
 if (STAGE === "route") {
-  const t = await open("payer1", "/try");
+  const t = await open("payer3", "/try");
   await t.click(/^connect wallet/); await t.see(/step 7 of 7/);
   const flip = async () => { if (!(await t.page.$(".qroute-panel"))) await t.page.click(".qroute-chip"); await sleep(400); await Promise.all([t.page.waitForNavigation({ waitUntil: "load" }), t.page.evaluate(() => (document.querySelector(".qroute-panel input") ?? [...document.querySelectorAll(".qroute-panel button")].find((x) => /turn it off/i.test(x.innerText))).click())]); await sleep(1500); };
   await flip();
@@ -75,7 +76,7 @@ if (STAGE === "route") {
   await flip(); log("  off again, checklist read directly:", await t.see(/step 7 of 7/)); await t.shot("try-route-off"); t.done();
 }
 if (STAGE === "books") for (const width of [1440, 375]) {
-  const t = await open("payer1", "/merchant/books", { width });
+  const t = await open("payer3", "/merchant/books", { width });
   await t.click(/^connect wallet/); await t.click(/^open my books$/, 120000); log(`  books at ${width}px:`, await t.see(/Total, 8 days/, 200000)); await t.shot(`books-${width}`);
   t.done();
 }
@@ -134,7 +135,21 @@ if (STAGE === "tour") for (const width of [1440, 375]) {
     await sleep(2500);
     await t.page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } });
     await sleep(path === "/tour" ? 8000 : 1500);
-    if (path === "/tour") log("  tour:", (await t.text()).match(/still the current[^.]*\.?|matches the chain|changed since/gi)?.join(" | ") ?? "no live line found");
+    if (path === "/tour") {
+      // Walk every step and read its line: confirmed current on the chain, replaced since, or written by a payment.
+      await t.click(/^start the tour$/);
+      const seen = {};
+      for (let n = 0; n < 40; n++) {
+        await sleep(700);
+        await t.page.waitForFunction(() => !/Checking the chain/.test(document.querySelector("main").innerText), { timeout: 30000 }).catch(() => {});
+        const main = await t.text();
+        const line = /holds for this till right now/i.test(main) ? "live" : /later payment has replaced/i.test(main) ? "older" : /written by the payment/i.test(main) ? "from a payment" : "unread";
+        seen[line] = (seen[line] || 0) + 1;
+        if (await t.page.evaluate(() => [...document.querySelectorAll("main button")].some((x) => /^finish$/i.test(x.innerText.trim())))) break;
+        await t.click(/^next$/);
+      }
+      log("  tour steps:", JSON.stringify(seen));
+    }
     await t.shot(`${path === "/" ? "home" : path.slice(1)}-${width}`); t.done();
     await t.page.browserContext().close();
   }

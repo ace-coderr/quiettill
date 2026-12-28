@@ -1,0 +1,74 @@
+{
+  "base": "https://quiettill.vercel.app",
+  "txs": {
+    "try": [
+      "0xcfaa8dfc841293aefde1d6eb6e09e8542d77d13a51ad9b12c0b93604a31e12d1",
+      "0x35ad6383d364d592f8035cbf5622ec3595060a5f64935faaf8ef35833b0caca8",
+      "0x13dd38b0c18f4640c01b73ac448363f6d8eaec9dfcb905cadcd7b26e0419d42e",
+      "0x300a9e60736240c16f5e5d2546cbbb70f14d1039353018dfdfce66abc55bec08",
+      "0x0b8c3a84879ba8215157cc4acd36a0cded4ea38431dcaa0afd8e64a4b96033e3"
+    ],
+    "second": [
+      "0x99466495024c2537463bd8e8360560d903c529c3c2e556d3568c35e955f3ec4c",
+      "0x2a37425b21632cb6f66e4caa7183d1bffe8b43e35daa7a72656566af700664f9",
+      "0x385ee98ee9f4ab3af93b0b415445adff047b15a4dddfccbd0fbcc18231dce636",
+      "0x97c43683f746c389a1c2346c5d28e0d7e57e6c4d3817615b8c971f619f5a6242"
+    ],
+    "audit": [
+      "0x2b2e8edc9472713721e2b6a82be3ee8f6ed588552ece1d51a6e0eed95739af15",
+      "0x0db2024db561abee24108ef946a54ed36fc177faae1d4a9788ce16f2f303f396",
+      "0x7f50045df3f7391dc30ea6357918ce6dc1a6cc155d8d831c0f200832fc77ae52",
+      "0x98b6bf4d0665cce2b43040b2fe27d6ede54b1694ff5ea0b4d8f435ce65e94a73"
+    ]
+  },
+  "windows": {
+    "try": [
+      {
+        "connect": 1,
+        "add network": 1
+      }
+    ],
+    "second": [
+      {
+        "connect": 1,
+        "switch": 1
+      }
+    ],
+    "books": [
+      {
+        "connect": 1
+      },
+      {
+        "connect": 1
+      }
+    ],
+    "audit": [
+      {
+        "connect": 1
+      },
+      {
+        "connect": 1
+      },
+      {
+        "connect": 1
+      }
+    ],
+    "advance": [
+      {
+        "connect": 1
+      },
+      {
+        "connect": 1
+      }
+    ],
+    "route": [
+      {
+        "connect": 1
+      },
+      {
+        "connect": 1
+      }
+    ]
+  },
+  "link": "https://quiettill.vercel.app/pay/6/1#amount=2"
+}

@@ -1,6 +1,6 @@
 # Quiet Route browser audit
 
-Generated 2026-12-27T09:38:53.759Z against https://quiettill.vercel.app. Pages: /, /tour, /trust, /verify/1, /docs.
+Generated 2026-12-28T20:28:20.708Z against https://quiettill.vercel.app. Pages: /, /tour, /trust, /verify/1, /docs.
 
 Verdict: **PASS**. With Quiet Route on, no request went from the browser to an RPC or relayer host (zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com, bsc-testnet-rpc.publicnode.com, bsc-prebsc-dataseed.bnbchain.org, data-seed-prebsc-2-s1.bnbchain.org, relayer.testnet.zama.org, ethereum-sepolia-rpc.publicnode.com). With it off, the same pages did, which shows the audit can see such requests.
 
@@ -14,7 +14,7 @@ With the route on, none of these pages needed Zama's key files, so this run does
 | / | up | 1 | 0 | 0 |
 | /tour | up | 1 | 0 | 0 |
 | /trust | up | 1 | 0 | 0 |
-| /verify/1 | up | 1 | 1 | 3 |
+| /verify/1 | up | 1 | 1 | 2 |
 | /docs | up | 1 | 0 | 0 |
 
 ## Quiet Route ON: every host the browser contacted
@@ -29,11 +29,11 @@ With the route on, none of these pages needed Zama's key files, so this run does
 | quiettill.vercel.app | Document | 5 | the page's own files |
 | quiettill.vercel.app | Stylesheet | 5 | the page's own files |
 | blob: URLs (in the page's own memory) | Script | 5 | in-page data and blob URLs (local) |
-| silentrelay15.testnet25.capetown:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
-| nym-exit.ro-12.lunardao.net:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
-| nym-exit.m-nemo.org:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
-| bifrost.nym.blockfend.com:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
-| nym-exit.ca09.bhsysmx.st:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
+| nym-exit.taiwan.nymtech.net.ar:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
+| exits-nl-13.aurorasky.org:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
+| ge1.oceanus-nym-vpn-exit.ch:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
+| nym-exit.tca-node1.nym-node.top:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
+| nym-exit-cz01.hermes-stakepool.de:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
 | quiettill.vercel.app | Other | 1 | the page's own files |
 
 ## Quiet Route OFF: for comparison
@@ -42,7 +42,7 @@ With the route on, none of these pages needed Zama's key files, so this run does
 |---|---|---:|---|
 | quiettill.vercel.app | Script | 66 | the page's own files |
 | quiettill.vercel.app | Font | 30 | the page's own files |
-| quiettill.vercel.app | Fetch | 22 | the page's own files |
+| quiettill.vercel.app | Fetch | 21 | the page's own files |
 | bsc-testnet-rpc.publicnode.com | Fetch | 16 | direct (Quiet Route is off) |
 | blob: URLs (in the page's own memory) | Script | 13 | in-page data and blob URLs (local) |
 | ethereum-sepolia-rpc.publicnode.com | Fetch | 12 | direct (Quiet Route is off) |
