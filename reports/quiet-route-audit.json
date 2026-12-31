@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T20:28:20.708Z",
+  "generatedAt": "2026-12-31T11:05:02.907Z",
   "base": "https://quiettill.vercel.app",
   "quietRouteOn": {
     "route": true,
@@ -57,7 +57,7 @@
       {
         "path": "/trust",
         "chip": "9F3A 07C1 D2B8 E41C 5A90 3B7F 9F3A 07C1 D2B8 E41C 5A90 3B7F Quiet RouteRouteRouted",
-        "text": "HOW PRIVACY WORKS WHAT IS HIDDEN, FROM WHOM, AND WHAT STILL SHOWS W H A T I S H I D D E N , F R O M W H O M , A N D W H A T S T I L L S H O W S Amounts are lock",
+        "text": "HOW PRIVACY WORKS WHAT IS HIDDEN, FROM WHOM, AND WHAT STILL SHOWS W H A T I S H I D D E N , F R O M W H O M , A N D W H A T S T I L L S H O W S Invoices and pay",
         "agent": null,
         "ledger": {
           "on": true,
@@ -99,19 +99,19 @@
               "routed": 1,
               "direct": 0,
               "exception": 0,
-              "blocked": 2,
+              "blocked": 3,
               "leaked": 0
             }
           },
           "latencies": [
-            1092
+            1131
           ]
         },
         "requests": 47,
         "up": true,
         "attempt": 1,
         "routed": 1,
-        "failed": 2
+        "failed": 3
       },
       {
         "path": "/docs",
@@ -189,31 +189,31 @@
         "allowed": "in-page data and blob URLs (local)"
       },
       {
-        "host": "nym-exit.taiwan.nymtech.net.ar:9001",
+        "host": "nym-exit.ro-24.lunardao.net:9001",
         "type": "WebSocket",
         "count": 2,
         "allowed": "websocket to a mixnet gateway (the tunnel itself)"
       },
       {
-        "host": "exits-nl-13.aurorasky.org:9001",
+        "host": "nym-exit.ch-13.spectredao.net:9001",
         "type": "WebSocket",
         "count": 2,
         "allowed": "websocket to a mixnet gateway (the tunnel itself)"
       },
       {
-        "host": "ge1.oceanus-nym-vpn-exit.ch:9001",
+        "host": "nym-exit.ro-5.lunardao.net:9001",
         "type": "WebSocket",
         "count": 2,
         "allowed": "websocket to a mixnet gateway (the tunnel itself)"
       },
       {
-        "host": "nym-exit.tca-node1.nym-node.top:9001",
+        "host": "ch3.oceanus-nym-vpn-exit.ch:9001",
         "type": "WebSocket",
         "count": 2,
         "allowed": "websocket to a mixnet gateway (the tunnel itself)"
       },
       {
-        "host": "nym-exit-cz01.hermes-stakepool.de:9001",
+        "host": "nym-exit.ua00.bhsysmx.st:9001",
         "type": "WebSocket",
         "count": 2,
         "allowed": "websocket to a mixnet gateway (the tunnel itself)"
@@ -252,7 +252,7 @@
       {
         "host": "bsc-testnet-rpc.publicnode.com",
         "type": "Fetch",
-        "count": 16,
+        "count": 14,
         "allowed": null
       },
       {
@@ -286,18 +286,6 @@
         "allowed": "the page's own files"
       },
       {
-        "host": "relayer.testnet.zama.org",
-        "type": "Fetch",
-        "count": 3,
-        "allowed": null
-      },
-      {
-        "host": "relayer.testnet.zama.org",
-        "type": "Other",
-        "count": 3,
-        "allowed": null
-      },
-      {
         "host": "zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com",
         "type": "Fetch",
         "count": 2,
@@ -316,6 +304,18 @@
         "allowed": null
       },
       {
+        "host": "relayer.testnet.zama.org",
+        "type": "Fetch",
+        "count": 1,
+        "allowed": null
+      },
+      {
+        "host": "relayer.testnet.zama.org",
+        "type": "Other",
+        "count": 1,
+        "allowed": null
+      },
+      {
         "host": "ethereum-sepolia-rpc.publicnode.com",
         "type": "Other",
         "count": 1,
@@ -326,25 +326,13 @@
       {
         "host": "bsc-testnet-rpc.publicnode.com",
         "type": "Fetch",
-        "count": 16,
+        "count": 14,
         "allowed": null
       },
       {
         "host": "ethereum-sepolia-rpc.publicnode.com",
         "type": "Fetch",
         "count": 12,
-        "allowed": null
-      },
-      {
-        "host": "relayer.testnet.zama.org",
-        "type": "Fetch",
-        "count": 3,
-        "allowed": null
-      },
-      {
-        "host": "relayer.testnet.zama.org",
-        "type": "Other",
-        "count": 3,
         "allowed": null
       },
       {
@@ -355,6 +343,18 @@
       },
       {
         "host": "bsc-testnet-rpc.publicnode.com",
+        "type": "Other",
+        "count": 1,
+        "allowed": null
+      },
+      {
+        "host": "relayer.testnet.zama.org",
+        "type": "Fetch",
+        "count": 1,
+        "allowed": null
+      },
+      {
+        "host": "relayer.testnet.zama.org",
         "type": "Other",
         "count": 1,
         "allowed": null
