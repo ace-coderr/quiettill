@@ -18,7 +18,7 @@
     "test:lock": "node scripts/route-lock-test.mjs",
     "test:deploy": "tsx --test scripts/token-callback.test.ts",
     "test:wallet": "node scripts/wallet-test.mjs",
-    "test:app": "tsx --test app/test/agent-identity.test.ts app/test/key-files.test.ts"
+    "test:app": "tsx --test app/test/agent-identity.test.ts app/test/key-files.test.ts app/test/lock-step.test.ts"
   },
   "overrides": {
     "@openzeppelin/confidential-contracts": {

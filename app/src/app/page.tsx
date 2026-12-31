@@ -25,7 +25,7 @@ export default function Home() {
             </div>
             <div className="cut" data-reveal style={{ ["--d" as string]: 1 } as React.CSSProperties}>
               <h3>The promise</h3>
-              <p>Amounts are locked on your own device before they reach the chain. Each locked value has a list of who may unlock it, and the contracts compute on the locked numbers without ever opening them.</p>
+              <p>Invoices and payments are locked on your own device before they reach the chain. Each locked value has a list of who may unlock it, and the contracts compute on the locked numbers without ever opening them.</p>
             </div>
           </div>
           <div style={{ marginTop: 40 }}>

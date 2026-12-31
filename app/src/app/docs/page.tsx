@@ -71,7 +71,7 @@ export default function DocsPage() {
         <h2>Who can read what</h2>
         <p>
           The full table, what still leaks, who holds admin powers and what we found when we attacked it are on the <Link href="/trust">privacy page</Link>. In short: the merchant reads everything about its own till, the payer reads the invoice it pays, the lender
-          reads only the advance it paid out and the settlements it receives, a verifier reads only its own yes or no, an auditor reads what the merchant granted until the grant ends, and everyone else sees locked strips.
+          reads only the advance it paid out and the settlements it receives, a verifier reads only its own yes or no, an auditor reads what the merchant granted until the grant ends, and everyone else sees locked strips. One step is public: locking test dollars shows its amount, so the app locks round amounts, and locking well before you pay hides more.
         </p>
       </section>
 

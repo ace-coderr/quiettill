@@ -11,6 +11,7 @@ import { mustRead, useAction, useEvents, usePc, useSend, useWallet, erc20Abi } f
 import { A, creditAbi, escrowAbi, merchantsFrom, useAdvance, useBuckets, useHandle, useRefreshAll, useTerms, type MerchantInfo } from "@/lib/till";
 import { bscTestnet } from "@/lib/chain";
 import { ZERO_HANDLE, errorText, fmtUnits, parseUnits6, shortAddr } from "@/lib/format";
+import { planLock } from "@/lib/lock-step";
 
 function MerchantRow({ m }: { m: MerchantInfo }) {
   const adv = useAdvance(m.id);
@@ -130,7 +131,7 @@ function Liquidity() {
         <label className="field">
           Add liquidity (test dollars)
           <input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="100" />
-          <span className="hint">We mint test dollars if you are short, lock them, and send them to the pool. Test dollars in your wallet: <ChainValue q={usdc}>{(v) => fmtUnits(v)}</ChainValue></span>
+          <span className="hint">If you are short of locked dollars we lock a round amount, because locking is public, then send your exact figure to the pool. Test dollars in your wallet: <ChainValue q={usdc}>{(v) => fmtUnits(v)}</ChainValue></span>
         </label>
         <ErrorNote text={act.error} />
         <button
@@ -140,14 +141,20 @@ function Liquidity() {
           onClick={() =>
             act.run(async () => {
               const wrapped = sdk.createWrappedToken(A.token);
-              const have = await mustRead(usdc, "your test dollars");
-              if (have < units!) {
-                setPhase("Getting test dollars…");
-                await send({ address: A.usdc, abi: erc20Abi, functionName: "mint", args: [w.address!, units! - have] });
+              // Minting and locking are public, so both use a round step, never the figure typed here.
+              setPhase("Checking your balances…");
+              const handle = await wrapped.confidentialBalanceOf(w.address!);
+              const locked = handle === ZERO_HANDLE ? 0n : await wrapped.balanceOf(w.address!);
+              if (units! > locked) {
+                const { lock, mint } = planLock(units!, locked, await mustRead(usdc, "your test dollars"));
+                if (mint > 0n) {
+                  setPhase("Getting test dollars…");
+                  await send({ address: A.usdc, abi: erc20Abi, functionName: "mint", args: [w.address!, mint] });
+                }
+                setPhase(`Locking ${fmtUnits(lock)}, a round amount…`);
+                const s = await wrapped.shield(lock);
+                await pc.waitForTransactionReceipt({ hash: s.txHash, timeout: 180_000 });
               }
-              setPhase("Locking your dollars…");
-              const s = await wrapped.shield(units!);
-              await pc.waitForTransactionReceipt({ hash: s.txHash, timeout: 180_000 });
               setPhase("Sending to the pool…");
               const d = await wrapped.confidentialTransferAndCall(A.credit, units!, "0x");
               await pc.waitForTransactionReceipt({ hash: d.txHash, timeout: 180_000 });

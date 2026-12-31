@@ -24,6 +24,7 @@ import { createConfig } from "@zama-fhe/sdk/viem";
 import { node } from "@zama-fhe/sdk/node";
 import { bscTestnet, type FheChain } from "@zama-fhe/sdk/chains";
 import { CUSDC_MOCK, USDC_MOCK, ZERO_HANDLE, artifact, clients, describeError, need } from "./lib.js";
+import { lockStep } from "../app/src/lib/lock-step.js";
 
 const UNIT = 1_000_000n;
 const RUN_FILE = "deployments/demo-run.json";
@@ -104,13 +105,14 @@ async function main() {
     const r = await who.sdk.encrypt({ values: [{ value, type: "euint64" }], contractAddress: contract, userAddress: who.account.address });
     return [r.encryptedValues[0] as Hex, r.inputProof as Hex] as const;
   }
-  /** Mints free test dollars and locks them, if the wallet holds less than `amount`. */
+  /** Mints free test dollars and locks them, if the wallet holds less than `amount`. Both are public, so both use a round step. */
   async function fund(who: Actor, amount: bigint) {
     const token = who.sdk.createWrappedToken(CUSDC_MOCK);
     const have = await token.balanceOf(who.account.address);
     if (have >= amount) return;
-    await write(who, USDC_MOCK, erc20Abi, "mint", [who.account.address, amount - have], `${who.name}:mint`);
-    const s = await token.shield(amount - have);
+    const step = lockStep(amount - have);
+    await write(who, USDC_MOCK, erc20Abi, "mint", [who.account.address, step], `${who.name}:mint`);
+    const s = await token.shield(step);
     await who.publicClient.waitForTransactionReceipt({ hash: s.txHash });
     note(`${who.name}:shield`, s.txHash);
   }

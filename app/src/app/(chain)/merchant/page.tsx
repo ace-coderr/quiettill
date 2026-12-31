@@ -25,7 +25,7 @@ function Register({ onDone }: { onDone: () => void }) {
   return (
     <Receipt title="Open a till" tag="step 1">
       <div className="stack">
-        <p>Give your business a name your customers will recognise. It is public. Everything about your sales stays private.</p>
+        <p>Give your business a name your customers will recognise. It is public. Your sale figures stay locked.</p>
         <label className="field">
           Business name
           <input className="input" value={name} maxLength={48} onChange={(e) => setName(e.target.value)} placeholder="Corner Coffee" />
@@ -108,7 +108,7 @@ function CreateInvoice({ merchantId }: { merchantId: bigint }) {
         <label className="field">
           Amount (test dollars)
           <input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="25.00" aria-invalid={amount !== "" && units === undefined} />
-          <span className="hint">Locked on your device before it is sent. The chain never sees the number.</span>
+          <span className="hint">Locked on your device before it is sent. The invoice puts no number on the chain.</span>
         </label>
         <label className="field">
           Customer&apos;s wallet address (recommended)

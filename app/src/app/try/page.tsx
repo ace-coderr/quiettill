@@ -13,7 +13,7 @@ const INTRO = [
   { title: "Connect a wallet", detail: "MetaMask or any wallet in your browser.", state: "now" as const },
   { title: "Switch to BNB Smart Chain testnet", detail: "One click. Your wallet adds the network if it does not have it.", state: "todo" as const },
   { title: "Get free test BNB for fees", detail: "From the official faucet. It is worth nothing and takes a minute.", state: "todo" as const },
-  { title: "Get test dollars", detail: "One click mints free test dollars and locks them, so nobody can see your balance.", state: "todo" as const },
+  { title: "Get test dollars", detail: "One click mints 100 free test dollars and locks them. The lock shows 100 on chain; what you spend afterwards is locked.", state: "todo" as const },
   { title: "Open a till", detail: "Give your business a name. You are the merchant now.", state: "todo" as const },
   { title: "Create an invoice", detail: "Type an amount and your second account\u2019s address. The amount is locked on your device before it is sent.", state: "todo" as const },
   { title: "Pay it from a second wallet", detail: "Open the pay link with another account and pay. Name that account on the invoice and only the two of you can read the amount.", state: "todo" as const },

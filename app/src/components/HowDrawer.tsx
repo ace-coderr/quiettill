@@ -37,7 +37,7 @@ export function HowDrawerProvider({ children }: { children: ReactNode }) {
             </p>
             <ol>
               <li>
-                <b>Paying.</b> A customer pays an invoice with locked dollars. Nobody watching the chain can see how much, or what the invoice was for.
+                <b>Paying.</b> A customer pays an invoice with locked dollars. The payment shows no figure on the chain, and nothing says what the invoice was for.
               </li>
               <li>
                 <b>Your books.</b> Only you can unlock your totals. Your wallet signs once, and the numbers appear on your screen only.
@@ -49,6 +49,7 @@ export function HowDrawerProvider({ children }: { children: ReactNode }) {
                 <b>Repaying.</b> A fixed share of each sale goes to repay the advance automatically, so there is nothing to chase.
               </li>
             </ol>
+            <p>Locking dollars is public, so we lock round amounts. Locking well before you pay hides more.</p>
             <p className="muted small">If you are not allowed to unlock a value, it stays a dark strip. That is the point.</p>
             <Link href="/trust" className="btn small" onClick={() => setShow(false)}>
               Read the full privacy breakdown

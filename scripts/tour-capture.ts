@@ -153,7 +153,7 @@ async function capture(id: bigint, story: string): Promise<unknown> {
     await add({
       key: "approved",
       title: "The advance paid out",
-      explain: "The lender sent this and has to know it. So the lender can read this one, and nobody else can.",
+      explain: "The lender sends it and the merchant receives it, so both can read this one. A stranger cannot.",
       kind: "usdc",
       contract: "credit",
       handle: approved,

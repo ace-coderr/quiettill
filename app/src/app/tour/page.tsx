@@ -141,7 +141,7 @@ export default function TourPage() {
                 </li>
               ))}
             </ul>
-            <p className="small muted">The key service refused every seat that was not allowed. Those refusals are real too, and are shown as they came back.</p>
+            <p className="small muted">The key service refused every seat that was not allowed. Those refusals are real too, and are shown as they came back. These demo payments were made before the app locked round amounts, so a watcher could work some of them out from the locks beside them.</p>
             <button className="btn seal" type="button" onClick={() => go(0)}>
               Start the tour
             </button>

@@ -121,7 +121,7 @@ function QuietRouteSection() {
 export default function TrustPage() {
   return (
     <div className="wrap page">
-      <PageHead eyebrow="How privacy works" title="What is hidden, from whom, and what still shows" lede={<>Amounts are locked on your own device before they reach the chain. Each locked value has a list of who may unlock it. Here is the whole list.</>}>The exact list of who can read what, what still leaks, what each action costs the chain to compute, and who holds admin powers.</PageHead>
+      <PageHead eyebrow="How privacy works" title="What is hidden, from whom, and what still shows" lede={<>Invoices and payments are locked on your own device before they reach the chain. Each locked value has a list of who may unlock it. Here is the whole list.</>}>The exact list of who can read what, what still leaks, what each action costs the chain to compute, and who holds admin powers.</PageHead>
 
       <section className="stack">
         <h2>Who can unlock what</h2>

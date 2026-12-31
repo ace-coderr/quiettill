@@ -107,7 +107,7 @@ export function LiveTiles() {
             ))}
       </div>
       <p className="small" style={{ marginTop: 14, color: "#595959" }}>
-        Counted from events on the BNB testnet. We count; we never add up money, because nobody can, and that is the point.
+        Counted from events on the BNB testnet. We count; we never add up money, because those events carry no amounts, and that is the point.
       </p>
     </div>
   );

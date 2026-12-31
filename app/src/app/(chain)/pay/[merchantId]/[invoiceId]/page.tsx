@@ -11,6 +11,7 @@ import { Clerk } from "@/components/Clerk";
 import { useHow } from "@/components/HowDrawer";
 import { mustRead, useWallet, useSend, usePc, erc20Abi } from "@/lib/hooks";
 import { useReveal } from "@/lib/reveal";
+import { planLock } from "@/lib/lock-step";
 import { A, routerAbi, useInvoice, useMerchantPublic } from "@/lib/till";
 import { bscTestnet } from "@/lib/chain";
 import { ZERO_HANDLE, errorText, fmtUnits, parseUnits6, shortAddr, txUrl } from "@/lib/format";
@@ -23,7 +24,7 @@ const TITLES: Record<StepKey, [string, string]> = {
   unlock: ["See what you owe", "Your wallet signs once to show you the amount."],
   dollars: ["Get test dollars", "Free test money, only if you do not have enough."],
   lock: ["Lock your dollars", "Turns test dollars into private ones. Two quick approvals."],
-  pay: ["Pay the invoice", "One approval. The amount is hidden on the chain."],
+  pay: ["Pay the invoice", "One approval. The payment shows no amount on the chain."],
   confirm: ["Check the result", "Read the receipt only you and the merchant can open."],
 };
 
@@ -126,21 +127,22 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
       // An empty handle means this wallet never held locked dollars. Any other failure stops here: guessing zero would lock more money.
       const locked = await wrapped.confidentialBalanceOf(w.address);
       const confidential = locked === ZERO_HANDLE ? 0n : await wrapped.balanceOf(w.address);
-      const need = amount > confidential ? amount - confidential : 0n;
-      if (need > 0n) {
-        const have = await mustRead(usdc, "your test dollars");
-        if (have < need) {
-          mark("dollars", "now", `Getting ${fmtUnits(need - have)} test dollars…`);
-          await send({ address: A.usdc, abi: erc20Abi, functionName: "mint", args: [w.address, need - have] });
+      if (amount > confidential) {
+        // Minting and locking are public, so both use a round step, never the shortfall.
+        const { lock, mint } = planLock(amount, confidential, await mustRead(usdc, "your test dollars"));
+        if (mint > 0n) {
+          mark("dollars", "now", `Getting ${fmtUnits(mint)} test dollars…`);
+          await send({ address: A.usdc, abi: erc20Abi, functionName: "mint", args: [w.address, mint] });
         }
-        mark("dollars", "done", have < need ? "Test dollars received" : "You already have enough");
+        mark("dollars", "done", mint > 0n ? "Test dollars received" : "You already have enough");
 
         // 3. shield
         current = "lock";
-        mark("lock", "now", "Approve in your wallet…");
-        const shielded = await wrapped.shield(need);
+        const why = `Locking ${fmtUnits(lock)}, a round amount, so nobody can guess the price. The rest stays yours.`;
+        mark("lock", "now", why);
+        const shielded = await wrapped.shield(lock);
         await pc.waitForTransactionReceipt({ hash: shielded.txHash, timeout: 180_000 });
-        mark("lock", "done", `${fmtUnits(need)} locked`);
+        mark("lock", "done", why);
       } else {
         mark("dollars", "done", "You already have enough locked dollars");
         mark("lock", "done", "Nothing to lock");
@@ -188,8 +190,8 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
 
   return (
     <div className="wrap page">
-      <PageHead eyebrow="Customer · Pay" title="Pay this invoice" lede={<>The amount is locked before it leaves your device. The chain, and everyone watching it, sees a locked number.</>}>
-        Pay one invoice a merchant sent you, from your wallet, without showing anyone the amount.
+      <PageHead eyebrow="Customer · Pay" title="Pay this invoice" lede={<>The payment is locked before it leaves your device. The chain, and everyone watching it, sees a locked number for it.</>}>
+        Pay one invoice a merchant sent you, from your wallet, without putting the price on the chain.
       </PageHead>
       <div className="pay-shell stack">
         <Receipt title={`Invoice #${invoiceId}`} tag={merchant.data ? merchant.data.name : "…"}>

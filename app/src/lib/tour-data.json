@@ -1,6 +1,6 @@
 {
  "chainId": 97,
- "capturedAt": "2026-12-28T19:34:24.935Z",
+ "capturedAt": "2026-12-31T10:29:33.086Z",
  "note": "Values were read by the merchant's wallet and the lender's wallet through the live key service. A seat that could not read a value is recorded as refused.",
  "tills": [
   {
@@ -8,9 +8,9 @@
    "name": "QuietTill Demo Bakery",
    "story": "A healthy till: an advance is running and it is on schedule.",
    "status": "OnSchedule",
-   "checksDone": 0,
+   "checksDone": 1,
    "checksInTerm": 8,
-   "lastCheckTx": null,
+   "lastCheckTx": "0x12cb922f418d393b9c4f2776ef6eac915b7078e0a2f86a4a45d3397f2655d7b0",
    "drawTx": "0xb98c4ff7dc457cc6c35ca8677d4754912b2c7378181ccf60b0f8e5dcd22254b0",
    "steps": [
     {
@@ -91,7 +91,7 @@
     {
      "key": "approved",
      "title": "The advance paid out",
-     "explain": "The lender sent this and has to know it. So the lender can read this one, and nobody else can.",
+     "explain": "The lender sends it and the merchant receives it, so both can read this one. A stranger cannot.",
      "kind": "usdc",
      "contract": "credit",
      "handle": "0x9db091be23f13806b5f8392db424ad757c10934872ff00000000000000610500",
@@ -249,7 +249,7 @@
     {
      "key": "approved",
      "title": "The advance paid out",
-     "explain": "The lender sent this and has to know it. So the lender can read this one, and nobody else can.",
+     "explain": "The lender sends it and the merchant receives it, so both can read this one. A stranger cannot.",
      "kind": "usdc",
      "contract": "credit",
      "handle": "0x2d7294d957b6fe87cc77485194f0d1cbb7e194a2e7ff00000000000000610500",
@@ -407,7 +407,7 @@
     {
      "key": "approved",
      "title": "The advance paid out",
-     "explain": "The lender sent this and has to know it. So the lender can read this one, and nobody else can.",
+     "explain": "The lender sends it and the merchant receives it, so both can read this one. A stranger cannot.",
      "kind": "usdc",
      "contract": "credit",
      "handle": "0x0b013ff39af34666207437bd42a4b9698631c67f27ff00000000000000610500",
