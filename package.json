@@ -11,7 +11,7 @@
     "deploy": "tsx --env-file=.env scripts/deploy.ts",
     "phase1": "tsx --env-file=.env scripts/phase1.ts",
     "readme": "tsx scripts/build-readme.mts",
-    "test:route": "tsx --test app/test/route-core.test.ts",
+    "test:route": "tsx --test app/test/route-core.test.ts app/test/route-recovery.test.ts",
     "quiet-route:report": "tsx --env-file=.env scripts/quiet-route-report.ts",
     "quiet-route:audit": "node scripts/quiet-route-audit.mjs",
     "quiet-route:publish": "node scripts/quiet-route-publish.mjs",

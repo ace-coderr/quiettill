@@ -6,7 +6,7 @@
  * every TCP connection the process opens and reports any that is not the tunnel itself.
  */
 import dc from "node:diagnostics_channel";
-import { bringUp, createRouter, KEY_MATERIAL_HOST, TUNNEL_HOSTS, type Fetch, type Router } from "./route-core.js";
+import { bringUp, createRouter, proveExit, watchExit, within, KEY_MATERIAL_HOST, SETUP_LIMIT_MS, SILENT_LIMIT_MS, TUNNEL_HOSTS, type Fetch, type Router, type TunnelState } from "./route-core.js";
 
 export const QUIET = process.env.QUIET_ROUTE === "1";
 
@@ -27,6 +27,25 @@ let nativeFetch: Fetch = (...a) => fetch(...a);
 
 export class RouteUnavailable extends Error {}
 
+/** What to tell a caller once the exit has gone silent. The tunnel is once per process, so only a restart gets another one. */
+export const EXIT_LOST =
+  "Quiet Route is on and the mixnet exit has stopped answering. Nothing is sent directly. Restart this server to get a new exit. If a transaction was being sent, check the chain before you repeat it.";
+
+let stateFn: (() => Promise<TunnelState>) | undefined;
+
+const probe = async () => {
+  const r = await mixFn!(process.env.QUIETTILL_RPC || "https://bsc-testnet-rpc.publicnode.com", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] }), signal: AbortSignal.timeout(60_000) });
+  if (!r.ok) throw new Error(`probe answered ${r.status}`);
+};
+
+const exit = watchExit({
+  probe: () => proveExit({ probe, state: stateFn, limitMs: SILENT_LIMIT_MS }),
+  onChange: (lost) => process.stderr.write(lost ? `quiet route: the exit stopped answering. Restart this server to get a new one.\n` : "quiet route: the exit is answering again\n"),
+});
+
+/** True once the exit that was working has gone silent. */
+export const exitLost = () => QUIET && exit.isLost();
+
 function nodeSupportsCheck(): boolean {
   const [major, minor] = process.versions.node.split(".").map(Number) as [number, number];
   return major === 22 ? minor >= 17 : major === 24 ? minor >= 2 : major >= 25;
@@ -40,6 +59,8 @@ const router: Router = createRouter({
     return mixFn!;
   },
   timeoutMs: 60_000,
+  exit,
+  lostHint: "Restart this server to get a new exit.",
 });
 
 /** For every viem transport. */
@@ -73,16 +94,23 @@ export function routeReady(): Promise<void> {
     try {
       const m = await import("@nymproject/mix-fetch");
       mixFn = m.mixFetch as unknown as Fetch;
+      stateFn = () => m.getTunnelState() as Promise<TunnelState>;
       await bringUp({
-        setup: () => m.setupMixTunnel(),
+        setup: () => within(m.setupMixTunnel(), SETUP_LIMIT_MS),
         setupAttempts: 1, // the tunnel can only be set up once per page or process; another try means a new page or process
-        probe: async () => {
-          const r = await mixFn!(process.env.QUIETTILL_RPC || "https://bsc-testnet-rpc.publicnode.com", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] }), signal: AbortSignal.timeout(60_000) });
-          if (!r.ok) throw new Error(`probe answered ${r.status}`);
-        },
+        probe: () => proveExit({ probe, state: stateFn }),
+        probeAttempts: 1,
         log: (x) => process.stderr.write(`quiet route: ${x}\n`),
       });
       setupMs = Date.now() - t0;
+      // The library's own verdict on a silent exit comes later than ours, and is final.
+      const watch = setInterval(() => {
+        void stateFn!().then(
+          (s) => s.state === "failed" && (clearInterval(watch), exit.fail()),
+          () => {},
+        );
+      }, 5_000);
+      watch.unref();
       phase = "app";
       status = "routed";
       // Everything else in this process that uses fetch (the relayer client does) is diverted through the tunnel too.
@@ -103,7 +131,7 @@ export async function stopRoute() {
   if (!QUIET || status !== "routed") return;
   try {
     const m = await import("@nymproject/mix-fetch");
-    await m.disconnectMixTunnel();
+    await within(m.disconnectMixTunnel(), 5_000); // a dead tunnel must not keep the server from exiting
   } catch {
     /* already down */
   }

@@ -138,7 +138,7 @@ function Pay({ merchantId, invoiceId }: { merchantId: bigint; invoiceId: bigint 
 
         // 3. shield
         current = "lock";
-        const why = `Locking ${fmtUnits(lock)}, a round amount, so nobody can guess the price. The rest stays yours.`;
+        const why = `Locking ${fmtUnits(lock)}, a round amount, so the exact price does not show. The rest stays yours.`;
         mark("lock", "now", why);
         const shielded = await wrapped.shield(lock);
         await pc.waitForTransactionReceipt({ hash: shielded.txHash, timeout: 180_000 });

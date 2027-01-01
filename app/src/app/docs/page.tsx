@@ -110,7 +110,10 @@ QUIETTILL_READ_ONLY=1 QUIETTILL_PRIVATE_KEY=<your test key> node dist/index.js`}
         <p>
           An agent that asks for proofs or reads books can give itself an on-chain identity (ERC-8004). <code>register_agent_identity</code> shows the cost first and sends only after you confirm; it refuses a wallet that belongs to a till. <code>get_agent_identity</code> looks one up. The key is read from the server&apos;s own environment and is never passed to a tool.
         </p>
-        <p className="small muted">Set QUIET_ROUTE=1 to send every network call of the server (RPC reads, transaction broadcast, relayer) through the Nym mixnet. It refuses to send anything until the mixnet is up. The tool quiet_route_status shows where traffic went.</p>
+        <p className="small muted">Set QUIET_ROUTE=1 to send every network call of the server (RPC reads, transaction broadcast, relayer) through the Nym mixnet. It refuses to send anything until the mixnet is up. The tool quiet_route_status shows where traffic went. If the exit goes silent, calls say to restart the server.</p>
+        <p className="small muted">
+          Through the mixnet, payments and pay links are slow: their proof is about 38 KB, and the mixnet client stalls on uploads over about 11 KB (<a className="link" href="https://github.com/nymtech/nym/issues/7569" target="_blank" rel="noreferrer">nymtech/nym#7569</a>). Allow a few minutes.
+        </p>
       </section>
 
       <section className="stack" style={{ marginTop: 40 }}>

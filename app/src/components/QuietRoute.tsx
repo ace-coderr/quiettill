@@ -4,6 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import { Clerk } from "./Clerk";
 import { LOCK_FAILED, retryQuietRoute, setQuietRoute, useQuietRoute } from "@/lib/route";
 
+/** One sentence on what a failed route means for the person, shared with the notice on narrow screens. */
+export function routeAdvice(r: { error: string | null; lost: boolean; gaveUp: boolean; tries: number }) {
+  if (r.lost) return "Nothing is sent directly. A request already on its way may not have arrived. Switching reloads the page and picks another exit.";
+  if (r.error === LOCK_FAILED) return "Nothing was sent. Reading the chain and unlocking numbers are paused while Quiet Route is on.";
+  if (r.gaveUp) return `${r.tries} exits were tried. Reading the chain and unlocking numbers are paused while Quiet Route is on.`;
+  return "The page was not reloaded, so nothing you started is lost. Retry reloads it and picks another exit.";
+}
+
+export function routeHeadline(r: { error: string | null; lost: boolean; gaveUp: boolean }) {
+  if (r.error === LOCK_FAILED) return LOCK_FAILED;
+  if (r.lost) return "The mixnet exit stopped answering.";
+  return r.gaveUp ? "The mixnet is not responding. Nothing was sent." : "The mixnet exit did not answer. Nothing was sent.";
+}
+
 const LABEL = { off: "Off", connecting: "Connecting…", routed: "Routed", failed: "Not connected" } as const;
 
 /** The Quiet Route switch for the navbar: a toggle, a status chip, the median latency and a plain explainer. */
@@ -42,7 +56,15 @@ export function QuietRoute() {
         <i aria-hidden="true" />
         <span className="qlong">Quiet Route</span>
         <span className="qshort">Route</span>
-        <b>{LABEL[r.status]}</b>
+        {r.status === "connecting" && r.attempt > 1 ? (
+          <b className="qtry" role="status">
+            Finding a working
+            <br />
+            exit, try {r.attempt} of {r.tries}
+          </b>
+        ) : (
+          <b>{r.lost ? "Exit silent" : LABEL[r.status]}</b>
+        )}
         {r.status === "routed" && r.latencyMs !== undefined && <small>{(r.latencyMs / 1000).toFixed(1)}s</small>}
       </button>
       {open && (
@@ -50,10 +72,10 @@ export function QuietRoute() {
           {r.status === "failed" ? (
             <div className="stack">
               <p>
-                <b>{r.error === LOCK_FAILED ? LOCK_FAILED : "The mixnet gateway didn't answer. Try again to use a different one."}</b>
+                <b>{routeHeadline(r)}</b>
               </p>
-              <p className="small">Nothing was sent. Reading the chain and unlocking numbers are paused while Quiet Route is on.</p>
-              {r.error && r.error !== LOCK_FAILED && (
+              <p className="small">{routeAdvice(r)}</p>
+              {r.error && r.error !== LOCK_FAILED && !r.lost && (
                 <details className="qroute-details">
                   <summary>Details</summary>
                   <p>{r.error}</p>
@@ -61,7 +83,7 @@ export function QuietRoute() {
               )}
               <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
                 <button className="btn small seal" type="button" onClick={retryQuietRoute}>
-                  Try again
+                  {r.lost ? "Switch exit" : "Retry"}
                 </button>
                 <button className="btn small ghost" type="button" onClick={() => setQuietRoute(false)}>
                   Turn it off and continue directly
@@ -83,7 +105,7 @@ export function QuietRoute() {
               </p>
               {r.on && (
                 <p className="small muted">
-                  {r.status === "connecting" ? "Connecting to the mixnet…" : `Connected${r.setupMs ? ` in ${(r.setupMs / 1000).toFixed(1)}s` : ""}.`} Requests so far: {routed} through the mixnet, {direct} direct (the page&apos;s own files).
+                  {r.status === "connecting" ? (r.attempt > 1 ? `Finding a working exit, try ${r.attempt} of ${r.tries}. Nothing is sent until one answers.` : "Connecting to the mixnet…") : `Connected${r.setupMs ? ` in ${(r.setupMs / 1000).toFixed(1)}s` : ""}.`} Requests so far: {routed} through the mixnet, {direct} direct (the page&apos;s own files).
                 </p>
               )}
               <p className="small muted">Changing this reloads the page. Your choice is remembered in this browser.</p>

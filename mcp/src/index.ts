@@ -13,7 +13,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { QUIET, RouteUnavailable, routeReady, routeReport, routedFetch, stopRoute } from "./route.js";
+import { EXIT_LOST, QUIET, RouteUnavailable, exitLost, routeReady, routeReport, routedFetch, stopRoute } from "./route.js";
 import { createPublicClient, createWalletClient, formatEther, formatUnits, getAddress, http, parseAbi, parseEventLogs, parseUnits, zeroAddress, type Address, type Hex } from "viem";
 import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { bscTestnet as viemBsc } from "viem/chains";
@@ -104,6 +104,7 @@ async function requireNetwork() {
     throw new ToolError(e instanceof RouteUnavailable ? e.message : "Quiet Route is on but the mixnet could not be reached. Nothing was sent.");
   });
   const id = await publicClient.getChainId().catch((e) => {
+    if (exitLost()) throw new ToolError(EXIT_LOST);
     if (QUIET && (e as { cause?: { name?: string } })?.cause?.name === "RouteError") throw new ToolError("Quiet Route is on and the mixnet did not answer in time. Nothing was sent. Try again.");
     throw new ToolError("Could not reach the RPC endpoint. Check QUIETTILL_RPC and your connection.");
   });
@@ -140,6 +141,7 @@ const fail = (text: string) => ({ isError: true, content: [{ type: "text" as con
 /** Plain-English text for anything that goes wrong. Never includes keys or amounts. */
 function explain(e: unknown): string {
   if (e instanceof ToolError) return e.message;
+  if (exitLost()) return EXIT_LOST; // the libraries in between would only say "HTTP request failed"
   const m = scrub(RPC, String((e as { shortMessage?: string; message?: string })?.shortMessage ?? (e as Error)?.message ?? e));
   if (/No active delegation|DelegationExpired|DelegationNotFound/i.test(m)) return "No access: there is no active delegation from the merchant to this key (it may have expired or been revoked).";
   if (/not entitled/i.test(m)) return "No access: this key is not allowed to read that value.";

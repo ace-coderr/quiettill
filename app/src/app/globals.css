@@ -2112,6 +2112,32 @@ table.t.acl th:first-child {
 .qroute-chip small {
   color: #b5b5b5;
 }
+.qroute-chip .qtry {
+  line-height: 1.15;
+  text-align: left;
+}
+.qroute-chip:has(.qtry) .qshort {
+  display: none;
+}
+/* The same news on the page itself where the chip is inside the menu. */
+.qroute-narrow {
+  display: none;
+}
+@media (max-width: 1040px) {
+  /* Fixed to the bottom: at the top of the page it would sit behind the header and scroll away. */
+  .qroute-narrow {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    z-index: 45;
+  }
+  .qroute-narrow .callout {
+    margin: 0;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+  }
+}
 .qroute-clerk {
   width: 22px;
   height: 22px;

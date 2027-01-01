@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { RPC_FALLBACK, RPC_LOGS, RPC_PRIMARY } from "./consts";
 import keyFiles from "./key-files.json";
 import { PREF_KEY, applyLock, lockHolds, recoverFromStaleLock } from "./lock";
-import { RouteError, bringUp, createRouter, median, type Fetch, type HostCounts, type RouteStatus } from "./route-core";
+import { MAX_TRIES, RouteError, SILENT_LIMIT_MS, createRouter, createTries, median, proveExit, startExit, watchExit, type Fetch, type HostCounts, type RouteStatus, type TunnelState } from "./route-core";
 
 export { RouteError };
 export type { RouteStatus };
@@ -36,6 +36,13 @@ interface Snapshot {
   hosts: Record<string, HostCounts>;
   /** Off, but this page is an old copy that still refuses direct connections, and loading it afresh did not help. */
   stuck: boolean;
+  /** Which try at finding a working exit this page load is, of `tries`. */
+  attempt: number;
+  tries: number;
+  /** The tunnel was up and the exit has since gone silent. */
+  lost: boolean;
+  /** Every automatic try failed. */
+  gaveUp: boolean;
   version: number;
 }
 
@@ -44,6 +51,10 @@ let status: RouteStatus = "off";
 let error: string | null = null;
 let setupMs: number | null = null;
 let stuck = false;
+let attempt = 1;
+let lost = false;
+let gaveUp = false;
+let busy = false;
 let version = 0;
 let snap: Snapshot | undefined;
 const listeners = new Set<() => void>();
@@ -57,23 +68,70 @@ function emit() {
 function snapshot(): Snapshot {
   return (snap ??= {
     on,
-    status,
+    status: lost ? "failed" : status,
     error,
     setupMs,
     latencyMs: median(router.ledger.latencies.slice(-10)),
     samples: router.ledger.latencies.length,
     hosts: router.ledger.hosts,
     stuck,
+    attempt,
+    tries: MAX_TRIES,
+    lost,
+    gaveUp,
     version,
   });
 }
 
-const SERVER_SNAPSHOT: Snapshot = { on: false, status: "off", error: null, setupMs: null, latencyMs: undefined, samples: 0, hosts: {}, stuck: false, version: 0 };
+const SERVER_SNAPSHOT: Snapshot = { on: false, status: "off", error: null, setupMs: null, latencyMs: undefined, samples: 0, hosts: {}, stuck: false, attempt: 1, tries: MAX_TRIES, lost: false, gaveUp: false, version: 0 };
 
 /** A tiny JSON-RPC read through the tunnel: proves it carries traffic, not just that it is connected. */
 async function probe(mix: Fetch) {
   const r = await mix(RPC_PRIMARY, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] }), signal: AbortSignal.timeout(60_000) });
   if (!r.ok) throw new Error(`probe answered ${r.status}`);
+}
+
+/** The automatic tries of this tab. A browser that blocks sessionStorage gets none, so it can never reload in a loop. */
+const tries = createTries({
+  read: () => window.sessionStorage.getItem(TRY_KEY),
+  write: (v) => window.sessionStorage.setItem(TRY_KEY, v),
+  remove: () => window.sessionStorage.removeItem(TRY_KEY),
+});
+const TRY_KEY = "qt:route-try";
+
+let mixNow: Fetch | undefined;
+let stateNow: (() => Promise<TunnelState>) | undefined;
+
+/** After start-up: a silent exit is said so, never reloaded away from under the person. */
+const exit = watchExit({
+  probe: () => (mixNow ? proveExit({ probe: () => probe(mixNow!), state: stateNow, limitMs: SILENT_LIMIT_MS }) : Promise.resolve()),
+  onChange: (next) => {
+    lost = next;
+    error = next ? "The exit stopped answering." : null;
+    emit();
+  },
+});
+
+/**
+ * Has the person started something that a reload would throw away: pressed a button, typed, or opened a wallet request?
+ * The route's own switch and the menus that only open and close do not count.
+ */
+function watchUse() {
+  const mark = (e: Event) => {
+    const t = e.target as Element | null;
+    if (!t?.closest || t.closest(".qroute")) return;
+    if (e.type === "click") {
+      const control = t.closest("button, input, select, textarea, label, summary, [role=button]");
+      if (!control || control.matches("[aria-expanded], [aria-haspopup], .menubtn")) return;
+    }
+    busy = true;
+  };
+  for (const type of ["click", "input", "change"]) document.addEventListener(type, mark, true);
+}
+
+/** Also true for a form the browser filled in by itself, or one typed in before these listeners were in place. */
+function inUse() {
+  return busy || [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("main input, main textarea")].some((i) => i.type !== "checkbox" && i.value !== i.defaultValue);
 }
 
 let tunnel: Promise<Fetch> | undefined;
@@ -96,35 +154,64 @@ function freshClientId() {
 export const LOCK_FAILED = "This browser did not apply the lock that stops direct connections, so nothing is sent.";
 
 /**
- * One bring-up per page, shared by every caller. The library cannot set the tunnel up twice in a page, so a failure is kept:
- * every later request fails with the first reason, and Retry is a reload.
+ * One bring-up per page, shared by every caller. The library cannot set the tunnel up twice in a page, so another try is
+ * another page load: by itself while nothing would be lost, otherwise when the person presses Retry.
  */
 function ensureTunnel(): Promise<Fetch> {
   tunnel ??= (async () => {
     status = "connecting";
     error = null;
+    attempt = tries.attempt();
     emit();
     const t0 = performance.now();
-    try {
-      if (!(await lockHolds())) throw new Error(LOCK_FAILED);
-      const m = await import("@nymproject/mix-fetch");
-      const clientId = freshClientId();
-      await bringUp({
-        setup: () => m.setupMixTunnel({ clientId }),
-        setupAttempts: 1, // the tunnel can only be set up once per page or process; another try means a new page or process
-        probe: () => probe(m.mixFetch as unknown as Fetch),
-        log: (x) => console.info("quiet route:", x),
-      });
-      setupMs = Math.round(performance.now() - t0);
-      status = "routed";
-      emit();
-      return m.mixFetch as unknown as Fetch;
-    } catch (e) {
+    const fail = (e: Error, out: boolean) => {
       status = "failed";
-      error = e instanceof Error ? e.message : String(e);
+      gaveUp = out;
+      error = e.message;
       emit();
-      throw e;
+      return e;
+    };
+    // A missing lock is this browser's doing, not the exit's: another page load would not change it.
+    if (!(await lockHolds())) throw fail(new Error(LOCK_FAILED), false);
+    let mix: Fetch | undefined;
+    let upAt: number | undefined;
+    let state: (() => Promise<TunnelState>) | undefined;
+    const started = await startExit({
+      tries,
+      busy: inUse,
+      setup: async () => {
+        const m = await import("@nymproject/mix-fetch");
+        mix = m.mixFetch as unknown as Fetch;
+        state = () => m.getTunnelState() as Promise<TunnelState>;
+        await m.setupMixTunnel({ clientId: freshClientId() }); // once per page: another try means a new page
+        upAt = performance.now();
+      },
+      probe: () => probe(mix!),
+      state: () => state!(),
+    });
+    if (!started.ok) {
+      const { next, error: why } = started;
+      console.info(`quiet route: try ${attempt} of ${MAX_TRIES} failed (${why.message.slice(0, 160)}), ${next === "switch" ? "loading again for another exit" : next === "offer" ? "not reloading" : "giving up"}`);
+      if (next !== "switch") throw fail(why, next === "give-up");
+      attempt += 1;
+      emit();
+      window.location.reload();
+      return new Promise<Fetch>(() => {}); // requests wait for the next page, nothing is sent from this one
     }
+    setupMs = Math.round(performance.now() - t0);
+    console.info(`quiet route: working exit on try ${attempt}, ready in ${setupMs} ms, first answer ${Math.round(performance.now() - upAt!)} ms after setup`);
+    mixNow = mix;
+    stateNow = state;
+    status = "routed";
+    // The library's own verdict on a silent exit comes later than ours, and is final.
+    const watch = window.setInterval(() => {
+      void state!().then(
+        (x) => x.state === "failed" && (window.clearInterval(watch), exit.fail()),
+        () => {},
+      );
+    }, 5_000);
+    emit();
+    return mix!;
   })();
   return tunnel;
 }
@@ -135,6 +222,8 @@ const router = createRouter({
   isOn: () => on,
   nativeFetch: (...a) => nativeFetch(...a),
   getMix: ensureTunnel,
+  exit,
+  lostHint: "Use Switch exit under Quiet Route.",
   origin: typeof window === "undefined" ? undefined : window.location.origin,
   // Zama's two public key files come from this site's own checked copy, so no third party is asked for them.
   mirror: (url) => {
@@ -171,6 +260,10 @@ export function installQuietRoute() {
   on = readPref();
   if (on) applyLock(); // normally in place already, from the first script in the page
   status = on ? "connecting" : "off";
+  if (on) {
+    attempt = tries.attempt();
+    watchUse();
+  }
   followChoice();
   window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => router.routedFetch(input as never, init)) as typeof window.fetch;
   const open = XMLHttpRequest.prototype.open;
@@ -179,7 +272,7 @@ export function installQuietRoute() {
     return (open as (...a: unknown[]) => void).call(this, method, url, ...rest);
   } as typeof XMLHttpRequest.prototype.open;
   // Read-only counters (hosts and timings, never a request body), so the audit script can check what went where.
-  Object.defineProperty(window, "__quietRoute", { get: () => ({ on, status, hosts: router.ledger.hosts, latencies: [...router.ledger.latencies] }) });
+  Object.defineProperty(window, "__quietRoute", { get: () => ({ on, status: lost ? "failed" : status, attempt, lost, gaveUp, hosts: router.ledger.hosts, latencies: [...router.ledger.latencies] }) });
   console.info(`quiet route: ${on ? "ON" : "off"}; fails closed; own files and the tunnel bootstrap (${"validator.nymtech.net"}) stay direct`);
   if (on) void ensureTunnel().catch(() => {});
   emit();
@@ -222,11 +315,13 @@ function followChoice() {
 /** Changing the choice reloads the page: encryption runs on the page's main thread only when routed, and the policy changes. */
 export function setQuietRoute(next: boolean) {
   writePref(next);
+  tries.reset();
   window.location.reload();
 }
 
 /** The tunnel can be set up once per page, so trying again means a fresh page: it picks another gateway and exit. */
 export function retryQuietRoute() {
+  tries.reset();
   window.location.reload();
 }
 

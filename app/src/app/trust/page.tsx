@@ -108,6 +108,12 @@ function QuietRouteSection() {
       </div>
       <ul className="small muted">
         <li>It is slower: a few seconds per request and 10 to 60 seconds to connect the first time. Latency is the price of not being traceable.</li>
+        <li>
+          Payments and pay links are slower still: their proof is about 38 KB, and the mixnet client stalls on uploads over about 11 KB (<a className="link" href="https://github.com/nymtech/nym/issues/7569" target="_blank" rel="noreferrer">nymtech/nym#7569</a>). The page allows 3 minutes for that upload.
+        </li>
+        <li>
+          Some mixnet exits forward nothing (<a className="link" href="https://github.com/nymtech/nym/issues/7548" target="_blank" rel="noreferrer">nymtech/nym#7548</a>). The page notices and loads again with another one, 3 tries at most, but never once you have started something. If an exit goes silent later, it offers to switch.
+        </li>
         <li>If the mixnet cannot be reached, nothing is sent. The page asks you to try again or to turn Quiet Route off. It never quietly goes direct.</li>
         <li>The check that catches a bypass: the browser blocks every other host while Quiet Route is on (a page policy), a guard counts any request it cannot divert, and the report and the MCP server watch every new network connection of the process.</li>
         <li>

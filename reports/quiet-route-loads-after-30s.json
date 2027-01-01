@@ -1,0 +1,150 @@
+{
+  "base": "http://localhost:3311",
+  "at": "2027-01-01T02:31:44.019Z",
+  "parallel": 1,
+  "summary": {
+    "loads": 12,
+    "routed": 12,
+    "medianSecondsToRoute": 34.7,
+    "slowestRoutedSeconds": 77.5,
+    "medianSecondsAllLoads": 34.7
+  },
+  "loads": [
+    {
+      "n": 1,
+      "result": "routed",
+      "seconds": 77.5,
+      "tries": 2,
+      "documents": 4,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "try 1 of 3 failed (no answer through the mixnet after 30 s), loading again for another exit",
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 2, 28457 ms"
+      ]
+    },
+    {
+      "n": 2,
+      "result": "routed",
+      "seconds": 39.4,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, 38178 ms"
+      ]
+    },
+    {
+      "n": 3,
+      "result": "routed",
+      "seconds": 35.9,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, 34991 ms"
+      ]
+    },
+    {
+      "n": 4,
+      "result": "routed",
+      "seconds": 76,
+      "tries": 2,
+      "documents": 4,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "try 1 of 3 failed (no answer through the mixnet after 30 s), loading again for another exit",
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 2, 30317 ms"
+      ]
+    },
+    {
+      "n": 5,
+      "result": "routed",
+      "seconds": 42.4,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, 41658 ms"
+      ]
+    },
+    {
+      "n": 6,
+      "result": "routed",
+      "seconds": 37.4,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, 36111 ms"
+      ]
+    },
+    {
+      "n": 7,
+      "result": "routed",
+      "seconds": 33.4,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, 32145 ms"
+      ]
+    },
+    {
+      "n": 8,
+      "result": "routed",
+      "seconds": 28.3,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, 27259 ms"
+      ]
+    },
+    {
+      "n": 9,
+      "result": "routed",
+      "seconds": 32,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, 30870 ms"
+      ]
+    },
+    {
+      "n": 10,
+      "result": "routed",
+      "seconds": 26.2,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, 25554 ms"
+      ]
+    },
+    {
+      "n": 11,
+      "result": "routed",
+      "seconds": 25.3,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, 24578 ms"
+      ]
+    },
+    {
+      "n": 12,
+      "result": "routed",
+      "seconds": 28.7,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, 27788 ms"
+      ]
+    }
+  ]
+}
