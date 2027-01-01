@@ -133,3 +133,33 @@ The encryption proof posted to `relayer.testnet.zama.org/v2/input-proof` is 37.8
 - A silent exit mid-session is noticed only when something is asked of it, about 40 s later.
 - The MCP server needs a restart to get a new exit.
 - The upload stall is the library's. Setting `tcpBufferSize: 8192` avoids the packet loss according to #7569; it has not been tried here.
+
+## 2027-01-01, later: tcpBufferSize 8192, measured and not kept
+
+[nymtech/nym#7569](https://github.com/nymtech/nym/issues/7569) suggests `tcpBufferSize: 8192` in `setupMixTunnel` against the upload stall. The figures above are unchanged; the note above that it had not been tried is now answered.
+
+**What the setting changes.** In the tunnel's source (`wasm/smolmix`, `stream.rs`, at the commit the issue cites) the one number sizes both the receive and the send buffer of every TCP connection; the default is 65,535. The send side is what helps uploads: at 8192 at most about six packets are under way, fewer than the eight the bridge sends per tick, so none are dropped. The receive side is the download window: every answer, on every connection, arrives at most 8 KB per round trip.
+
+**How it was measured.** `scripts/quiet-route-buffer.mjs`, Node, `@nymproject/mix-fetch` 3.1.2, raw results in `reports/quiet-route-buffer.json`. One fresh tunnel at a time, alternating between the two settings, the order flipping each round. Each tunnel did a small read (`eth_blockNumber`), a history read (`eth_getLogs`, 100,850 bytes) and an upload of 37,961 bytes that the node answers with its hash, so a complete upload can be told from a broken one. No transaction. Each request had 180 s.
+
+| Request | Default: succeeded | Median | Slowest | 8192: succeeded | Median | Slowest |
+|---|---|---|---|---|---|---|
+| Upload, 38 KB | 10 of 10 | 15.7 s | 20.3 s | 10 of 10 | 9.8 s | 11.5 s |
+| Small read | 10 of 10 | 0.7 s | 1.0 s | 10 of 10 | 1.2 s | 2.9 s |
+| History read, 100 KB | 8 of 10 | 6.4 s | 8.3 s | 7 of 10 | 17.6 s | 23.2 s |
+
+Every run, in order, in seconds:
+
+| Request | Default | 8192 |
+|---|---|---|
+| Upload | 7.0, 10.8, 13.2, 18.3, 16.7, 16.9, 12.6, 14.8, 20.3, 16.6 | 9.1, 6.9, 10.7, 9.1, 9.4, 11.5, 9.3, 10.1, 10.3, 10.5 |
+| Small read | 0.6, 0.7, 0.9, 0.7, 1.0, 0.6, 0.6, 0.7, 0.8, 0.8 | 1.1, 0.8, 1.2, 0.7, 2.2, 2.6, 0.5, 0.8, 2.9, 2.3 |
+| History read | 5.2, 5.8, 5.4, 5.9, 7.9, 8.3, failed, 6.9, 8.3, failed | 23.2, 13.4, 20.7, 14.7, 20.0, 16.0, failed, failed, 17.6, failed |
+
+**Failures.** All five failed history reads were the RPC node answering "pruned history unavailable" within about 2 s: its answer arrived, so they say nothing about either setting. 21 tunnels were opened for the 20 that worked; one default tunnel never answered its opening request.
+
+**Decision: not kept.** The rule was to keep it only if uploads were clearly faster or more reliable and reads not noticeably slower or less reliable. Uploads were clearly faster (median 15.7 s to 9.8 s, slowest 20.3 s to 11.5 s) and no more reliable, since both settings completed every one. The large read took nearly three times as long. The app and the MCP server are unchanged and use the default. Only 8192 was tried, and the app's own history reads are usually much smaller than the one measured here.
+
+### Proposal, not built: a new exit for the MCP server without a restart
+
+The library sets a tunnel up once per module instance, so today the server asks to be restarted when its exit goes silent. It could run the tunnel in a worker thread and replace the worker, which brings a new instance and so a new exit, while the server stays connected to the agent. Conditions: only when no transaction is being sent, still nothing direct while there is no tunnel, and the bypass check would have to be installed inside the worker too, since it watches only the thread it runs in.

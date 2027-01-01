@@ -1,0 +1,382 @@
+{
+  "at": "2027-01-01T03:27:18.158Z",
+  "node": "v24.20.0",
+  "mixFetch": "3.1.2",
+  "uploadBytes": 37961,
+  "historyBytes": 100850,
+  "smallRead": "eth_blockNumber",
+  "limitSeconds": 180,
+  "tunnels": [
+    {
+      "round": 0,
+      "buffer": "default",
+      "setup": 10.1,
+      "open": 10.5,
+      "small": {
+        "ok": true,
+        "s": 0.6
+      },
+      "history": {
+        "ok": true,
+        "s": 5.2
+      },
+      "upload": {
+        "ok": true,
+        "s": 7
+      }
+    },
+    {
+      "round": 0,
+      "buffer": "8192",
+      "setup": 13.7,
+      "open": 17.4,
+      "small": {
+        "ok": true,
+        "s": 1.1
+      },
+      "history": {
+        "ok": true,
+        "s": 23.2
+      },
+      "upload": {
+        "ok": true,
+        "s": 9.1
+      }
+    },
+    {
+      "round": 1,
+      "buffer": "8192",
+      "setup": 10,
+      "open": 12.6,
+      "small": {
+        "ok": true,
+        "s": 0.8
+      },
+      "history": {
+        "ok": true,
+        "s": 13.4
+      },
+      "upload": {
+        "ok": true,
+        "s": 6.9
+      }
+    },
+    {
+      "round": 1,
+      "buffer": "default",
+      "setup": 12.5,
+      "open": 15.3,
+      "small": {
+        "ok": true,
+        "s": 0.7
+      },
+      "history": {
+        "ok": true,
+        "s": 5.8
+      },
+      "upload": {
+        "ok": true,
+        "s": 10.8
+      }
+    },
+    {
+      "round": 2,
+      "buffer": "default",
+      "setup": 10.8,
+      "open": 10.6,
+      "small": {
+        "ok": true,
+        "s": 0.9
+      },
+      "history": {
+        "ok": true,
+        "s": 5.4
+      },
+      "upload": {
+        "ok": true,
+        "s": 13.2
+      }
+    },
+    {
+      "round": 2,
+      "buffer": "8192",
+      "setup": 17.4,
+      "open": 18.5,
+      "small": {
+        "ok": true,
+        "s": 1.2
+      },
+      "history": {
+        "ok": true,
+        "s": 20.7
+      },
+      "upload": {
+        "ok": true,
+        "s": 10.7
+      }
+    },
+    {
+      "round": 3,
+      "buffer": "8192",
+      "setup": 13.4,
+      "open": 17.9,
+      "small": {
+        "ok": true,
+        "s": 0.7
+      },
+      "history": {
+        "ok": true,
+        "s": 14.7
+      },
+      "upload": {
+        "ok": true,
+        "s": 9.1
+      }
+    },
+    {
+      "round": 3,
+      "buffer": "default",
+      "setup": 13.1,
+      "open": 15.2,
+      "small": {
+        "ok": true,
+        "s": 0.7
+      },
+      "history": {
+        "ok": true,
+        "s": 5.9
+      },
+      "upload": {
+        "ok": true,
+        "s": 18.3
+      }
+    },
+    {
+      "round": 4,
+      "buffer": "default",
+      "setup": 13.6,
+      "open": 19.6,
+      "small": {
+        "ok": true,
+        "s": 1
+      },
+      "history": {
+        "ok": true,
+        "s": 7.9
+      },
+      "upload": {
+        "ok": true,
+        "s": 16.7
+      }
+    },
+    {
+      "round": 4,
+      "buffer": "8192",
+      "setup": 8.7,
+      "open": 17.3,
+      "small": {
+        "ok": true,
+        "s": 2.2
+      },
+      "history": {
+        "ok": true,
+        "s": 20
+      },
+      "upload": {
+        "ok": true,
+        "s": 9.4
+      }
+    },
+    {
+      "round": 5,
+      "buffer": "8192",
+      "setup": 14.9,
+      "open": 18.1,
+      "small": {
+        "ok": true,
+        "s": 2.6
+      },
+      "history": {
+        "ok": true,
+        "s": 16
+      },
+      "upload": {
+        "ok": true,
+        "s": 11.5
+      }
+    },
+    {
+      "round": 5,
+      "buffer": "default",
+      "setup": 17.5,
+      "open": 19,
+      "small": {
+        "ok": true,
+        "s": 0.6
+      },
+      "history": {
+        "ok": true,
+        "s": 8.3
+      },
+      "upload": {
+        "ok": true,
+        "s": 16.9
+      }
+    },
+    {
+      "round": 6,
+      "buffer": "default",
+      "setup": 15.6,
+      "dead": "operation timed out"
+    },
+    {
+      "round": 6,
+      "buffer": "8192",
+      "setup": 13.6,
+      "open": 13.1,
+      "small": {
+        "ok": true,
+        "s": 0.5
+      },
+      "history": {
+        "ok": false,
+        "s": 2.1,
+        "error": "pruned history unavailable"
+      },
+      "upload": {
+        "ok": true,
+        "s": 9.3
+      }
+    },
+    {
+      "round": 7,
+      "buffer": "8192",
+      "setup": 11.9,
+      "open": 13.2,
+      "small": {
+        "ok": true,
+        "s": 0.8
+      },
+      "history": {
+        "ok": false,
+        "s": 0.7,
+        "error": "pruned history unavailable"
+      },
+      "upload": {
+        "ok": true,
+        "s": 10.1
+      }
+    },
+    {
+      "round": 7,
+      "buffer": "default",
+      "setup": 9.3,
+      "open": 13.8,
+      "small": {
+        "ok": true,
+        "s": 0.6
+      },
+      "history": {
+        "ok": false,
+        "s": 0.7,
+        "error": "pruned history unavailable"
+      },
+      "upload": {
+        "ok": true,
+        "s": 12.6
+      }
+    },
+    {
+      "round": 8,
+      "buffer": "default",
+      "setup": 11.5,
+      "open": 15.8,
+      "small": {
+        "ok": true,
+        "s": 0.7
+      },
+      "history": {
+        "ok": true,
+        "s": 6.9
+      },
+      "upload": {
+        "ok": true,
+        "s": 14.8
+      }
+    },
+    {
+      "round": 8,
+      "buffer": "8192",
+      "setup": 16,
+      "open": 17.8,
+      "small": {
+        "ok": true,
+        "s": 2.9
+      },
+      "history": {
+        "ok": true,
+        "s": 17.6
+      },
+      "upload": {
+        "ok": true,
+        "s": 10.3
+      }
+    },
+    {
+      "round": 9,
+      "buffer": "8192",
+      "setup": 16.7,
+      "open": 16.3,
+      "small": {
+        "ok": true,
+        "s": 2.3
+      },
+      "history": {
+        "ok": false,
+        "s": 0.7,
+        "error": "pruned history unavailable"
+      },
+      "upload": {
+        "ok": true,
+        "s": 10.5
+      }
+    },
+    {
+      "round": 9,
+      "buffer": "default",
+      "setup": 15.1,
+      "open": 16.2,
+      "small": {
+        "ok": true,
+        "s": 0.8
+      },
+      "history": {
+        "ok": true,
+        "s": 8.3
+      },
+      "upload": {
+        "ok": true,
+        "s": 20.3
+      }
+    },
+    {
+      "round": 10,
+      "buffer": "default",
+      "setup": 19.7,
+      "open": 20.1,
+      "small": {
+        "ok": true,
+        "s": 0.8
+      },
+      "history": {
+        "ok": false,
+        "s": 0.8,
+        "error": "pruned history unavailable"
+      },
+      "upload": {
+        "ok": true,
+        "s": 16.6
+      }
+    }
+  ]
+}
