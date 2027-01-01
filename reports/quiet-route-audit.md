@@ -1,6 +1,6 @@
 # Quiet Route browser audit
 
-Generated 2026-12-31T11:05:02.907Z against https://quiettill.vercel.app. Pages: /, /tour, /trust, /verify/1, /docs.
+Generated 2027-01-01T03:14:43.123Z against https://quiettill.vercel.app. Pages: /, /tour, /trust, /verify/1, /docs.
 
 Verdict: **PASS**. With Quiet Route on, no request went from the browser to an RPC or relayer host (zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com, bsc-testnet-rpc.publicnode.com, bsc-prebsc-dataseed.bnbchain.org, data-seed-prebsc-2-s1.bnbchain.org, relayer.testnet.zama.org, ethereum-sepolia-rpc.publicnode.com). With it off, the same pages did, which shows the audit can see such requests.
 
@@ -14,14 +14,14 @@ With the route on, none of these pages needed Zama's key files, so this run does
 | / | up | 1 | 0 | 0 |
 | /tour | up | 1 | 0 | 0 |
 | /trust | up | 1 | 0 | 0 |
-| /verify/1 | up | 1 | 1 | 3 |
+| /verify/1 | up | 1 | 1 | 2 |
 | /docs | up | 1 | 0 | 0 |
 
 ## Quiet Route ON: every host the browser contacted
 
 | Host | Type | Requests | Class |
 |---|---|---:|---|
-| quiettill.vercel.app | Script | 70 | the page's own files |
+| quiettill.vercel.app | Script | 75 | the page's own files |
 | validator.nymtech.net | Fetch | 35 | mixnet topology (the tunnel itself) |
 | validator.nymtech.net | Other | 35 | mixnet topology (the tunnel itself) |
 | quiettill.vercel.app | Font | 30 | the page's own files |
@@ -29,31 +29,31 @@ With the route on, none of these pages needed Zama's key files, so this run does
 | quiettill.vercel.app | Document | 5 | the page's own files |
 | quiettill.vercel.app | Stylesheet | 5 | the page's own files |
 | blob: URLs (in the page's own memory) | Script | 5 | in-page data and blob URLs (local) |
-| nym-exit.ro-24.lunardao.net:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
-| nym-exit.ch-13.spectredao.net:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
-| nym-exit.ro-5.lunardao.net:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
-| ch3.oceanus-nym-vpn-exit.ch:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
-| nym-exit.ua00.bhsysmx.st:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
+| gw-at-03.nym.aethergate.org:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
+| nomad-1.nym.works:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
+| uzo17.turquoiselab.io:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
+| gateway13.petroff-staking.space:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
+| nym-exit.node3.supermeia.com:9001 | WebSocket | 2 | websocket to a mixnet gateway (the tunnel itself) |
 | quiettill.vercel.app | Other | 1 | the page's own files |
 
 ## Quiet Route OFF: for comparison
 
 | Host | Type | Requests | Class |
 |---|---|---:|---|
-| quiettill.vercel.app | Script | 66 | the page's own files |
+| quiettill.vercel.app | Script | 71 | the page's own files |
 | quiettill.vercel.app | Font | 30 | the page's own files |
 | quiettill.vercel.app | Fetch | 21 | the page's own files |
-| bsc-testnet-rpc.publicnode.com | Fetch | 14 | direct (Quiet Route is off) |
+| bsc-testnet-rpc.publicnode.com | Fetch | 16 | direct (Quiet Route is off) |
 | blob: URLs (in the page's own memory) | Script | 13 | in-page data and blob URLs (local) |
 | ethereum-sepolia-rpc.publicnode.com | Fetch | 12 | direct (Quiet Route is off) |
 | quiettill.vercel.app | Document | 5 | the page's own files |
 | quiettill.vercel.app | Stylesheet | 5 | the page's own files |
 | quiettill.vercel.app | Other | 5 | the page's own files |
+| relayer.testnet.zama.org | Fetch | 3 | direct (Quiet Route is off) |
+| relayer.testnet.zama.org | Other | 3 | direct (Quiet Route is off) |
 | zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com | Fetch | 2 | direct (Quiet Route is off) |
 | data: URLs (in the page's own memory) | Other | 2 | in-page data and blob URLs (local) |
 | bsc-testnet-rpc.publicnode.com | Other | 1 | direct (Quiet Route is off) |
-| relayer.testnet.zama.org | Fetch | 1 | direct (Quiet Route is off) |
-| relayer.testnet.zama.org | Other | 1 | direct (Quiet Route is off) |
 | ethereum-sepolia-rpc.publicnode.com | Other | 1 | direct (Quiet Route is off) |
 
 Covers requests the browser makes for the page, its workers and websockets. It does not see a wallet extension's own connection, a hardware wallet, or the DNS lookups of the browser.

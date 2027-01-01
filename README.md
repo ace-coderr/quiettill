@@ -278,7 +278,7 @@ Reports: [`reports/quiet-route.md`](reports/quiet-route.md), [`reports/quiet-rou
 
 It starts the tunnel when the server starts and refuses every call until it is up (needs Node 22.17+ or 24.2+ and an https RPC address). The tool `quiet_route_status` reports hosts and counts (never keys or amounts) and, with `echo: true`, the address a public echo service sees for this server. `npm run quiet:check` in `mcp/` is the live check: it reads a till and decrypts through the relayer and fails if anything went direct.
 
-**Honest costs.** The mixnet is slow: connecting takes 20 to 40 seconds when the first exit works and longer when it does not, a request takes seconds, a payment takes longer still, and about one connection in five picks a gateway or exit that does not carry traffic. That is the price of an address that cannot be traced.
+**Honest costs.** The mixnet is slow: connecting takes about 25 to 45 seconds when the first exit works and longer when it does not, a request takes seconds, a payment takes longer still, and in some runs as many as one connection in five picks a gateway or exit that does not carry traffic. That is the price of an address that cannot be traced.
 
 ## Red-team results
 

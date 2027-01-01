@@ -77,3 +77,59 @@ Test BNB spent on the transactions of flow 3: 0.001355667.
 ## Errors
 
 * mcp:mixnet: Fetch POST failed. RouteError: The request could not be sent through the mixnet. It was not sent directly. [kind=request] Cause: no answer through the mixnet af
+
+## 2027-01-01: recovering from dead exits
+
+Everything above is the 22 December 2026 run, unchanged. This section was added later and measures something else: how often a fresh page reaches a working route, and how long that takes, before and after the app learned to leave a dead exit by itself. Library: `@nymproject/mix-fetch` 3.1.2, still the newest release. It fixes neither [nymtech/nym#7548](https://github.com/nymtech/nym/issues/7548) (an exit that passes setup and forwards nothing) nor [#7569](https://github.com/nymtech/nym/issues/7569) (uploads over about 11 KB stall).
+
+### How long a working exit takes to answer
+
+Fresh tunnels from Node, setup time not included. The request is `eth_chainId` on the public BSC testnet RPC.
+
+| Run | Tunnels | Answered | Time to first answer | Never answered | Setup failed |
+|---|---|---|---|---|---|
+| 31 December, one request, a second after it failed | 12 | 9 | 11.8 to 23.7 s | 2 | 1 (gateway) |
+| 1 January, a request every 10 s | 20 | 16 | 11.2 to 24.6 s, median 15.1 s | 4 (in 68 s) | 0 |
+
+The tunnels that never answered all reported `ready`. In the 1 January run every answer came to the first request.
+
+Limits chosen from this: 45 s for setup; 35 s for the first answer, with a second request 10 s after the first (the library drops each after about 24 s, so by 35 s neither can still answer). Mid-session, a request that has waited 15 s triggers a check that is allowed 25 s, because the connection is already open.
+
+### 12 fresh page loads with the route on
+
+Each load is a new Chrome context: no stored state. Time runs from opening the page to the chip saying Routed. `scripts/quiet-route-loads.mjs`, raw results in `reports/quiet-route-loads-*.json`.
+
+| 1 January | Reached a working route | Median | Fastest to slowest | Loads needing a second exit |
+|---|---|---|---|---|
+| Before (old site, live) | 12 of 12 | 35.2 s | 29.9 to 54.2 s | the old code could not switch |
+| After (this code, live) | 12 of 12 | 32.5 s | 26.6 to 44.5 s | 0 |
+
+Nym was in good shape during these runs, so the before and after medians are close. Automatic switching changes what happens when an exit is dead, not how fast a good one is.
+
+Also run, not a like-for-like comparison:
+
+- 31 December, old site: the run stopped after 5 loads because the test browser closed. 4 reached a route (median 42.7 s), 1 failed at setup with a gateway error and stayed failed.
+- 1 January, new code with a 30 s limit, served locally, side by side with the old site: 12 of 12, median 34.7 s, but two loads gave up on their first exit at 30 s and needed 76.0 and 77.5 s. In the old site's run at the same time, one load's first request was lost and a second succeeded about 40 s in. That is why the limit is now 35 s. It is not proven that those two exits were alive.
+
+### Failure paths, driven in a real browser
+
+| Case | Result |
+|---|---|
+| Nym directory unreachable | 3 page loads, chip "Finding a working exit, try 2 of 3", then "The mixnet is not responding. Nothing was sent." with Retry and Turn off. No further reload. Retry starts the count again. |
+| The same, after pressing a button | 1 page load, no reload, Retry offered. |
+| `sessionStorage` blocked | 1 page load, no loop. |
+| Working route, then the tunnel stops sending | "Exit silent" after 40 s, the waiting request refused, the next one refused in under 1 ms, no reload. Switch exit reached a working route. Nothing went direct. |
+
+The MCP server's live check (`mcp/scripts/quiet-check.mjs`, run on till 4) passed 7 of 7 with the bypass check **PASS**. The browser audit of the live site was run again on this code and is **PASS** (`reports/quiet-route-audit.md`); on `/verify/1` one request went through the mixnet and two failed there during the audit, and were not sent directly.
+
+### Large uploads
+
+The encryption proof posted to `relayer.testnet.zama.org/v2/input-proof` is 37.8 KB for one value and 38.1 KB for two, well over the 11 KB at which the mixnet client starts losing packets. Payments and pay links are therefore slow through the route. These uploads now have 180 s, at most twice, and are not cut short when a check suspects the exit.
+
+### Still weak
+
+- A dead exit still costs about 45 s (setup plus the limit) before the next try, and three dead ones about 2.5 minutes. How often an exit is dead varies: 0 of 12 to 4 of 20 here.
+- The route lock test read through the mixnet in 13 of 16 loads with the switch on; the other 3 were still looking after its 90 s wait.
+- A silent exit mid-session is noticed only when something is asked of it, about 40 s later.
+- The MCP server needs a restart to get a new exit.
+- The upload stall is the library's. Setting `tcpBufferSize: 8192` avoids the packet loss according to #7569; it has not been tried here.

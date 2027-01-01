@@ -1,0 +1,146 @@
+{
+  "base": "https://quiettill.vercel.app",
+  "at": "2027-01-01T03:08:44.651Z",
+  "parallel": 1,
+  "summary": {
+    "loads": 12,
+    "routed": 12,
+    "medianSecondsToRoute": 32.5,
+    "slowestRoutedSeconds": 44.5,
+    "medianSecondsAllLoads": 32.5
+  },
+  "loads": [
+    {
+      "n": 1,
+      "result": "routed",
+      "seconds": 32.9,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, ready in 30862 ms, first answer 15411 ms after setup"
+      ]
+    },
+    {
+      "n": 2,
+      "result": "routed",
+      "seconds": 38,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, ready in 36143 ms, first answer 18422 ms after setup"
+      ]
+    },
+    {
+      "n": 3,
+      "result": "routed",
+      "seconds": 35.6,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, ready in 34026 ms, first answer 17208 ms after setup"
+      ]
+    },
+    {
+      "n": 4,
+      "result": "routed",
+      "seconds": 29.8,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, ready in 27799 ms, first answer 13648 ms after setup"
+      ]
+    },
+    {
+      "n": 5,
+      "result": "routed",
+      "seconds": 30.6,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, ready in 28906 ms, first answer 12261 ms after setup"
+      ]
+    },
+    {
+      "n": 6,
+      "result": "routed",
+      "seconds": 26.6,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, ready in 24856 ms, first answer 13429 ms after setup"
+      ]
+    },
+    {
+      "n": 7,
+      "result": "routed",
+      "seconds": 30.6,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, ready in 29147 ms, first answer 13946 ms after setup"
+      ]
+    },
+    {
+      "n": 8,
+      "result": "routed",
+      "seconds": 32,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, ready in 30109 ms, first answer 15456 ms after setup"
+      ]
+    },
+    {
+      "n": 9,
+      "result": "routed",
+      "seconds": 32.9,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, ready in 31241 ms, first answer 15876 ms after setup"
+      ]
+    },
+    {
+      "n": 10,
+      "result": "routed",
+      "seconds": 29.2,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, ready in 27442 ms, first answer 14385 ms after setup"
+      ]
+    },
+    {
+      "n": 11,
+      "result": "routed",
+      "seconds": 44.5,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, ready in 43078 ms, first answer 14691 ms after setup"
+      ]
+    },
+    {
+      "n": 12,
+      "result": "routed",
+      "seconds": 39.2,
+      "tries": 1,
+      "documents": 2,
+      "log": [
+        "ON; fails closed; own files and the tunnel bootstrap (validator.nymtech.net) stay direct",
+        "working exit on try 1, ready in 37608 ms, first answer 16957 ms after setup"
+      ]
+    }
+  ]
+}
